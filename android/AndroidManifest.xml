@@ -1,7 +1,21 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.tactdeck.panel" android:versionCode="3" android:versionName="2.1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.tactdeck.panel" android:versionCode="4" android:versionName="2.1.1">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33"/>
  <uses-permission android:name="android.permission.INTERNET"/>
+ <queries>
+  <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+ </queries>
  <application android:allowBackup="false" android:label="D×E" android:icon="@drawable/panel" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.NoActionBar">
  <activity android:name=".Panel" android:screenOrientation="sensorLandscape" android:launchMode="singleTask" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
  <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
- </activity></application></manifest>
+ </activity>
+ <activity android:name=".Home" android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
+     android:taskAffinity="app.tactdeck.panel.home" android:excludeFromRecents="true"
+     android:stateNotNeeded="true" android:exported="true">
+  <intent-filter>
+   <action android:name="android.intent.action.MAIN"/>
+   <category android:name="android.intent.category.HOME"/>
+   <category android:name="android.intent.category.DEFAULT"/>
+  </intent-filter>
+ </activity>
+ </application>
+</manifest>

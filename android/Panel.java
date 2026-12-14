@@ -32,7 +32,8 @@ public class Panel extends Activity {
         notice=new TextView(this);
         notice.setGravity(Gravity.CENTER);notice.setTextColor(0xffb3fa68);
         notice.setTextSize(20);notice.setBackgroundColor(0xff10131c);
-        notice.setText("D×E\n\nПодключите USB и запустите D×E на ПК");
+        notice.setText("D×E\n\nПодключите USB и запустите D×E на ПК\n\nОткрыть рабочий стол  ›");
+        notice.setOnClickListener(v->startActivity(new Intent(this,Home.class)));
         root.addView(web);root.addView(notice);setContentView(root);
         WebSettings ws=web.getSettings();
         ws.setJavaScriptEnabled(true);

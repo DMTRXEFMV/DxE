@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 // Only used by the installed version, with the APK extracted from the verified package.
 internal static class AndroidUpdate {
-    internal const int VersionCode=3;
+    internal const int VersionCode=4;
     internal static readonly string Target="/sdcard/Download/DxE-"+VersionCode+".apk";
     internal static volatile string Status="Ожидание телефона";
     internal static volatile bool Notify;
