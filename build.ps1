@@ -1,0 +1,37 @@
+# PowerShell 7 on Windows. The source build does not use a signing key.
+[CmdletBinding()]
+param(
+    [string]$PlatformTools,
+    [ValidateRange(0,99999999)][int]$Build = 0,
+    [string]$Destination = 'dist',
+    [string]$SigningScript
+)
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    if (!(Test-Path -LiteralPath $csc)) { throw 'Install .NET Framework 4.8 on Windows x64.' }
+    function Build-Executable([string]$output, [string]$type, [string[]]$sources) {
+        & $csc /nologo /nowarn:0649 /target:$type /optimize+ /codepage:65001 /reference:System.Security.dll /reference:System.Web.Extensions.dll /win32icon:src\DxE.ico /out:$output $sources
+        if ($LASTEXITCODE) { throw "Build failed for $output" }
+    }
+    $shared = @('src\Release.cs','src\ReleaseKey.cs')
+    New-Item -ItemType Directory -Force $Destination | Out-Null
+    Build-Executable 'app\DeckApp.exe' winexe ($shared + @('src\DeckHost.cs','src\Editor.cs','src\Profiles.cs','src\Games.cs','src\CodexStats.cs'))
+    Build-Executable "$Destination\DxE.exe" winexe ($shared + @('src\Starter.cs'))
+    Build-Executable "$Destination\Pack.exe" exe ($shared + @('src\Pack.cs'))
+    if ($PlatformTools) {
+        foreach ($name in 'adb.exe','AdbWinApi.dll','AdbWinUsbApi.dll','NOTICE.txt') {
+            Copy-Item -LiteralPath (Join-Path $PlatformTools $name) -Destination (Join-Path 'app' $name)
+        }
+    }
+    if ($Build -gt 0) {
+        if ($SigningScript) {
+            & $SigningScript -Files @('app\DeckApp.exe',"$Destination\DxE.exe")
+            if (!$?) { throw 'Authenticode signing failed.' }
+        }
+        & "$Destination\Pack.exe" app $Build $Destination
+        if ($LASTEXITCODE) { throw 'Package signing or verification failed.' }
+    }
+    Write-Output 'Built Windows host, launcher and packaging utility.'
+} finally { Pop-Location }

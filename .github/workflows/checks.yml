@@ -1,0 +1,40 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Compile desktop host, launcher and packaging tool
+        shell: pwsh
+        run: ./build.ps1
+      - name: Check profiles, UI, telemetry and signed updates
+        shell: pwsh
+        run: ./test.ps1
+      - name: Validate panel JavaScript
+        shell: pwsh
+        run: |
+          $code = [regex]::Match((Get-Content app/panel.html -Raw), '(?s)<script>(.*?)</script>')
+          if (!$code.Success) { throw 'Missing panel script' }
+          $code.Groups[1].Value | Set-Content tests/artifacts/panel.js
+          node --check tests/artifacts/panel.js
+      - name: Build Android without signing keys
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          $manager = Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat'
+          & $manager 'platforms;android-33' 'build-tools;33.0.2'
+          if ($LASTEXITCODE) { throw 'Android SDK setup failed' }
+          ./build-android.ps1 -Unsigned

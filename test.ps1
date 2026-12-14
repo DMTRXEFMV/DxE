@@ -1,0 +1,14 @@
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    New-Item -ItemType Directory -Force tests/artifacts | Out-Null
+    & $csc /nologo /nowarn:0649 /target:exe /main:Checks /codepage:65001 /reference:System.Web.Extensions.dll /win32icon:src\DxE.ico /out:tests\artifacts\checks.exe src\DeckHost.cs src\Games.cs src\CodexStats.cs src\Release.cs src\ReleaseKey.cs src\Profiles.cs src\Editor.cs tests\Test.cs
+    if ($LASTEXITCODE) { throw 'Test build failed.' }
+    & .\tests\artifacts\checks.exe tests/artifacts
+    if ($LASTEXITCODE) { throw 'Host checks failed.' }
+    & $csc /nologo /target:exe /codepage:65001 /out:tests\artifacts\channel.exe src\Release.cs tests\ChannelTest.cs tests\Upgrade.cs
+    if ($LASTEXITCODE) { throw 'Channel test build failed.' }
+    & .\tests\artifacts\channel.exe tests/artifacts
+    if ($LASTEXITCODE) { throw 'Channel checks failed.' }
+} finally { Pop-Location }

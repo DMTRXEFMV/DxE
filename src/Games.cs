@@ -1,0 +1,188 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using System.Linq;
+
+public class GameMap {
+    public string Exe {get;set;}
+    public string Title {get;set;}
+    public string[] Captions {get;set;}
+    public string[] Codes {get;set;}
+    public GameMap(){Exe="";Title="";Captions=new string[6];Codes=new string[6];for(int i=0;i<6;i++)Captions[i]=Codes[i]="F"+(i+1);}
+    public bool Valid(){
+        return !String.IsNullOrWhiteSpace(Title)&&Title.Length<=24&&!String.IsNullOrWhiteSpace(Exe)&&Exe.Length<=128&&
+            Exe.IndexOfAny(Path.GetInvalidFileNameChars())<0&&Codes!=null&&Codes.Length==6&&Codes.All(k=>Games.Keys.Contains(k))&&
+            Captions!=null&&Captions.Length==6&&Captions.All(t=>!String.IsNullOrWhiteSpace(t)&&t.Length<=20);
+    }
+    public override string ToString(){return Title;}
+}
+public class GameData {
+    public List<GameMap> Maps {get;set;}
+    public string Image {get;set;}
+    public GameData(){Maps=new List<GameMap>();Image="";}
+    public void Validate(){
+        if(Maps==null||Maps.Any(m=>m==null||!m.Valid())||Maps.Select(m=>m.Exe).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Maps.Count)
+            throw new Exception("Проверьте название, EXE, подписи и отсутствие повторов.");
+    }
+}
+static class Games {
+    [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr window,out uint pid);
+    [DllImport("user32.dll")]static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")]static extern void keybd_event(byte key,byte scan,uint flag,UIntPtr info);
+    public static readonly string[] Keys=Enumerable.Range(1,12).Select(i=>"F"+i).Concat("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".Select(c=>c.ToString())).ToArray();
+    public static readonly string FileName=Path.Combine(Release.Root,"games.json");
+    static readonly object gate=new object();
+    static GameData data=new GameData();
+    static string rev=Guid.NewGuid().ToString("N");
+    static int index=-1;
+    static uint pid;
+    static DateTime start;
+    public static volatile string Snapshot="null";
+    static string image=null;
+    static byte[] LoadPicture(string path){
+        if(String.IsNullOrEmpty(path))return null;
+        if(!Path.IsPathRooted(path)||path.StartsWith("\\")||!File.Exists(path))throw new Exception("Выберите локальный файл.");
+        byte[] bytes;
+        using(var f=File.OpenRead(path)){
+            if(f.Length>5000000||f.Length<16)throw new Exception("Нужен PNG или JPEG размером до 5 МБ.");
+            bytes=new BinaryReader(f).ReadBytes((int)f.Length);
+        }
+        if(!(bytes[0]==255&&bytes[1]==216||bytes[0]==137&&bytes[1]==80))throw new Exception("Только PNG и JPEG.");
+        using(var ms=new MemoryStream(bytes))using(var bmp=System.Drawing.Image.FromStream(ms)){
+            if((long)bmp.Width*bmp.Height>12000000)throw new Exception("Разрешение больше 12 мегапикселей.");
+        }
+        return bytes;
+    }
+    public static string Picture(){lock(gate){return image??"";}}
+    static void Set(GameData d,bool save){
+        d.Validate();byte[] b=null;
+        try{b=LoadPicture(d.Image);}catch{if(save)throw;}
+        if(save){
+            Directory.CreateDirectory(Release.Root);
+            string tmp=FileName+".tmp";
+            File.WriteAllText(tmp,new JavaScriptSerializer().Serialize(d));
+            if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak");else File.Move(tmp,FileName);
+        }
+        lock(gate){
+            data=d;rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
+            image=b==null?null:("data:image/"+(b[0]==137?"png":"jpeg")+";base64,"+Convert.ToBase64String(b));
+        }
+    }
+    public static void Load(){
+        if(File.Exists(FileName))try{Set(new JavaScriptSerializer().Deserialize<GameData>(File.ReadAllText(FileName)),false);}catch{MessageBox.Show("Не удалось прочитать games.json. Проверьте копию перед сохранением.","D×E");}
+        Sample();
+    }
+    public static void Edit(){
+        var js=new JavaScriptSerializer();
+        using(var f=new GameEditor(js.Deserialize<GameData>(js.Serialize(data)),d=>Set(d,true)))f.ShowDialog();
+        Sample();
+    }
+    static uint Foreground(){uint id;GetWindowThreadProcessId(GetForegroundWindow(),out id);return id;}
+    internal static int Match(GameData d,string exe){return d.Maps.FindIndex(g=>String.Equals(g.Exe,exe,StringComparison.OrdinalIgnoreCase));}
+    public static void Sample(){
+        lock(gate){
+            uint id=0;int active=-1;long mem=0;
+            if(data.Maps.Count!=0)try{
+                id=Foreground();
+                using(var p=Process.GetProcessById((int)id)){
+                    active=Match(data,p.ProcessName);if(active>=0)mem=p.WorkingSet64/1048576;
+                }
+            }catch{active=-1;}
+            if(active!=index||id!=pid){index=active;pid=id;start=DateTime.UtcNow;}
+            GameMap g=index<0?null:data.Maps[index];
+            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,photo=image!=null,
+                name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
+        }
+    }
+    public static bool Press(string path){
+        lock(gate){
+            string[] parts=path.Split('/');int slot;
+            if(index<0||parts.Length!=3||parts[0]!=rev||parts[1]!=index.ToString()||!Int32.TryParse(parts[2],out slot)||slot<0||slot>=6)return false;
+            var map=data.Maps[index];
+            if(pid==0||Foreground()!=pid)return false;
+            using(var p=Process.GetProcessById((int)pid))if(Match(data,p.ProcessName)!=index)return false;
+            foreach(int mod in new[]{16,17,18,91,92})if(GetAsyncKeyState(mod)<0)return false;
+            string k=map.Codes[slot];
+            if(!Keys.Contains(k))return false;
+            byte code=k.Length==1?(byte)k[0]:(byte)(111+Int32.Parse(k.Substring(1)));
+            if(Foreground()!=pid)return false;
+            keybd_event(code,0,0,UIntPtr.Zero);keybd_event(code,0,2,UIntPtr.Zero);return true;
+        }
+    }
+}
+class GameEditor: Form {
+    GameData config;
+    ComboBox choose;
+    TextBox game,exe;
+    Label picture;
+    TextBox[] captions=new TextBox[6];ComboBox[] keys=new ComboBox[6];
+    int current=-1;bool filling;
+    T Put<T>(T c,int x,int y,int w,int h,string t) where T:Control{
+        c.Bounds=new Rectangle(x,y,w,h);c.Text=t;c.BackColor=Color.FromArgb(37,44,58);c.ForeColor=Color.White;Controls.Add(c);return c;
+    }
+    void LabelAt(int x,int y,int w,string s){Put(new Label(),x,y,w,23,s).BackColor=BackColor;}
+    void Btn(int x,int y,int w,string s,Action click){
+        var b=Put(new Button(),x,y,w,35,s);b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.Click+=(o,e)=>click();
+    }
+    void Store(){
+        if(current<0)return;
+        var m=config.Maps[current];m.Title=game.Text.Trim();m.Exe=exe.Text.Trim();
+        if(m.Exe.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))m.Exe=m.Exe.Substring(0,m.Exe.Length-4);
+        for(int i=0;i<6;i++){m.Captions[i]=captions[i].Text.Trim();m.Codes[i]=(string)keys[i].SelectedItem;}
+    }
+    void SelectMap(int ix){
+        filling=true;current=ix;choose.Items.Clear();
+        foreach(var m in config.Maps)choose.Items.Add(String.IsNullOrWhiteSpace(m.Title)?"Новая игра":m.Title);choose.SelectedIndex=ix;
+        GameMap entry=ix<0?new GameMap():config.Maps[ix];game.Text=entry.Title;exe.Text=entry.Exe;
+        game.Enabled=exe.Enabled=ix>=0;
+        for(int i=0;i<6;i++){
+            captions[i].Text=entry.Captions[i];keys[i].SelectedItem=entry.Codes[i];keys[i].Enabled=captions[i].Enabled=ix>=0;
+        }
+        filling=false;
+    }
+    void PickGame(){
+        using(var f=new OpenFileDialog{Filter="Игра|*.exe",RestoreDirectory=true}){
+            if(f.ShowDialog(this)!=DialogResult.OK)return;
+            Store();var n=Path.GetFileNameWithoutExtension(f.FileName);
+            config.Maps.Add(new GameMap{Title=n.Substring(0,Math.Min(24,n.Length)),Exe=n});SelectMap(config.Maps.Count-1);
+        }
+    }
+    void Photo(){
+        using(var f=new OpenFileDialog{Filter="Картинка|*.jpg;*.jpeg;*.png",RestoreDirectory=true}){
+            if(f.ShowDialog(this)==DialogResult.OK){config.Image=f.FileName;picture.Text=Path.GetFileName(f.FileName);}
+        }
+    }
+    public GameEditor(GameData d,Action<GameData> save){
+        config=d;ClientSize=new Size(740,520);StartPosition=FormStartPosition.CenterScreen;
+        FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;
+        BackColor=Color.FromArgb(15,18,26);Font=new Font("Segoe UI",10);Text="D×E   /   Игры и фон";
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        choose=Put(new ComboBox(),24,23,294,34,"");choose.DropDownStyle=ComboBoxStyle.DropDownList;
+        choose.SelectedIndexChanged+=(s,e)=>{if(!filling){int i=choose.SelectedIndex;Store();SelectMap(i);}};
+        Btn(330,19,152,"Выбрать EXE…",PickGame);
+        Btn(490,19,104,"Новая",()=>{Store();d.Maps.Add(new GameMap());SelectMap(d.Maps.Count-1);});
+        Btn(602,19,114,"Убрать",()=>{if(current>=0){d.Maps.RemoveAt(current);SelectMap(d.Maps.Count-1);}});
+        LabelAt(24,73,340,"Имя на панели");LabelAt(372,73,340,"Имя процесса игры, например Game.exe");
+        game=Put(new TextBox(),24,99,336,30,"");game.MaxLength=24;exe=Put(new TextBox(),372,99,344,30,"");exe.MaxLength=128;
+        LabelAt(24,149,690,"Клавиши работают только пока окно этой игры активно. Одно касание — одна клавиша.");
+        for(int i=0;i<6;i++){
+            int x=24+(i%3)*234,y=184+(i/3)*53;
+            captions[i]=Put(new TextBox(),x,y,144,31,"");captions[i].MaxLength=20;
+            keys[i]=Put(new ComboBox(),x+149,y,70,31,"");keys[i].DropDownStyle=ComboBoxStyle.DropDownList;keys[i].Items.AddRange(Games.Keys);
+        }
+        LabelAt(24,306,670,"Картинка для режима «Фон»   /   PNG или JPEG до 5 МБ");
+        picture=Put(new Label(),24,340,388,33,Path.GetFileName(d.Image));picture.TextAlign=ContentAlignment.MiddleLeft;picture.AutoEllipsis=true;
+        Btn(423,339,180,"Выбрать картинку…",Photo);
+        Btn(614,339,102,"Убрать",()=>{picture.Text="";d.Image="";});
+        LabelAt(24,391,700,"Кнопки можно называть по действиям в самой игре. Сверьте её привязки клавиш.");
+        Btn(423,452,104,"Отмена",Close);
+        Btn(539,452,177,"Сохранить",()=>{try{Store();save(d);Close();}catch(Exception e){MessageBox.Show(this,e.Message,"D×E");}});
+        SelectMap(d.Maps.Count>0?0:-1);
+    }
+}

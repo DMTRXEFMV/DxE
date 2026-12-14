@@ -1,0 +1,104 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Web.Script.Serialization;
+using System.Diagnostics;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Tile {
+    public string Name {get;set;}
+    public string Kind {get;set;}
+    public string Target {get;set;}
+    public Tile(){}
+    public Tile(string name,string kind){Name=name;Kind=kind;Target="";}
+}
+public class DeckConfig {
+    public int Active {get;set;}
+    public Tile[][] Profiles {get;set;}
+    public static readonly string[] Titles={"Рабочий ноут","Домашний ПК"};
+    public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off"};
+    public static readonly string[] Names={"Программа или ярлык","Папка","Сайт","Проводник","Диспетчер задач","Калькулятор","Блокнот","Документы","Музыка","Изображения","Назад","Пуск / пауза","Далее","Тише","Без звука","Громче","Пустая кнопка"};
+    public static Tile Builtin(string id){return new Tile(Names[Array.IndexOf(Kinds,id)],id);}
+    public static DeckConfig Initial(int active){
+        return new DeckConfig{Active=active,Profiles=new[]{
+            "files docs note calc tasks play down mute up".Split(' ').Select(Builtin).ToArray(),
+            "prev play next down mute up music pictures files".Split(' ').Select(Builtin).ToArray()
+        }};
+    }
+    public static string Problem(Tile tile,bool check){
+        if(tile==null||!Kinds.Contains(tile.Kind)||tile.Name==null||tile.Name.Length>22||tile.Name.Any(char.IsControl))return "Проверьте подпись и действие.";
+        if(tile.Kind!="off"&&String.IsNullOrWhiteSpace(tile.Name))return "Введите подпись.";
+        var s=tile.Target??"";
+        if(s.Length>2048||s.Any(char.IsControl))return "Проверьте адрес.";
+        if(tile.Kind=="url"){
+            Uri u;
+            if(!Uri.TryCreate(s,UriKind.Absolute,out u)||u.Host==""||u.UserInfo!=""||(u.Scheme!="https"&&u.Scheme!="http"))return "Введите адрес с https:// или http://.";
+        }else if(tile.Kind=="exe"||tile.Kind=="folder"){
+            if(s.Length<3||!Char.IsLetter(s[0])||s[1]!=':'||s[2]!='\\'||s.IndexOfAny(Path.GetInvalidPathChars())>=0||s.IndexOf(':',2)>=0)return "Выберите локальный путь с буквой диска.";
+            if(tile.Kind=="exe"){
+                var ext=Path.GetExtension(s).ToLowerInvariant();
+                if(ext!=".exe"&&ext!=".lnk")return "Выберите программу .exe или ярлык .lnk.";
+                if(check&&!File.Exists(s))return "Файл не найден.";
+            }else if(check&&!Directory.Exists(s))return "Папка не найдена.";
+        }
+        return null;
+    }
+    public void Validate(){
+        if(Active<0||Active>1||Profiles==null||Profiles.Length!=2)throw new FormatException("Неверный профиль.");
+        foreach(var group in Profiles){
+            if(group==null||group.Length!=9)throw new FormatException("Необходимо девять позиций.");
+            foreach(var t in group){var error=Problem(t,false);if(error!=null)throw new FormatException(error);}
+        }
+    }
+    public string Json(){return new JavaScriptSerializer().Serialize(this);}
+    public static DeckConfig Read(string text){
+        var data=new JavaScriptSerializer().Deserialize<DeckConfig>(text);
+        data.Validate();return data;
+    }
+    public static string Config=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DxE","profiles.json");
+    public void Save(){
+        Validate();Directory.CreateDirectory(Path.GetDirectoryName(Config));
+        string temp=Config+"."+Guid.NewGuid().ToString("N")+".tmp";
+        File.WriteAllText(temp,Json(),new UTF8Encoding(false));
+        if(File.Exists(Config))File.Replace(temp,Config,Config+".bak");else File.Move(temp,Config);
+    }
+    public static DeckConfig Load(int initial){
+        if(File.Exists(Config))return Read(File.ReadAllText(Config));
+        var legacy=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TactDeck","profiles.json");
+        var data=String.Equals(Config,Path.Combine(Release.Root,"profiles.json"),StringComparison.OrdinalIgnoreCase)&&File.Exists(legacy)?Read(File.ReadAllText(legacy)):Initial(initial);
+        data.Save();return data;
+    }
+    public string PublicState(string revision){
+        return new JavaScriptSerializer().Serialize(new{rev=revision,active=Active,profile=Titles[Active],
+            tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind}).ToArray()});
+    }
+}
+static class Launch {
+    [DllImport("user32.dll")]static extern void keybd_event(byte k,byte scan,uint flags,UIntPtr info);
+    public static bool Run(Tile t){
+        if(DeckConfig.Problem(t,true)!=null)return false;
+        int n=Array.IndexOf(DeckConfig.Kinds,t.Kind);
+        if(n>=10&&n<=15){
+            byte key=new byte[]{177,179,176,174,173,175}[n-10];
+            keybd_event(key,0,0,UIntPtr.Zero);keybd_event(key,0,2,UIntPtr.Zero);return true;
+        }
+        string path;
+        switch(t.Kind){
+            case "files":path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe");break;
+            case "tasks":path=Path.Combine(Environment.SystemDirectory,"Taskmgr.exe");break;
+            case "calc":path=Path.Combine(Environment.SystemDirectory,"calc.exe");break;
+            case "note":path=Path.Combine(Environment.SystemDirectory,"notepad.exe");break;
+            case "docs":path=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);break;
+            case "pictures":path=Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);break;
+            case "music":path=Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);break;
+            case "folder":case "exe":case "url":path=t.Target;break;
+            default:return false;
+        }
+        if(String.IsNullOrWhiteSpace(path))return false;
+        Process.Start(new ProcessStartInfo(path){UseShellExecute=true,WorkingDirectory=Environment.SystemDirectory});
+        return true;
+    }
+}
