@@ -9,6 +9,9 @@ using System.Text.RegularExpressions;
 // DXE2 | build (little endian) | six length-prefixed payloads | RSA-3072 signature.
 // Fixed file list: no archive paths or scripts. Verify the complete payload before parsing.
 internal static class Release {
+    // Keep public packages separate from the legacy synced-folder format.
+    internal static readonly string[] PublicFiles={"DeckApp.exe","panel.html","DxE.apk"};
+    internal const string PublicMagic="DXG1";
     internal static readonly string[] Files={"DeckApp.exe","panel.html","adb.exe","AdbWinApi.dll","AdbWinUsbApi.dll","NOTICE.txt"};
     internal static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DxE");
     internal static readonly string Cache=Path.Combine(Root,"packages");
@@ -21,8 +24,8 @@ internal static class Release {
             if(bytes.Length!=stream.Length)throw new EndOfStreamException();return bytes;
         }
     }
-    internal static int Verify(byte[] b){
-        if(b.Length<=SignatureBytes+8||b.Length>Limit||Encoding.ASCII.GetString(b,0,4)!="DXE2")throw new InvalidDataException("Формат пакета");
+    internal static int Verify(byte[] b,string magic="DXE2"){
+        if(b.Length<=SignatureBytes+8||b.Length>Limit||Encoding.ASCII.GetString(b,0,4)!=magic)throw new InvalidDataException("Формат пакета");
         using(var rsa=new RSACryptoServiceProvider()){
             rsa.PersistKeyInCsp=false;rsa.ImportCspBlob(Convert.FromBase64String(ReleaseKey.Blob));
             var sig=new byte[SignatureBytes];Buffer.BlockCopy(b,b.Length-sig.Length,sig,0,sig.Length);
@@ -31,12 +34,12 @@ internal static class Release {
         int v=BitConverter.ToInt32(b,4);
         if(v<1||v>99999999)throw new InvalidDataException("Номер сборки");return v;
     }
-    internal static void Unpack(byte[] b,string dest){
-        Verify(b);
+    internal static void Unpack(byte[] b,string dest,string magic="DXE2"){
+        Verify(b,magic);
         using(var ms=new MemoryStream(b,0,b.Length-SignatureBytes,false))
         using(var br=new BinaryReader(ms)){
             ms.Position=8;
-            foreach(string file in Files){
+            foreach(string file in magic==PublicMagic?PublicFiles:Files){
                 int len=br.ReadInt32();
                 if(len<1||len>ms.Length-ms.Position)throw new InvalidDataException("Размер файла");
                 var buf=br.ReadBytes(len);
@@ -65,19 +68,22 @@ internal static class Release {
         }
         return current;
     }
-    internal static int Cached(string cache){
+    internal static int Cached(string cache,string magic="DXE2"){
         foreach(var v in Versions(cache)){
             var file=Path.Combine(cache,Name(v));
             if(File.Exists(file+".failed"))continue;
-            try{if(Verify(Read(file))==v)return v;}catch{}
+            try{
+                var b=Read(file);
+                if(Verify(b,magic)==v){if(magic==PublicMagic)Unpack(b,null,magic);return v;}
+            }catch{}
         }
         return 0;
     }
-    internal static string Prepare(string cache,int version,string root){
+    internal static string Prepare(string cache,int version,string root,string magic="DXE2"){
         string dest=Path.Combine(root,"build-"+version);
         Directory.CreateDirectory(dest);
         byte[] b=Read(Path.Combine(cache,Name(version)));
-        if(Verify(b)!=version)throw new InvalidDataException();
-        Unpack(b,dest);return dest;
+        if(Verify(b,magic)!=version)throw new InvalidDataException();
+        Unpack(b,dest,magic);return dest;
     }
 }

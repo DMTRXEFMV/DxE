@@ -100,6 +100,7 @@ static class Games {
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
     }
+    internal static bool InFocus { get { lock(gate)return index>=0; } }
     public static bool Press(string path){
         lock(gate){
             string[] parts=path.Split('/');int slot;

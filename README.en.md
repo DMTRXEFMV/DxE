@@ -24,7 +24,13 @@ The current UI is in Russian. Screenshots use sample data.
 
 ## Try it locally
 
-The public project is source-only. To preview the UI with simulated actions on Windows, run these commands in PowerShell 7.
+Download [DxE-Setup.exe](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe) on each PC. The per-user installer reuses a matching set of Android Platform Tools or downloads it from Google. The Windows installer has no Authenticode signature. Check [release checksums](https://github.com/DMTRXEFMV/DxE/releases/latest) and local policies before running.
+
+Connect one authorized phone over USB. Open **Android · APK** from the tray menu and select the install action. If Android blocks USB installation, confirm the APK in Downloads or use the [standalone Android package](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk).
+
+The installed app checks GitHub Releases at startup and every six hours. It verifies the package signature and restarts after editors and configured games are closed. UI changes arrive with the PC update. When needed, the PC attempts an in-place APK update over ADB. Some devices require confirmation. Exit D×E from the tray and use Windows Settings to uninstall. Profiles are kept.
+
+To preview the UI with simulated actions on Windows, run these commands in PowerShell 7.
 
 ```powershell
 git clone https://github.com/DMTRXEFMV/DxE.git
@@ -50,6 +56,6 @@ The Android build generates a local development signing key. An installed copy s
 
 Double-click the tray icon to edit the active layout. Use `--work` on first launch for the work layout. To stop, exit from the tray and disconnect the phone. Remove D×E from Android Settings to uninstall the client. A source build runs directly from the checkout. Preserve any keys you still need before removing local data from `%LOCALAPPDATA%\DxE`.
 
-The optional signed-folder updater is separate from the source build. A public Windows installer and a GitHub Releases update channel are planned. [Privacy and code signing](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+Direct source builds and the legacy signed-folder updater are separate from the installed GitHub release channel. [Privacy and code signing](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 [MIT](LICENSE) © 2026 DMTRXEFMV. Third-party Android development tools are installed separately under their own terms.

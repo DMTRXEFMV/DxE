@@ -12,12 +12,14 @@ try {
     $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     if (!(Test-Path -LiteralPath $csc)) { throw 'Install .NET Framework 4.8 on Windows x64.' }
     function Build-Executable([string]$output, [string]$type, [string[]]$sources) {
-        & $csc /nologo /nowarn:0649 /target:$type /optimize+ /codepage:65001 /reference:System.Security.dll /reference:System.Web.Extensions.dll /win32icon:src\DxE.ico /out:$output $sources
+        & $csc /nologo /nowarn:0649 /target:$type /optimize+ /codepage:65001 /reference:System.Security.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /win32icon:src\DxE.ico /out:$output $sources
         if ($LASTEXITCODE) { throw "Build failed for $output" }
     }
     $shared = @('src\Release.cs','src\ReleaseKey.cs')
     New-Item -ItemType Directory -Force $Destination | Out-Null
-    Build-Executable 'app\DeckApp.exe' winexe ($shared + @('src\DeckHost.cs','src\Editor.cs','src\Profiles.cs','src\Games.cs','src\CodexStats.cs'))
+    $public = $shared + @('src\Download.cs','src\GitHubUpdates.cs')
+    Build-Executable 'app\DeckApp.exe' winexe ($public + @('src\AndroidUpdate.cs','src\DeckHost.cs','src\Editor.cs','src\Profiles.cs','src\Games.cs','src\CodexStats.cs'))
+    Build-Executable "$Destination\WindowsStart.exe" winexe ($public + @('src\WindowsStart.cs'))
     Build-Executable "$Destination\DxE.exe" winexe ($shared + @('src\Starter.cs'))
     Build-Executable "$Destination\Pack.exe" exe ($shared + @('src\Pack.cs'))
     if ($PlatformTools) {

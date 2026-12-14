@@ -21,8 +21,12 @@ Windows-программа слушает локальный адрес. Дос�
 - Для страницы Codex программа читает локальные журналы и передаёт на панель только числовые показатели и отметки времени. В текущей реализации нет отправки статистики разработчику.
 - Сайты открываются на ПК по действию пользователя. При выборе синхронизируемой папки переносом пакетов занимается настроенная на компьютере служба синхронизации.
 
+Установленная версия проверяет GitHub Releases при запуске, затем каждые шесть часов и по команде пользователя. Во время установки при отсутствии подходящего ADB загружается архив Platform Tools непосредственно с сайта Google. Сервисы могут видеть IP-адрес и сведения об HTTP-запросе. Профили, серийный номер телефона и содержимое локальных журналов в эти запросы не включаются.
+
+После отказа установки APK на ПК может оставаться локальная отметка с хешем идентификатора телефона и номером APK. Она нужна, чтобы не повторять запрос при каждом подключении.
+
 ## Code signing policy
 
-The public source build does not provide an Authenticode signature or an official installer. The optional Windows updater verifies the package with a pinned RSA public key. This verifies the update package and does not establish a Windows publisher identity. Android development builds use a local signing key. CI builds the Android client without signing it.
+The Windows installer and executables have no Authenticode signature. The installed updater verifies the entire package with a pinned RSA-3072 public key. This protects subsequent updates and does not establish a Windows publisher identity for the initial installer. Download the installer only from the [official releases](https://github.com/DMTRXEFMV/DxE/releases). Android release builds use the original panel certificate. Android development builds use a separate local key. CI builds the Android client without signing it.
 
 Never commit private keys, passwords, release credentials, local configurations or signed packages. The [update tests](tests/ChannelTest.cs) use temporary keys. See [the update design](docs/ARCHITECTURE.md#обновления-windows) and [release plans](ROADMAP.md).

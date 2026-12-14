@@ -16,6 +16,9 @@ class DeckHost {
     const string pkg="app.tactdeck.panel", endpoint="tcp:39165";
     static string folder=AppDomain.CurrentDomain.BaseDirectory;
     static string adb=Path.Combine(folder,"adb.exe");
+    static bool github;
+    static string cache;
+    static int version;
     static NotifyIcon tray;
     static TcpListener srv;
     static volatile string serial="",token="",state="";
@@ -82,6 +85,19 @@ class DeckHost {
         }
     }
     static string Device(string args){return Adb("-s "+serial+" "+args,6000);}
+    static string InstallCommand(string args,int timeout){
+        using(var p=new Process()){
+            p.StartInfo=new ProcessStartInfo(adb,"-s "+serial+" "+args){
+                UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+            p.Start();
+            var output=p.StandardOutput.ReadToEndAsync();
+            var error=p.StandardError.ReadToEndAsync();
+            if(!p.WaitForExit(timeout)){try{p.Kill();}catch{}return null;}
+            if(p.ExitCode!=0&&args.StartsWith("push "))return null;
+            if(p.ExitCode!=0&&args.StartsWith("shell "))return null;
+            return output.Result+"\n"+error.Result;
+        }
+    }
     static string Secret(){
         byte[] v=new byte[24];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(v);
         return BitConverter.ToString(v).Replace("-","").ToLowerInvariant();
@@ -102,9 +118,14 @@ class DeckHost {
                 Device("reverse --no-rebind "+pair);
                 if(!Device("reverse --list").Contains(pair)){mode=3;return;}
             }
-            if(activate&&!done){
+            if((activate||AndroidUpdate.Requested)&&!done){
                 activate=false;
-                if(!Device("shell pm path "+pkg).Contains("package:")){mode=2;activate=true;return;}
+                bool installed=Device("shell pm path "+pkg).Contains("package:");
+                if(github){
+                    bool manual=AndroidUpdate.Requested;AndroidUpdate.Requested=false;
+                    installed=AndroidUpdate.Ensure(folder,serial,installed,manual,Release.Root,InstallCommand);
+                }
+                if(!installed){mode=2;activate=true;return;}
                 token=Secret();
                 Interlocked.Exchange(ref last,0);
                 string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token);
@@ -174,6 +195,12 @@ class DeckHost {
     }
     [STAThread]static void Main(string[] args){
         Application.EnableVisualStyles();
+        github=args.Length>=2&&args[0]=="--github"&&int.TryParse(args[1],out version)&&version>0;
+        if(github){
+            string root=Directory.GetParent(folder.TrimEnd('\\')).FullName;
+            adb=Path.Combine(root,"platform-tools","adb.exe");
+            cache=Path.Combine(root,"packages");
+        }
         RefreshHtml();
         if(html==""){MessageBox.Show("Рядом с DeckApp.exe нужен файл panel.html.");return;}
         bool first;
@@ -200,6 +227,27 @@ class DeckHost {
             string[] captions={"Пульт","Codex","Game","Заставка"};
             for(int i=0;i<4;i++){int j=i;pages.DropDownItems.Add(captions[j],null,(s,e)=>Page(modes[j]));}
             menu.Items.Add(pages);
+            if(github){
+                var releases=new ToolStripMenuItem("GitHub · D×E "+GitHubUpdates.Version(version));
+                var stateInfo=releases.DropDownItems.Add("");stateInfo.Enabled=false;
+                releases.DropDownOpening+=(s,e)=>stateInfo.Text=GitHubUpdates.Status;
+                releases.DropDownItems.Add("Проверить сейчас",null,(s,e)=>GitHubUpdates.Check(cache,version,true));
+                var later=new ToolStripMenuItem("Отложить до следующего запуска"){CheckOnClick=true};
+                later.CheckedChanged+=(s,e)=>GitHubUpdates.Deferred=later.Checked;
+                releases.DropDownItems.Add(later);
+                menu.Items.Add(releases);
+                var phone=new ToolStripMenuItem("Android · APK");
+                var phoneInfo=phone.DropDownItems.Add("");phoneInfo.Enabled=false;
+                phone.DropDownOpening+=(s,e)=>phoneInfo.Text=AndroidUpdate.Status;
+                phone.DropDownItems.Add("Установить или обновить по USB",null,(s,e)=>{
+                    if(mode==0||mode==4||String.IsNullOrEmpty(serial)){
+                        tray.ShowBalloonTip(5000,"D×E","Подключите один телефон и разрешите отладку по USB.",ToolTipIcon.Info);
+                        return;
+                    }
+                    AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());
+                });
+                menu.Items.Add(phone);
+            }
             if(managed){
                 var updates=new ToolStripMenuItem("Обновления · сборка "+args[1]);
                 var info=updates.DropDownItems.Add(UpdateStatus());info.Enabled=false;
@@ -212,13 +260,26 @@ class DeckHost {
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=(s,e)=>ShowEditor();
             int tick=0;bool pending=false;
+            DateTime restartAfter=DateTime.MinValue;
             var timer=new System.Windows.Forms.Timer{Interval=1000};
             timer.Tick+=(s,e)=>{
                 if(edit.WaitOne(0))ShowEditor();
                 for(int i=0;i<4;i++)if(switches[i].WaitOne(0))Page(modes[i]);
-                if(managed&&tick==0)Signal("Ready");
+                if((managed||github)&&tick==0)Signal("Ready");
+                if(github){
+                    GitHubUpdates.Check(cache,version,false);
+                    if(AndroidUpdate.Notify){
+                        AndroidUpdate.Notify=false;
+                        tray.ShowBalloonTip(8000,"D×E · Android",AndroidUpdate.Status,ToolTipIcon.Info);
+                    }
+                    if(GitHubUpdates.Restart&&!pending){
+                        pending=true;
+                        tray.ShowBalloonTip(8000,"D×E · Обновление","Новая версия готова. Перезапуск через минуту после закрытия редактора и выхода из игры.",ToolTipIcon.Info);
+                        restartAfter=DateTime.UtcNow.AddMinutes(1);
+                    }
+                }
                 if(managed&&update.WaitOne(0))pending=true;
-                if(pending&&Application.OpenForms.Count==0&&Interlocked.CompareExchange(ref busy,0,0)==0){
+                if(pending&&(!github||(!GitHubUpdates.Deferred&&!Games.InFocus&&DateTime.UtcNow>=restartAfter))&&Application.OpenForms.Count==0&&Interlocked.CompareExchange(ref busy,0,0)==0){
                     Environment.ExitCode=42;timer.Stop();Application.Exit();return;
                 }
                 Sample();if(++tick%2==0)RefreshHtml();if(tick%4==0&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000)ThreadPool.QueueUserWorkItem(x=>Connect());
