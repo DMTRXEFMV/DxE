@@ -43,7 +43,7 @@ try {
     Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath $androidJar -d classes "$src\Panel.java" "$src\Home.java"
     Invoke-BuildTool "$jdk\jar.exe" cf code.jar -C classes .
     Invoke-BuildTool "$jdk\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --min-api 26 --lib $androidJar --output dex code.jar
-    Invoke-BuildTool "$bt\aapt.exe" package -f -M "$src\AndroidManifest.xml" -S "$src\res" -I $androidJar -F raw.apk
+    Invoke-BuildTool "$bt\aapt.exe" package -f -M "$src\AndroidManifest.xml" -S "$src\res" -A "$src\assets" -I $androidJar -F raw.apk
     Invoke-BuildTool "$jdk\jar.exe" uf raw.apk -C dex classes.dex
     Invoke-BuildTool "$bt\zipalign.exe" -f 4 raw.apk aligned.apk
     if ($Unsigned) {

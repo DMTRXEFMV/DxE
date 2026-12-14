@@ -74,15 +74,28 @@ static class CodexStats {
         return js.Serialize(new{time=latest,used=info==null?null:info.last_token_usage.total_tokens,capacity=info==null?null:info.model_context_window,
             limitsAt=limitTime,first=limits==null?null:SafeWindow(limits.primary),second=limits==null?null:SafeWindow(limits.secondary)});
     }
-    public static string Read(){
+    static string SessionDirectory(){
+        string home=Environment.GetEnvironmentVariable("CODEX_HOME");
+        return Path.Combine(String.IsNullOrEmpty(home)?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex"):home,"sessions");
+    }
+    static string selected;
+    public static string Latest(){
+        try{return FindFiles(SessionDirectory()).OrderByDescending(p=>File.GetLastWriteTimeUtc(p)).FirstOrDefault();}catch{return null;}
+    }
+    public static string[] Sessions(){try{return FindFiles(SessionDirectory());}catch{return new string[0];}}
+    public static string Read(string pinned=null){
         lock(gate){
+            if(selected!=pinned){selected=pinned;next=discovery=DateTime.MinValue;}
             if(DateTime.UtcNow<next)return cache;
             next=DateTime.UtcNow.AddSeconds(5);
             try{
                 if(DateTime.UtcNow>=discovery){
-                    string home=Environment.GetEnvironmentVariable("CODEX_HOME");
-                    if(String.IsNullOrEmpty(home))home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex");
-                    files=FindFiles(Path.Combine(home,"sessions"));discovery=DateTime.UtcNow.AddSeconds(20);
+                    string dir=SessionDirectory();
+                    if(String.IsNullOrEmpty(pinned))files=FindFiles(dir);
+                    else if(Path.GetFullPath(pinned).StartsWith(Path.GetFullPath(dir)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)
+                         &&Path.GetFileName(pinned).StartsWith("rollout-")&&pinned.EndsWith(".jsonl"))files=new[]{pinned};
+                    else files=new string[0];
+                    discovery=DateTime.UtcNow.AddSeconds(20);
                 }
                 cache=Parse(files);
             }catch{cache="null";}

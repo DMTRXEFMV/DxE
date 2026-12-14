@@ -35,25 +35,55 @@ class DeckHost {
     static volatile DeckConfig current;
     static volatile bool done=false;
     static readonly object gate=new object();
-    static Editor editor;
+    static StudioWindow editor;
+    static volatile string icons="[]",videoTicket="";
+    static string sourceHtml;
+    static DateTime fileStamp;
+    static DateTime lastWrite;
+    static void CheckConfig(){
+        if(editor!=null&&!editor.IsDisposed)return;
+        try{
+            var at=File.GetLastWriteTimeUtc(DeckConfig.Config);
+            if(at!=lastWrite){var data=DeckConfig.Read(File.ReadAllText(DeckConfig.Config));Publish(data);}
+        }catch{}
+    }
     static void Publish(DeckConfig data){
         lock(gate){
             string rev=Guid.NewGuid().ToString("N");
-            current=data;layoutJson=data.PublicState(rev);revision=rev;
+            Games.ShowFps=data.Fps;
+            current=data;layoutJson=data.PublicState(rev);revision=rev;icons=Looks.Icons(data);
+            lastWrite=File.GetLastWriteTimeUtc(DeckConfig.Config);
         }
     }
     static void RefreshHtml(){
         try{
-            var next=File.ReadAllText(Path.Combine(folder,"panel.html"));
-            if(next==html||!next.Contains("</html>"))return;
+            var file=Path.Combine(folder,"panel.html");
+            DateTime stamp=File.GetLastWriteTimeUtc(file);
+            if(stamp==fileStamp)return;
+            var next=File.ReadAllText(file);fileStamp=stamp;
+            if(next==sourceHtml||!next.Contains("</html>"))return;
+            sourceHtml=next;
+            next=next.Replace("/*FONTS*/",Looks.Style());
             using(var sha=SHA256.Create()){
                 var v=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(next))).Replace("-","").Substring(0,16);
                 html=next;build=v;
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}
     }
-    static void ShowEditor(){
-        if(editor==null||editor.IsDisposed)editor=new Editor(DeckConfig.Read(current.Json()),x=>{x.Save();Publish(x);});
+    internal static void SaveAppearance(DeckConfig d){
+        DeckConfig live=DeckConfig.Read(current.Json());
+        live.Face=d.Face;live.Clock=d.Clock;live.Accent=d.Accent;live.Light=d.Light;
+        live.Save();Publish(live);
+    }
+    internal static string LiveStatus(){return Status();}
+    internal static string Version(){return version==0?"2.2.0":GitHubUpdates.Version(version);}
+    internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
+    internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
+    static void ShowEditor(int section=-1){
+        if(editor==null||editor.IsDisposed)editor=new StudioWindow(DeckConfig.Read(current.Json()),Games.Copy(),(d,g)=>{
+            d.Validate();g.Validate();Games.Set(g,true);d.Save();Publish(d);Sample();
+        });
+        if(section>=0)editor.Navigate(section);
         if(!editor.Visible)editor.Show();editor.WindowState=FormWindowState.Normal;editor.Activate();
     }
     static volatile bool activate=true;
@@ -126,7 +156,7 @@ class DeckHost {
                     installed=AndroidUpdate.Ensure(folder,serial,installed,manual,Release.Root,InstallCommand);
                 }
                 if(!installed){mode=2;activate=true;return;}
-                token=Secret();
+                token=Secret();videoTicket=Secret();
                 Interlocked.Exchange(ref last,0);
                 string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token);
                 mode=r.Contains("Starting:")?1:2;if(mode==2)activate=true;
@@ -145,21 +175,36 @@ class DeckHost {
             c.ReceiveTimeout=1700;c.SendTimeout=1700;
             var stream=c.GetStream();
             var reader=new StreamReader(stream,Encoding.ASCII,false,1024,true);
-            string request=reader.ReadLine(),auth="";
+            string request=reader.ReadLine(),auth="",range="";
             if(request==null||request.Length>160)return;
             for(int j=0;j<40;j++){
                 string l=reader.ReadLine(); if(String.IsNullOrEmpty(l))break;
+                if(l.StartsWith("Range:",StringComparison.OrdinalIgnoreCase))range=l.Substring(6).Trim();
                 if(l.StartsWith("X-Panel:",StringComparison.OrdinalIgnoreCase))auth=l.Substring(8).Trim();
             }
             string body="denied";int status=403;
             bool home=request.StartsWith("GET / HTTP/")||Regex.IsMatch(request,@"^GET /\?launch=[0-9]+ HTTP/");
             if(home){body=html.Replace("__VERSION__",build);status=200;}
+            else if(!done&&videoTicket.Length==48&&request.StartsWith("GET /media/"+videoTicket+"/",StringComparison.Ordinal)){
+                var match=Regex.Match(request,@"^GET /media/[0-9a-f]{48}/([0-9a-f]{32}) HTTP/");
+                if(match.Success&&Looks.StreamVideo(Games.Video(match.Groups[1].Value),range,stream))return;
+            }
             else if(!done&&auth.Length==48&&auth==token){
                 var path=request.Split(' ');
                 if(path.Length==3&&path[0]=="GET"&&path[1]=="/state"){
                     body=state.TrimEnd('}')+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks);
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/codex"){
-                    body=CodexStats.Read();status=200;
+                    body=CodexStats.Read(current.Session);status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/icons/"+revision){
+                    body=icons;status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/movie"){
+                    body=videoTicket;status=200;
+                }else if(path.Length==3&&path[0]=="POST"&&path[1].StartsWith("/aux/"+revision+"/",StringComparison.Ordinal)&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000){
+                    var action=path[1].Substring(38);
+                    if(Array.IndexOf(new[]{"down","mute","up","calc","calendar","downloads"},action)>=0){
+                        try{status=Launch.Run(DeckConfig.Builtin(action))?200:409;}catch{status=409;}
+                        body=status==200?"ok":"failed";
+                    }
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/picture"){
                     body=Games.Picture();status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&path[1].StartsWith("/game/")&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000){
@@ -174,7 +219,7 @@ class DeckHost {
                 }
             }
             byte[] data=Encoding.UTF8.GetBytes(body);
-            byte[] header=Encoding.ASCII.GetBytes("HTTP/1.1 "+(status==200?"200 OK":status==409?"409 Conflict":"403 Forbidden")+"\r\nConnection: close\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Type: "+(home?"text/html":"text/plain")+"; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: "+data.Length+"\r\n\r\n");
+            byte[] header=Encoding.ASCII.GetBytes("HTTP/1.1 "+(status==200?"200 OK":status==409?"409 Conflict":"403 Forbidden")+"\r\nConnection: close\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Type: "+(home?"text/html":"text/plain")+"; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: "+data.Length+"\r\n\r\n");
             stream.Write(header,0,header.Length);stream.Write(data,0,data.Length);
         }catch{}
     }
@@ -194,6 +239,7 @@ class DeckHost {
         return DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000?"Панель подключена":"Ожидание панели";
     }
     [STAThread]static void Main(string[] args){
+        StudioWindow.EnableDpi();
         Application.EnableVisualStyles();
         github=args.Length>=2&&args[0]=="--github"&&int.TryParse(args[1],out version)&&version>0;
         if(github){
@@ -221,8 +267,9 @@ class DeckHost {
             tray=new NotifyIcon{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="D×E · USB",Visible=true};
             var menu=new ContextMenuStrip();
             var status=menu.Items.Add("D×E");status.Enabled=false;menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Настроить кнопки…",null,(s,e)=>ShowEditor());
-            menu.Items.Add("Игры и фон…",null,(s,e)=>Games.Edit());
+            menu.Items.Add("Настройки D×E…",null,(s,e)=>ShowEditor());
+            menu.Items.Add("Игры и фон…",null,(s,e)=>ShowEditor(1));
+            menu.Items.Add("Оформление…",null,(s,e)=>ShowEditor(5));
             var pages=new ToolStripMenuItem("Режим на телефоне");
             string[] captions={"Пульт","Codex","Game","Заставка"};
             for(int i=0;i<4;i++){int j=i;pages.DropDownItems.Add(captions[j],null,(s,e)=>Page(modes[j]));}
@@ -279,10 +326,10 @@ class DeckHost {
                     }
                 }
                 if(managed&&update.WaitOne(0))pending=true;
-                if(pending&&(!github||(!GitHubUpdates.Deferred&&!Games.InFocus&&DateTime.UtcNow>=restartAfter))&&Application.OpenForms.Count==0&&Interlocked.CompareExchange(ref busy,0,0)==0){
+                if(pending&&(!github||(!GitHubUpdates.Deferred&&(!current.WaitGame||!Games.InFocus)&&DateTime.UtcNow>=restartAfter))&&Application.OpenForms.Count==0&&Interlocked.CompareExchange(ref busy,0,0)==0){
                     Environment.ExitCode=42;timer.Stop();Application.Exit();return;
                 }
-                Sample();if(++tick%2==0)RefreshHtml();if(tick%4==0&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000)ThreadPool.QueueUserWorkItem(x=>Connect());
+                Sample();if(++tick%2==0){RefreshHtml();CheckConfig();}if(tick%4==0&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000)ThreadPool.QueueUserWorkItem(x=>Connect());
                 status.Text=tray.Text="D×E · "+Status();
             };
             timer.Start();ThreadPool.QueueUserWorkItem(x=>Connect());

@@ -18,8 +18,41 @@ import java.util.List;
 // Independent of the USB session. No WebView, polling, or network requests on the home screen.
 public final class Home extends Activity {
     private static final int MATCH=-1, WRAP=-2;
-    private static final int BG=0xff0d111c, TILE=0xff1c2333, WHITE=0xfff4f6ff;
-    private static final int MINT=0xff9af2db, GRAY=0xffb3bdd3, DARK=0xff112220;
+    private static final int BG=0xff101216, TILE=0xff1a1d21, WHITE=0xfff4f6ff;
+    private static final int GRAY=0xffbcc1c8, DARK=0xff111414;
+    private static final int[] COLORS={0xffa6f1d8,0xffc7acff,0xffffb260,0xffd1fb62,0xff89caff,0xffff98b2,0xffececf3};
+    private int accent;
+    private String look;
+    private Typeface ui, digits;
+    private String style(){
+        String s=getSharedPreferences("local",0).getString("look","300");
+        return s.matches("[0-6][0-3][0-4]")?s:"300";
+    }
+    private Typeface face(String file){return Typeface.createFromAsset(getAssets(),file+".ttf");}
+    private final class SegmentTime extends TextClock {
+        final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        final int[] masks={63,6,91,79,102,109,125,7,127,111};
+        SegmentTime(){super(Home.this);}
+        protected void onDraw(Canvas c){
+            String str=getText().toString();
+            float k=Math.min(getWidth()/148f,getHeight()/58f);
+            c.save();c.translate((getWidth()-148*k)/2,(getHeight()-54*k)/2);c.scale(k,k);
+            p.setColor(accent);p.setStrokeWidth(4.5f);p.setStrokeCap(Paint.Cap.ROUND);
+            for(char a:str.toCharArray()){
+                if(a==':'){c.drawCircle(5,16,2.4f,p);c.drawCircle(5,38,2.4f,p);c.translate(12,0);continue;}
+                int n=Character.digit(a,10);if(n<0)continue;int m=masks[n];
+                if((m&1)>0)c.drawLine(6,3,23,3,p);
+                if((m&2)>0)c.drawLine(26,7,26,23,p);
+                if((m&4)>0)c.drawLine(26,31,26,47,p);
+                if((m&8)>0)c.drawLine(6,51,23,51,p);
+                if((m&16)>0)c.drawLine(3,31,3,47,p);
+                if((m&32)>0)c.drawLine(3,7,3,23,p);
+                if((m&64)>0)c.drawLine(6,27,23,27,p);
+                c.translate(34,0);
+            }
+            c.restore();
+        }
+    }
     private static final List<String> FIRST=Arrays.asList(
         "com.android.settings","com.mi.android.globalFileexplorer","com.android.deskclock",
         "com.android.camera","com.miui.gallery","com.android.chrome","com.android.vending",
@@ -44,15 +77,17 @@ public final class Home extends Activity {
     }
     private TextView label(String s,int size,int color){
         TextView t=new TextView(this);
-        t.setText(s);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);
+        t.setTypeface(ui);t.setText(s);t.setTextColor(color);t.setTextSize(size);t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);t.setHorizontallyScrolling(false);t.setEllipsize(TextUtils.TruncateAt.END);
         t.setIncludeFontPadding(false);
         return t;
     }
     private TextClock clock(String format,int size,int color){
-        TextClock t=new TextClock(this);
+        boolean time=format.equals("HH:mm");
+        TextClock t=time&&look.charAt(2)=='3'?new SegmentTime():new TextClock(this);
+        t.setTypeface(time?digits:ui);
         t.setFormat12Hour(format);t.setFormat24Hour(format);
-        t.setIncludeFontPadding(false);t.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        t.setIncludeFontPadding(false);t.setGravity(Gravity.CENTER);
         t.setTextColor(color);t.setSingleLine(true);t.setHorizontallyScrolling(false);
         t.setAutoSizeTextTypeUniformWithConfiguration(11,size,1,TypedValue.COMPLEX_UNIT_SP);
         return t;
@@ -148,6 +183,9 @@ public final class Home extends Activity {
     };
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        look=style();accent=COLORS[look.charAt(0)-'0'];
+        ui=face(new String[]{"Manrope","Exo2","RobotoCondensed","JetBrainsMono"}[look.charAt(1)-'0']);
+        digits=face(new String[]{"JetBrainsMono","Manrope","Orbitron","JetBrainsMono","Exo2"}[look.charAt(2)-'0']);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setNavigationBarColor(BG);
         if(Build.VERSION.SDK_INT>=29)getWindow().getDecorView().setForceDarkAllowed(false);
@@ -158,9 +196,12 @@ public final class Home extends Activity {
         LinearLayout side=layout(true);
         side.setPadding(0,dp(4),dp(16),dp(4));root.addView(side,box(0,MATCH,32));
         LinearLayout strip=layout(false);side.addView(strip,box(MATCH,dp(36),0));
+        ImageView mark=new ImageView(this);
+        mark.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        mark.setPadding(0,0,dp(7),0);strip.addView(mark,box(dp(38),dp(31),0));
         TextView logo=label("D×E",20,WHITE);
-        logo.setTypeface(Typeface.DEFAULT_BOLD);strip.addView(logo,box(WRAP,MATCH,0));
-        power=label("",15,MINT);power.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        logo.setTypeface(ui,Typeface.BOLD);strip.addView(logo,box(WRAP,MATCH,0));
+        power=label("",15,accent);power.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         strip.addView(power,box(0,MATCH,1));
         TextClock time=clock("HH:mm",76,WHITE);
         time.setLetterSpacing(-0.04f);
@@ -169,8 +210,8 @@ public final class Home extends Activity {
         side.addView(clock("EEE, d MMMM",16,GRAY),box(MATCH,dp(25),0));
         side.addView(new Space(this),box(MATCH,0,2));
         TextView panel=label("Панель D×E   ›",16,DARK);
-        panel.setTypeface(Typeface.DEFAULT_BOLD);
-        action(panel,MINT,v->launch(new Intent(this,Panel.class)));
+        panel.setTypeface(ui,Typeface.BOLD);
+        action(panel,accent,v->launch(new Intent(this,Panel.class)));
         side.addView(panel,box(MATCH,dp(shortScreen?42:52),0));
         side.addView(new Space(this),box(MATCH,dp(8),0));
         TextView chooser=label("Сменить рабочий стол",13,GRAY);
@@ -184,7 +225,7 @@ public final class Home extends Activity {
         TextView title=label("Приложения",17,WHITE);
         title.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         bar.addView(title,box(0,MATCH,1));
-        previous=label("‹",29,MINT);next=label("›",29,MINT);count=label("",14,GRAY);
+        previous=label("‹",29,accent);next=label("›",29,accent);count=label("",14,GRAY);
         previous.setContentDescription("Предыдущая страница");next.setContentDescription("Следующая страница");
         action(previous,TILE,v->showPage(page-1));action(next,TILE,v->showPage(page+1));
         bar.addView(previous,box(dp(48),MATCH,0));bar.addView(count,box(dp(62),MATCH,0));
@@ -198,6 +239,7 @@ public final class Home extends Activity {
     }
     @Override protected void onStart(){
         super.onStart();
+        if(!style().equals(look))recreate();
         registerReceiver(battery,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if(dirty)refresh();
     }

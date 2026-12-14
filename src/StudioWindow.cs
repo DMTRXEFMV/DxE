@@ -1,0 +1,292 @@
+using System;
+using System.IO;
+using System.Drawing;
+using System.Linq;
+using System.Diagnostics;
+using System.Windows.Forms;
+using System.Collections.Generic;
+
+internal sealed partial class StudioWindow : Form {
+    readonly DeckConfig d;
+    readonly GameData games;
+    readonly Action<DeckConfig,GameData> apply;
+    int tab,slot,game;
+    Panel page,bar,clockPreview;
+    int lastMinute=-1;
+    Caption feedback,connection,updates,android;
+    Color back,nav,surface,ink,muted,accent;
+    readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
+    readonly Timer timer=new Timer{Interval=1200};
+    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление"};
+    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление"};
+    static Color C(string code){return ColorTranslator.FromHtml(code);}
+    void ResetControls(Control ctrl){
+        while(ctrl.Controls.Count>0){
+            var obj=ctrl.Controls[0];ctrl.Controls.RemoveAt(0);
+            if(obj.HasChildren)ResetControls(obj);
+            Button b=obj as Button;if(b!=null&&b.Image!=null)b.Image.Dispose();
+            obj.Dispose();
+        }
+    }
+    void Say(string text){feedback.Text=text;feedback.ForeColor=d.Light?ink:accent;}
+    static string ChooseFile(string filter){
+        using(var f=new OpenFileDialog{Filter=filter,DereferenceLinks=false,CheckFileExists=true,RestoreDirectory=true})return f.ShowDialog()==DialogResult.OK?f.FileName:null;
+    }
+    public StudioWindow(DeckConfig cfg,GameData g,Action<DeckConfig,GameData> commit){
+        d=cfg;games=g;apply=commit;Looks.Style();
+        Text="D×E   /   Настройки     "+DeckHost.Version();
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        StartPosition=FormStartPosition.CenterScreen;
+        AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
+        InitialSize();DoubleBuffered=true;timer.Tick+=(s,e)=>RefreshState();timer.Start();Draw();
+    }
+    protected override void Dispose(bool disposing){
+        if(disposing){timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
+        base.Dispose(disposing);
+    }
+    internal void Navigate(int n){tab=n;Draw();}
+    void RefreshState(){
+        connection.Text=DeckHost.LiveStatus();
+        connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
+        if(tab==5&&lastMinute!=DateTime.Now.Minute&&clockPreview!=null){lastMinute=DateTime.Now.Minute;clockPreview.Invalidate();}
+        if(tab==4){updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;}
+    }
+    void Draw(){
+        SuspendLayout();ResetControls(this);
+        back=C(d.Light?"#fbfcfe":"#121620");nav=C(d.Light?"#F2F4F8":"#151924");
+        surface=C(d.Light?"#e8edf5":"#222939");ink=C(d.Light?"#131a24":"#F3F6FC");
+        edge=C(d.Light?"#c5cedd":"#424f64");
+        muted=C(d.Light?"#526176":"#afbdd1");accent=C(Looks.Colors[d.Accent]);BackColor=back;
+        bar=new SurfacePanel{Bounds=R(0,0,202,613),BackColor=nav};Controls.Add(bar);
+        var logo=L(bar,"D×E",22,13,157,49,17);
+        using(var stream=new MemoryStream(Looks.Resource("logo.png")))using(var image=Image.FromStream(stream))logo.Image=new Bitmap(image);
+        var mark=logo.Image;logo.Disposed+=(s,e)=>mark.Dispose();
+        for(int i=0;i<6;i++){
+            int j=i;var b=B(bar,pages[i],11,85+i*50,179,42,()=>Navigate(j),tab==j);
+            b.Glyph=j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
+            b.ForeColor=tab==i?(d.Light?ink:accent):muted;
+        }
+        var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
+        L(bar,Environment.MachineName,20,500,176,32,10);
+        connection=L(bar,"",20,534,177,28,8.5f,true);L(bar,"v"+DeckHost.Version()+"  ·  USB",20,566,172,26,9,true);
+        L(this,titles[tab],228,10,530,55,18);
+        B(this,d.Light?"Тёмная тема":"Светлая тема",777,19,151,35,()=>{d.Light=!d.Light;StyleChangedNow();}).Glyph=d.Light?9:8;
+        page=new SurfacePanel{Bounds=R(223,72,722,464),BackColor=back};Controls.Add(page);
+        feedback=L(this,"Изменения кнопок и профилей сохраняются на этом ПК",228,549,515,50,9,true);
+        B(this,"Сохранить",753,550,175,44,Save,true);
+        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;}
+        RefreshState();ResumeLayout(true);
+        Invalidate(true);
+    }
+    void Save(){
+        try{apply(DeckConfig.Read(d.Json()),new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<GameData>(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(games)));Say("Настройки сохранены. Панель обновится по USB.");}
+        catch(Exception ex){MessageBox.Show(this,ex.Message,"D×E",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    }
+    void StyleChangedNow(){
+        try{DeckHost.SaveAppearance(d);Draw();Say("Оформление сохранено и передано панели.");}
+        catch(Exception ex){Say(ex.Message);}
+    }
+    void Swap(int a,int b){
+        var tiles=d.Profiles[d.Active];var temp=tiles[a];tiles[a]=tiles[b];tiles[b]=temp;slot=b;Draw();
+    }
+    static string Fallback(Tile t){return t.Kind=="url"?"↗":t.Kind=="off"?"+":"•";}
+    void Deck(){
+        for(int i=0;i<2;i++){int j=i;B(page,i==0?"Работа":"Дом",5+i*174,4,166,35,()=>{d.Active=j;slot=0;Draw();},i==d.Active);}
+        L(page,"Раскладка хранится на этом ПК",365,4,346,34,9,true);
+        Tile tile=d.Profiles[d.Active][slot];
+        for(int i=0;i<9;i++){
+            int j=i;var t=d.Profiles[d.Active][i];
+            var btn=B(page,t.Name,5+115*(i%3),60+103*(i/3),108,96,()=>{slot=j;Draw();});
+            btn.Font=FontAt(9.4f);btn.Image=Looks.Picture(t);btn.TextImageRelation=TextImageRelation.ImageAboveText;
+            if(btn.Image==null)btn.Text=Fallback(t)+"\n"+t.Name;
+            if(slot==i){btn.FlatAppearance.BorderSize=2;btn.FlatAppearance.BorderColor=d.Light?ink:accent;}
+            btn.AllowDrop=true;var downPoint=Point.Empty;
+            btn.MouseDown+=(s,e)=>downPoint=e.Location;
+            btn.MouseMove+=(s,e)=>{if(e.Button==MouseButtons.Left&&Math.Abs(downPoint.X-e.X)+Math.Abs(downPoint.Y-e.Y)>10)btn.DoDragDrop(j,DragDropEffects.Move);};
+            btn.DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(typeof(int)))e.Effect=DragDropEffects.Move;};
+            btn.DragDrop+=(s,e)=>{if(e.Data.GetDataPresent(typeof(int))){int a=(int)e.Data.GetData(typeof(int));if(a>=0&&a<9)Swap(a,j);}};
+        }
+        L(page,"Перетаскивайте кнопки для перестановки",5,372,346,32,9,true);
+        B(page,d.Labels?"Подписи  •  вкл":"Подписи  •  выкл",5,412,166,37,()=>{d.Labels=!d.Labels;Draw();});
+        B(page,d.Arrows?"Стрелки  •  вкл":"Стрелки  •  выкл",179,412,164,37,()=>{d.Arrows=!d.Arrows;Draw();});
+        L(page,"Кнопка "+(slot+1).ToString("00")+"  /  Действие",365,54,332,29,10);
+        Select(DeckConfig.Names,Array.IndexOf(DeckConfig.Kinds,tile.Kind),365,89,339,k=>{
+            d.Profiles[d.Active][slot]=DeckConfig.Builtin(DeckConfig.Kinds[k]);Draw();
+        });
+        L(page,"Подпись",365,128,337,27,9,true);
+        Input(tile.Name,365,157,339,22,s=>{tile.Name=s;});
+        bool site=tile.Kind=="url",folder=tile.Kind=="folder";
+        if(site||folder||tile.Kind=="exe"){
+            L(page,site?"Адрес сайта":"Путь на этом ПК",365,201,336,27,9,true);
+            Input(tile.Target,365,228,339,2048,s=>{tile.Target=s;tile.IconPath=null;});
+            B(page,site?"Получить значок с сайта":folder?"Выбрать папку":"Выбрать EXE или ярлык",365,269,339,39,()=>{
+                if(site){
+                    string target=tile.Target;Say("Запрос favicon.ico…");
+                    System.Threading.ThreadPool.QueueUserWorkItem(x=>{
+                        string msg="Значок загружен";try{Looks.DownloadIcon(target);}catch{msg="Значок недоступен. Можно выбрать файл.";}
+                        try{BeginInvoke(new Action(()=>{if(!IsDisposed&&tab==0&&tile.Target==target){Draw();Say(msg);}}));}catch{}
+                    });return;
+                }
+                string f=null;
+                if(folder){using(var dlg=new FolderBrowserDialog())if(dlg.ShowDialog()==DialogResult.OK)f=dlg.SelectedPath;}
+                else f=ChooseFile("Программы и ярлыки|*.exe;*.lnk");
+                if(f!=null){tile.Target=f;tile.IconPath=null;string n=Path.GetFileNameWithoutExtension(f);tile.Name=n.Substring(0,Math.Min(22,n.Length));Draw();}
+            });
+        }
+        L(page,"Значок",365,320,330,28,9,true);
+        B(page,"PNG или ICO",365,353,167,38,()=>{var f=ChooseFile("Значок|*.png;*.ico");if(f!=null){tile.IconPath=f;Draw();}});
+        B(page,"Автоматически",540,353,164,38,()=>{tile.IconPath=null;Draw();});
+        L(page,"Пути к программам остаются на ПК.",365,400,338,53,9,true);
+    }
+    static string Product(string file,string fallback){
+        string title=null;try{title=FileVersionInfo.GetVersionInfo(file).ProductName;}catch{}
+        if(String.IsNullOrWhiteSpace(title)||title=="Unreal Engine"||title=="Unity")title=fallback;
+        title=title.Trim();return title.Substring(0,Math.Min(48,title.Length));
+    }
+    void ChooseGame(string exe,string title){
+        exe=Games.Normal(Path.GetFileName(exe));
+        int exists=games.Maps.FindIndex(g=>String.Equals(Games.Normal(g.Exe),exe,StringComparison.OrdinalIgnoreCase));
+        if(exists>=0)game=exists;else{
+            games.Maps.Add(new GameMap{Exe=exe,Title=title});game=games.Maps.Count-1;
+        }
+        Draw();
+    }
+    void Game(){
+        var available=games.Maps;
+        if(available.Count>0)Select(available.Select(g=>g.Title).ToArray(),game,5,3,288,i=>{game=i;Draw();});
+        else L(page,"Добавьте первую игру",5,0,292,40);
+        B(page,"+  EXE",304,0,107,39,()=>{
+            var f=ChooseFile("Исполняемый файл игры|*.exe");
+            if(f!=null)ChooseGame(f,Product(f,Path.GetFileNameWithoutExtension(f)));
+        });
+        B(page,"Из запущенных",418,0,174,39,()=>{
+            var list=new ContextMenuStrip();
+            int self;using(var me=Process.GetCurrentProcess())self=me.Id;
+            foreach(var p in Process.GetProcesses())using(p)try{
+                if(p.MainWindowHandle==IntPtr.Zero||p.Id==self||String.IsNullOrEmpty(p.MainWindowTitle))continue;
+                string exe=p.ProcessName,title=exe;
+                try{title=Product(p.MainModule.FileName,exe);}catch{}
+                list.Items.Add(title+"   ·   "+exe+".exe",null,(s,e)=>ChooseGame(exe,title));
+            }catch{}
+            if(list.Items.Count==0){Say("Нет доступных окон. Выберите EXE игры.");list.Dispose();return;}
+            list.Closed+=(s,e)=>BeginInvoke(new Action(list.Dispose));list.Show(page,new Point(418,40));
+        });
+        if(available.Count>0){
+            B(page,"Удалить",599,0,105,39,()=>{available.RemoveAt(game);game=Math.Max(0,game-1);Draw();});
+            GameMap map=available[game];
+            L(page,"Название",5,46,339,24,9,true);L(page,"Имя процесса",365,46,336,24,9,true);
+            Input(map.Title,5,76,339,48,s=>map.Title=s);
+            Input(Games.Normal(map.Exe)+".exe",365,76,339,128,s=>map.Exe=Games.Normal(s.Trim()));
+            L(page,"Кнопки работают, пока выбранная игра в фокусе",5,111,697,27,9,true);
+            for(int i=0;i<6;i++){
+                int k=i,x=5+(i%2)*360,y=141+(i/2)*41;
+                Input(map.Captions[i],x,y,248,20,s=>map.Captions[k]=s);
+                Select(Games.Keys,Array.IndexOf(Games.Keys,map.Codes[i]),x+254,y,85,j=>map.Codes[k]=Games.Keys[j]);
+            }
+            Toggle("Выбирать этот профиль по активному окну",266,!map.Disabled,x=>map.Disabled=!x);
+        }
+        Toggle("Показывать FPS из RTSS",314,d.Fps,x=>d.Fps=x);
+        Toggle("Отложить перезапуск во время игры",362,d.WaitGame,x=>d.WaitGame=x);
+        L(page,"Если RTSS не передаёт FPS активной игры, панель показывает прочерк.",5,412,698,38,9,true);
+    }
+    void Art(){
+        string[] names={"Берег","Синтвейв","Север","Свой файл"};
+        for(int i=0;i<4;i++){int j=i;
+            var b=B(page,names[i],5+i*176,12,168,122,()=>{
+                if(j==3&&String.IsNullOrEmpty(games.Image)){PickMedia();return;}
+                d.Scene=j;Draw();
+            },j==d.Scene);
+            var raw=Looks.Thumb("scene"+i);
+            if(raw!=null){b.Image=raw;b.TextImageRelation=TextImageRelation.ImageAboveText;}
+        }
+        L(page,"Файл заставки",5,151,692,30,10);
+        L(page,String.IsNullOrEmpty(games.Image)?"Файл не выбран":games.Image,5,186,692,34,9,true);
+        B(page,"Выбрать фото или видео",5,232,330,42,PickMedia);
+        B(page,"Убрать файл",350,232,202,42,()=>{games.Image="";d.Scene=0;Draw();});
+        Toggle("Движение и воспроизведение видео",302,d.Animate,x=>d.Animate=x);
+        Toggle("Ночной режим с 22 до 7 часов",354,d.Night,x=>d.Night=x);
+        L(page,"Видео MP4 или WebM передаётся по USB без звука. Фото PNG или JPEG до 5 МБ.",5,409,696,47,9,true);
+    }
+    void PickMedia(){
+        string file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.mp4;*.webm");
+        if(file==null)return;games.Image=file;d.Scene=3;Draw();
+    }
+    void Codex(){
+        L(page,"Источник показателей",5,8,680,39,13);
+        var files=CodexStats.Sessions().ToList();
+        if(!String.IsNullOrEmpty(d.Session)&&!files.Contains(d.Session))files.Insert(0,d.Session);
+        string[] names=new[]{"Авто · последний замер контекста"}.Concat(files.Select(x=>{
+            var n=Path.GetFileNameWithoutExtension(x);
+            return File.GetLastWriteTime(x).ToString("dd.MM   HH:mm")+"    /    "+n.Substring(Math.Max(0,n.Length-12));
+        })).ToArray();
+        Select(names,files.IndexOf(d.Session)+1,5,62,699,i=>{d.Session=i==0?null:files[i-1];Draw();});
+        B(page,"Закрепить последнюю",5,110,310,40,()=>{d.Session=CodexStats.Latest();Draw();});
+        B(page,"Открепить",326,110,155,40,()=>{d.Session=null;Draw();});
+        Toggle("Показывать время проверки отдельно от запроса",185,d.ShowTime,x=>d.ShowTime=x);
+        Toggle("Предупреждать при заполнении контекста на 80%",237,d.Alerts,x=>d.Alerts=x);
+        var help=String.IsNullOrEmpty(d.Session)
+            ?"При параллельной работе показан контекст задачи с самым свежим замером. Лимиты берутся из последней доступной записи и могут обновиться в другой задаче."
+            :"Контекст и лимиты берутся из закреплённой задачи. Пока она простаивает, показатели могут устареть.";
+        L(page,help,5,296,691,104,10,true);
+        L(page,"Содержимое запросов и пути к файлам остаются на ПК.",5,406,690,36,9,true);
+    }
+    void UpdateView(){
+        L(page,"Windows   /   "+DeckHost.Version()+"    ·    GitHub Releases    ·    Стабильный канал",5,0,696,41,12);
+        updates=L(page,"",5,46,692,34,10,true);B(page,"Проверить обновления",5,90,313,40,DeckHost.CheckUpdate);
+        android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
+        L(page,"Что изменилось в 2.2.0",5,269,690,37,12);
+        L(page,"Пульт «Пит-стоп» и быстрые действия. Цвет и шрифты на обоих устройствах. Профили игр, FPS и заставки. Закрепление сессии Codex и время проверки.",5,312,690,85,10,true);
+        Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
+    }
+    void StylePage(){
+        string[] hues={"Мята","Сирень","Абрикос","Лайм","Голубой","Роза","Серебро"};
+        L(page,"Акцент    /    "+hues[d.Accent],5,0,696,30,11);
+        for(int i=0;i<7;i++){
+            int j=i;var b=B(page,"",5+i*100,40,90,43,()=>{d.Accent=j;StyleChangedNow();},d.Accent==j);b.Swatch=true;b.ForeColor=C("#121620");
+            b.BackColor=C(Looks.Colors[i]);b.AccessibleName=hues[i];b.Font=FontAt(14,0);
+        }
+        L(page,"Шрифт интерфейса",5,102,697,31,11);
+        var labels=new[]{"Manrope","Exo 2","Roboto Condensed","JetBrains Mono"};
+        for(int i=0;i<4;i++){
+            int j=i;var b=B(page,"Панель 24\n"+labels[i],5+i*176,146,167,68,()=>{d.Face=j;StyleChangedNow();},d.Face==i);
+            b.Font=FontAt(10,i);
+        }
+        L(page,"Часы",5,228,692,30,11);
+        var names=new[]{"Моно","Manrope","Orbitron","Сегменты","Exo 2"};
+        for(int i=0;i<5;i++){
+            int j=i;var b=B(page,"",5+i*141,269,136,68,()=>{d.Clock=j;StyleChangedNow();},d.Clock==i);
+            b.AccessibleName=names[j];b.Content=g=>{
+                Clock(g,R(4,4,128,34),j,b.ForeColor);
+                TypeLine(g,names[j],FontAt(9,0),b.ForeColor,R(0,38,136,27),true);
+            };
+        }
+        var preview=new SurfacePanel{Bounds=R(5,355,700,99),BackColor=back};page.Controls.Add(preview);
+        preview.Paint+=(s,e)=>{
+            var g=e.Graphics;Quality(g);
+            Round(g,preview.ClientRectangle,13*zoom,C("#101216"),edge,1);
+            TypeLine(g,Environment.MachineName,FontAt(13),Color.White,R(22,18,340,65));
+            Clock(g,R(376,0,305,96),d.Clock,accent);
+        };
+        clockPreview=preview;
+        feedback.Text="Цвет и шрифты применяются сразу на ПК и телефоне.";
+    }
+    void Clock(Graphics g,Rectangle bounds,int kind,Color color){
+        string text=DateTime.Now.ToString("HH:mm");
+        if(kind!=3){using(var brush=new SolidBrush(color))using(var format=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
+                g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                g.DrawString(text,FontAt(bounds.Height>50*zoom?38:14,new[]{3,0,4,3,1}[kind]),brush,bounds,format);
+            }return;}
+        var old=g.Save();float k=Math.Min(bounds.Width/155f,bounds.Height/65f);
+        g.TranslateTransform(bounds.Left+(bounds.Width-148*k)/2,bounds.Top+(bounds.Height-54*k)/2);g.ScaleTransform(k,k);
+        using(var p=new Pen(color,4)){
+            int[,] lines={{6,3,23,3},{26,7,26,23},{26,31,26,47},{6,51,23,51},{3,31,3,47},{3,7,3,23},{6,27,23,27}};
+            foreach(char c in text){
+                if(c==':'){g.DrawLine(p,4,14,4,19);g.DrawLine(p,4,36,4,41);g.TranslateTransform(12,0);continue;}
+                int mask=new[]{63,6,91,79,102,109,125,7,127,111}[c-'0'];
+                for(int i=0;i<7;i++)if((mask&(1<<i))!=0)g.DrawLine(p,lines[i,0],lines[i,1],lines[i,2],lines[i,3]);
+                g.TranslateTransform(34,0);
+            }
+        }
+        g.Restore(old);
+    }
+}

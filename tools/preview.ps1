@@ -1,16 +1,30 @@
-# Local offline previews. Only the test fixture supplies data.
+# PowerShell 7. Self-contained HTML previews using only sample data and bundled artwork.
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot)
 try {
     $panel = Get-Content app/panel.html -Raw
     $mock = Get-Content tools/demo.js -Raw
     $dest = New-Item -ItemType Directory -Force build/preview
-    $insert = "change('deck');setInterval"
-    if (!$panel.Contains($insert)) { throw 'Panel initialization changed. Update the preview fixture.' }
+    $init = 'setInterval(tick,1050);tick();'
+    $start = "token=location.hash.slice(1)||sessionStorage.session||'';"
+    $session = "sessionStorage.session=token;history.replaceState(null,'','/');"
+    foreach ($marker in $init, $start, $session, '/*FONTS*/') {
+        if (!$panel.Contains($marker)) { throw "Preview fixture is out of sync. Marker missing $marker" }
+    }
+    $fonts = foreach ($font in Get-ChildItem 'android/assets/*.ttf') {
+        $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($font.FullName))
+        "@font-face{font-weight:500;font-family:$($font.BaseName);src:url(data:font/ttf;base64,$data) format('truetype');}"
+    }
+    $icons = foreach ($name in 'codex','vscode','chrome','files','github','telegram','notion','figma','youtube') {
+        $file = Get-Item "src/assets/$name.png"
+        'data:image/png;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file.FullName))
+    }
+    $panel = $panel.Replace('/*FONTS*/', ($fonts -join [Environment]::NewLine)).Replace($start, "token='';").Replace($session,'')
+    $panel = $panel.Replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="connect-src ''none''; img-src data:; font-src data:; media-src ''none''">')
+    $mock = $mock.Replace('DEMO_ICONS', (ConvertTo-Json -InputObject $icons -Compress))
     foreach ($page in 'deck','ai','game','art') {
-        $p = $panel.Replace("history.replaceState(null,'','/');", "")
-        $p = $p.Replace($insert, $mock.Replace('DEMO_PAGE',$page) + $insert)
-        $p | Set-Content (Join-Path $dest "$page.html") -Encoding utf8
+        $p = $panel.Replace($init, $mock.Replace('DEMO_PAGE',$page) + [Environment]::NewLine + $init)
+        $p | Set-Content (Join-Path $dest "$page.html") -Encoding utf8NoBOM
     }
     Write-Output $dest.FullName
 } finally { Pop-Location }

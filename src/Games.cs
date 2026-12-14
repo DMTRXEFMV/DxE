@@ -11,11 +11,12 @@ using System.Linq;
 public class GameMap {
     public string Exe {get;set;}
     public string Title {get;set;}
+    public bool Disabled {get;set;}
     public string[] Captions {get;set;}
     public string[] Codes {get;set;}
     public GameMap(){Exe="";Title="";Captions=new string[6];Codes=new string[6];for(int i=0;i<6;i++)Captions[i]=Codes[i]="F"+(i+1);}
     public bool Valid(){
-        return !String.IsNullOrWhiteSpace(Title)&&Title.Length<=24&&!String.IsNullOrWhiteSpace(Exe)&&Exe.Length<=128&&
+        return !String.IsNullOrWhiteSpace(Title)&&Title.Length<=48&&!String.IsNullOrWhiteSpace(Exe)&&Exe.Length<=128&&
             Exe.IndexOfAny(Path.GetInvalidFileNameChars())<0&&Codes!=null&&Codes.Length==6&&Codes.All(k=>Games.Keys.Contains(k))&&
             Captions!=null&&Captions.Length==6&&Captions.All(t=>!String.IsNullOrWhiteSpace(t)&&t.Length<=20);
     }
@@ -26,7 +27,7 @@ public class GameData {
     public string Image {get;set;}
     public GameData(){Maps=new List<GameMap>();Image="";}
     public void Validate(){
-        if(Maps==null||Maps.Any(m=>m==null||!m.Valid())||Maps.Select(m=>m.Exe).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Maps.Count)
+        if(Maps==null||Maps.Any(m=>m==null||!m.Valid())||Maps.Select(m=>Games.Normal(m.Exe)).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Maps.Count)
             throw new Exception("Проверьте название, EXE, подписи и отсутствие повторов.");
     }
 }
@@ -44,7 +45,8 @@ static class Games {
     static uint pid;
     static DateTime start;
     public static volatile string Snapshot="null";
-    static string image=null;
+    static string image=null,video=null;
+    public static string Video(string request){lock(gate){return request==rev?video:null;}}
     static byte[] LoadPicture(string path){
         if(String.IsNullOrEmpty(path))return null;
         if(!Path.IsPathRooted(path)||path.StartsWith("\\")||!File.Exists(path))throw new Exception("Выберите локальный файл.");
@@ -60,9 +62,16 @@ static class Games {
         return bytes;
     }
     public static string Picture(){lock(gate){return image??"";}}
-    static void Set(GameData d,bool save){
+    public static GameData Copy(){lock(gate){var js=new JavaScriptSerializer();return js.Deserialize<GameData>(js.Serialize(data));}}
+    public static void Set(GameData d,bool save){
         d.Validate();byte[] b=null;
-        try{b=LoadPicture(d.Image);}catch{if(save)throw;}
+        string movie=null;
+        try{
+            if(!String.IsNullOrEmpty(d.Image)&&new[]{".mp4",".webm"}.Contains(Path.GetExtension(d.Image).ToLowerInvariant())){
+                if(!Looks.LocalPath(d.Image)||!File.Exists(d.Image))throw new Exception("Выберите локальное видео.");
+                movie=d.Image;
+            }else b=LoadPicture(d.Image);
+        }catch{if(save)throw;}
         if(save){
             Directory.CreateDirectory(Release.Root);
             string tmp=FileName+".tmp";
@@ -70,7 +79,7 @@ static class Games {
             if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak");else File.Move(tmp,FileName);
         }
         lock(gate){
-            data=d;rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
+            data=d;video=movie;rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
             image=b==null?null:("data:image/"+(b[0]==137?"png":"jpeg")+";base64,"+Convert.ToBase64String(b));
         }
     }
@@ -84,7 +93,9 @@ static class Games {
         Sample();
     }
     static uint Foreground(){uint id;GetWindowThreadProcessId(GetForegroundWindow(),out id);return id;}
-    internal static int Match(GameData d,string exe){return d.Maps.FindIndex(g=>String.Equals(g.Exe,exe,StringComparison.OrdinalIgnoreCase));}
+    internal static int Match(GameData d,string exe){return d.Maps.FindIndex(g=>!g.Disabled&&String.Equals(Normal(g.Exe),Normal(exe),StringComparison.OrdinalIgnoreCase));}
+    internal static string Normal(string s){return s.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)?s.Substring(0,s.Length-4):s;}
+    internal static volatile bool ShowFps=true;
     public static void Sample(){
         lock(gate){
             uint id=0;int active=-1;long mem=0;
@@ -94,9 +105,9 @@ static class Games {
                     active=Match(data,p.ProcessName);if(active>=0)mem=p.WorkingSet64/1048576;
                 }
             }catch{active=-1;}
-            if(active!=index||id!=pid){index=active;pid=id;start=DateTime.UtcNow;}
+            if(active!=index||id!=pid){if(active>=0||index>=0)rev=Guid.NewGuid().ToString("N");index=active;pid=id;start=DateTime.UtcNow;}
             GameMap g=index<0?null:data.Maps[index];
-            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,photo=image!=null,
+            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,photo=image!=null,video=video!=null,fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
     }

@@ -12,15 +12,31 @@ public class Tile {
     public string Name {get;set;}
     public string Kind {get;set;}
     public string Target {get;set;}
+    public string IconPath {get;set;}
     public Tile(){}
     public Tile(string name,string kind){Name=name;Kind=kind;Target="";}
 }
 public class DeckConfig {
     public int Active {get;set;}
+    public int Accent {get;set;}
+    public int Face {get;set;}
+    public int Clock {get;set;}
+    public int Scene {get;set;}
+    public bool Night {get;set;}
+    public bool Animate {get;set;}
+    public bool Alerts {get;set;}
+    public bool ShowTime {get;set;}
+    public bool WaitGame {get;set;}
+    public bool Fps {get;set;}
+    public bool Light {get;set;}
+    public bool Labels {get;set;}
+    public bool Arrows {get;set;}
+    public string Session {get;set;}
+    public DeckConfig(){Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
-    public static readonly string[] Titles={"Рабочий ноут","Домашний ПК"};
-    public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off"};
-    public static readonly string[] Names={"Программа или ярлык","Папка","Сайт","Проводник","Диспетчер задач","Калькулятор","Блокнот","Документы","Музыка","Изображения","Назад","Пуск / пауза","Далее","Тише","Без звука","Громче","Пустая кнопка"};
+    public static readonly string[] Titles={"Работа","Дом"};
+    public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max"};
+    public static readonly string[] Names={"Программа или ярлык","Папка","Сайт","Проводник","Диспетчер задач","Калькулятор","Блокнот","Документы","Музыка","Изображения","Назад","Пуск / пауза","Далее","Тише","Без звука","Громче","Пустая кнопка","Календарь","Загрузки","Codex","Telegram Web","MAX"};
     public static Tile Builtin(string id){return new Tile(Names[Array.IndexOf(Kinds,id)],id);}
     public static DeckConfig Initial(int active){
         return new DeckConfig{Active=active,Profiles=new[]{
@@ -31,6 +47,7 @@ public class DeckConfig {
     public static string Problem(Tile tile,bool check){
         if(tile==null||!Kinds.Contains(tile.Kind)||tile.Name==null||tile.Name.Length>22||tile.Name.Any(char.IsControl))return "Проверьте подпись и действие.";
         if(tile.Kind!="off"&&String.IsNullOrWhiteSpace(tile.Name))return "Введите подпись.";
+        if(!String.IsNullOrEmpty(tile.IconPath)&&!Looks.LocalImage(tile.IconPath))return "Выберите локальный PNG или ICO.";
         var s=tile.Target??"";
         if(s.Length>2048||s.Any(char.IsControl))return "Проверьте адрес.";
         if(tile.Kind=="url"){
@@ -47,6 +64,7 @@ public class DeckConfig {
         return null;
     }
     public void Validate(){
+        if(Accent<0||Accent>6||Face<0||Face>3||Clock<0||Clock>4||Scene<0||Scene>3)throw new FormatException("Проверьте оформление.");
         if(Active<0||Active>1||Profiles==null||Profiles.Length!=2)throw new FormatException("Неверный профиль.");
         foreach(var group in Profiles){
             if(group==null||group.Length!=9)throw new FormatException("Необходимо девять позиций.");
@@ -72,8 +90,9 @@ public class DeckConfig {
         data.Save();return data;
     }
     public string PublicState(string revision){
-        return new JavaScriptSerializer().Serialize(new{rev=revision,active=Active,profile=Titles[Active],
-            tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind}).ToArray()});
+        return new JavaScriptSerializer().Serialize(new{rev=revision,active=Active,profile=Environment.MachineName,
+            accent=Accent,font=Face,clock=Clock,scene=Scene,night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=!String.IsNullOrEmpty(Session),fps=Fps,labels=Labels,arrows=Arrows,
+            tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind,site=t.Kind=="url"?new Uri(t.Target).Host:""}).ToArray()});
     }
 }
 static class Launch {
@@ -88,6 +107,17 @@ static class Launch {
         string path;
         switch(t.Kind){
             case "files":path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe");break;
+            case "codex":case "telegram":case "max":
+                string id=t.Kind=="codex"?ExistingWindow.Codex:t.Kind=="telegram"?ExistingWindow.Telegram:ExistingWindow.Max;
+                return ExistingWindow.Start(t,id,new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),@"shell:AppsFolder\"+id){UseShellExecute=false});
+            case "downloads":
+                using(var reg=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders")){
+                    path=(reg==null?null:reg.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") as string)??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
+                }break;
+            case "calendar":
+                using(var reg=Microsoft.Win32.Registry.ClassesRoot.OpenSubKey("outlookcal"))
+                    path=reg==null?"https://calendar.google.com/":"outlookcal:";
+                break;
             case "tasks":path=Path.Combine(Environment.SystemDirectory,"Taskmgr.exe");break;
             case "calc":path=Path.Combine(Environment.SystemDirectory,"calc.exe");break;
             case "note":path=Path.Combine(Environment.SystemDirectory,"notepad.exe");break;
@@ -98,7 +128,6 @@ static class Launch {
             default:return false;
         }
         if(String.IsNullOrWhiteSpace(path))return false;
-        Process.Start(new ProcessStartInfo(path){UseShellExecute=true,WorkingDirectory=Environment.SystemDirectory});
-        return true;
+        return ExistingWindow.Start(t,path,new ProcessStartInfo(path){UseShellExecute=true,WorkingDirectory=Environment.SystemDirectory});
     }
 }

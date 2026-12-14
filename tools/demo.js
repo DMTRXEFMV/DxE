@@ -1,19 +1,37 @@
-// Static sample data for screenshots. No connection to a phone or session logs.
-const demo = {
-  build, host: 'DEMO', time: '13:27', cpu: 12, ram: 33, page: 'DEMO_PAGE-preview',
+// Static fixture injected into offline previews. It never talks to ADB or the local host.
+const sample = {
+  build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
-    active: 0, profile: 'Рабочий ноут', rev: 'demo',
-    tiles: ['files','docs','note','calc','tasks','play','down','mute','up'].map((kind,i)=>({
-      kind, name: ['Проводник','Документы','Блокнот','Калькулятор','Диспетчер задач','Пуск / пауза','Тише','Без звука','Громче'][i]
-    }))
+    active: 0, rev: 'demo', labels: true, arrows: true, accent: 3, font: 0, clock: 0,
+    scene: 0, motion: true, night: false, fps: true, alerts: true, check: true, pinned: true,
+    tiles: [
+      ['Codex','codex'], ['VS Code','exe'], ['Chrome','exe'],
+      ['Проводник','files'], ['GitHub','url','github.com'], ['Telegram','telegram'],
+      ['Notion','url','notion.so'], ['Figma','url','figma.com'], ['YouTube','url','youtube.com']
+    ].map(([name,kind,site])=>({name,kind,site:site||''}))
   },
   game: {
-    active: 0, count: 1, rev: 'demo', keys: ['F1','F2','F3','F4','F5','F6'],
+    active: 0, count: 1, rev: 'game', keys: ['F1','F2','F3','F4','F5','F6'],
     labels: ['Карта','Инвентарь','Задания','Камера','Гараж','Меню'],
-    name: 'Демо · игра', mb: 6150, seconds: 737
+    name: 'Автосимулятор', mb: 6150, seconds: 737, fps: 96
   }
 };
-const observed = new Date(2026, 8, 15, 13, 27).getTime() / 1000;
-const usage = {time: observed, used: 125000, capacity: 250000, limitsAt: observed,
-  first: {used: 28, minutes: 10080, reset: new Date(2038, 8, 20, 12, 0).getTime()/1000}};
-api = async path => JSON.stringify(path === 'codex' ? usage : demo);
+const sampleIcons = DEMO_ICONS;
+api = async (path, method='GET') => {
+  if (method !== 'GET') {
+    toast('Демонстрация · команды на ПК отключены');
+    return 'ok';
+  }
+  const now=new Date(), ts=Math.floor(now.getTime()/1000);
+  if (path === 'state') {
+    sample.time=pad(now.getHours())+':'+pad(now.getMinutes());
+    return JSON.stringify(sample);
+  }
+  if (path === 'icons/demo') return JSON.stringify(sampleIcons);
+  if (path === 'codex') return JSON.stringify({
+    time:ts-41,used:160000,capacity:250000,limitsAt:ts-41,
+    first:{minutes:300,used:27,reset:ts+6480},
+    second:{minutes:10080,used:44,reset:ts+302400}
+  });
+  throw Error('Unknown preview endpoint');
+};
