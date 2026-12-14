@@ -1,42 +1,67 @@
 <div align="center">
 
-# D×E
+<h1><img src="src/assets/logo.png" alt="" width="34" height="34"> D×E</h1>
 
 **Turn an Android phone into a USB touch controller for Windows**
 
-[Русский](README.md) · [Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml) · [Roadmap (RU)](ROADMAP.md) · [MIT](LICENSE)
+[![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
+![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
+![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
+[![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
+
+[Русский](README.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+
+[![D×E touch controller with app icons, a clock, PC metrics and audio controls](docs/images/deck.png)](docs/images/deck.png)
+
+**[Download for Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/DxE/releases)
 
 </div>
 
-[![D×E touch panel with nine shortcuts and live PC metrics](docs/images/deck.png)](docs/images/deck.png)
+> Screenshots show the **2.2.0 development build** with sample data. The current stable download is [2.1.1](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.1.1). [Preview the new UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
-Plug in a phone and tap to launch a project, open a folder or mute audio. Each computer keeps its own layout. A full-screen Android WebView loads the panel from the connected PC over USB. No root, custom firmware or Wi-Fi is required. The panel provides its own controls and does not extend the Windows desktop.
+Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
-Version 2.1.1 adds an optional [landscape Android home screen](docs/HOME.md) with a clock, date, battery level and local app shortcuts. It works without USB. Tap **Сменить рабочий стол** to switch back to your system launcher.
+The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-| Codex | Game |
+## On the phone
+
+The launcher has nine configurable tiles per profile. An arrow marks web links. Calculator, calendar and downloads sit below the audio controls.
+
+| Codex | Games |
 | --- | --- |
-| [![Estimated Codex usage](docs/images/ai.png)](docs/images/ai.png) | [![Game controls](docs/images/game.png)](docs/images/game.png) |
-| Estimate context use and show available limits from recent local Codex events. The latest sample can belong to a different session. | Send a single key when the configured game is in focus. Check process memory, PC load and time in focus. |
-| **Ambient clock** | **Windows editor** |
-| [![Animated sunset](docs/images/art.png)](docs/images/art.png) | [![Profile settings](docs/images/editor.png)](docs/images/editor.png) |
-| Pick one of two animated scenes or a local photo. | Assign nine shortcuts per profile and configure [six game buttons](docs/images/game-editor.png) per game. |
+| [![Context usage and available limits](docs/images/ai.png)](docs/images/ai.png) | [![Game buttons, FPS, memory and elapsed time](docs/images/game.png)](docs/images/game.png) |
+| Pin a session or follow the most recent context sample. Check when the data was recorded and when it was last checked. The weekly limit fills the card if the shorter window is unavailable. | Assign six keys to a game. The active window selects the profile. See memory usage, time in focus and FPS when RTSS provides a current reading. |
 
-The current UI is in Russian. Screenshots use sample data.
+## On Windows
 
-## Try it locally
+Double-click the tray icon to edit the active layout. Drag a tile to move it, choose an action and click **Сохранить** to save. You can override an icon with a PNG or ICO file.
 
-Download [DxE-Setup.exe](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe) on each PC. The per-user installer reuses a matching set of Android Platform Tools or downloads it from Google. The Windows installer has no Authenticode signature. Check [release checksums](https://github.com/DMTRXEFMV/DxE/releases/latest) and local policies before running.
+| Shortcuts | Appearance |
+| --- | --- |
+| [![Shortcut editor on Windows](docs/images/editor.png)](docs/images/editor.png) | [![Colours, fonts and clock styles](docs/images/appearance.png)](docs/images/appearance.png) |
+| Return to an open app or folder and set up [game profiles](docs/images/game-editor.png) in advance. | Choose an accent colour, interface font and clock style. The connected phone updates immediately. |
 
-Connect one authorized phone over USB. Open **Android · APK** from the tray menu and select the install action. If Android blocks USB installation, confirm the APK in Downloads or use the [standalone Android package](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk).
+## Ambient mode
 
-The installed app checks GitHub Releases at startup and every six hours. It verifies the package signature and restarts after editors and configured games are closed. UI changes arrive with the PC update. When needed, the PC attempts an in-place APK update over ADB. Some devices require confirmation. Exit D×E from the tray and use Windows Settings to uninstall. Profiles are kept.
+[![Synthwave clock](docs/images/ambient.png)](docs/images/ambient.png)
 
-To preview the UI with simulated actions on Windows, run these commands in PowerShell 7.
+[Choose a scene](docs/images/art.png), a local image or a video. Hide the clock, set a 10- or 25-minute timer or dim the scene at night. When unplugged, the phone can use the optional [D×E landscape home screen](docs/HOME.md).
+
+## Install the stable release
+
+1. Run [DxE-Setup.exe](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe) on each PC. The installer downloads Android Platform Tools from Google if needed.
+2. Connect one phone with a USB data cable. Enable USB debugging and authorise only a trusted PC.
+3. Choose the install action under **Android · APK** in the tray menu. If MIUI blocks USB installation, confirm the transferred APK in Downloads on the phone.
+
+The installer has no Authenticode signature. Check the [release checksums](https://github.com/DMTRXEFMV/DxE/releases/latest) and local policies before running. The app checks GitHub Releases at startup and every six hours, verifies signed packages and serves the panel UI from Windows. An APK update may need confirmation on the phone.
+
+## Offline preview
+
+Use PowerShell 7 on Windows. The preview uses local sample data and never triggers PC actions.
 
 ```powershell
 git clone https://github.com/DMTRXEFMV/DxE.git
-cd DxE
+Set-Location DxE
 .\tools\preview.ps1
 Start-Process .\build\preview\deck.html
 ```
@@ -60,4 +85,4 @@ Double-click the tray icon to edit the active layout. Use `--work` on first laun
 
 Direct source builds and the legacy signed-folder updater are separate from the installed GitHub release channel. [Privacy and code signing](SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
-[MIT](LICENSE) © 2026 DMTRXEFMV. Third-party Android development tools are installed separately under their own terms.
+[MIT](LICENSE) © 2026 DMTRXEFMV · [Fonts and third-party assets](docs/ASSETS.md)
