@@ -12,6 +12,8 @@
 
 Plug in a phone and tap to launch a project, open a folder or mute audio. Each computer keeps its own layout. A full-screen Android WebView loads the panel from the connected PC over USB. No root, custom firmware or Wi-Fi is required. The panel provides its own controls and does not extend the Windows desktop.
 
+Version 2.1.1 adds an optional [landscape Android home screen](docs/HOME.md) with a clock, date, battery level and local app shortcuts. It works without USB. Tap **Сменить рабочий стол** to switch back to your system launcher.
+
 | Codex | Game |
 | --- | --- |
 | [![Estimated Codex usage](docs/images/ai.png)](docs/images/ai.png) | [![Game controls](docs/images/game.png)](docs/images/game.png) |
