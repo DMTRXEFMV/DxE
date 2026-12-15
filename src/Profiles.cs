@@ -44,8 +44,8 @@ public class DeckConfig {
     public DeckConfig(){Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[4];FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
-    public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max"};
-    public static readonly string[] Names={"Программа или ярлык","Папка","Сайт","Проводник","Диспетчер задач","Калькулятор","Блокнот","Документы","Музыка","Изображения","Назад","Пуск / пауза","Далее","Тише","Без звука","Громче","Пустая кнопка","Календарь","Загрузки","Codex","Telegram Web","MAX"};
+    public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app"};
+    public static readonly string[] Names={"Программа или ярлык","Папка","Сайт","Проводник","Диспетчер задач","Калькулятор","Блокнот","Документы","Музыка","Изображения","Назад","Пуск / пауза","Далее","Тише","Без звука","Громче","Пустая кнопка","Календарь","Загрузки","Codex","Telegram Web","MAX","Приложение Windows"};
     public static Tile Builtin(string id){return new Tile(Names[Array.IndexOf(Kinds,id)],id);}
     public static DeckConfig Initial(int active){
         return new DeckConfig{Active=active,Profiles=new[]{
@@ -59,7 +59,9 @@ public class DeckConfig {
         if(!String.IsNullOrEmpty(tile.IconPath)&&!Looks.LocalImage(tile.IconPath))return "Выберите локальный PNG или ICO.";
         var s=tile.Target??"";
         if(s.Length>2048||s.Any(char.IsControl))return "Проверьте адрес.";
-        if(tile.Kind=="url"){
+        if(tile.Kind=="app"){
+            if(!RunningApps.PackageId(s))return "Выберите приложение Windows из запущенных.";
+        }else if(tile.Kind=="url"){
             Uri u;
             if(!Uri.TryCreate(s,UriKind.Absolute,out u)||u.Host==""||u.UserInfo!=""||(u.Scheme!="https"&&u.Scheme!="http"))return "Введите адрес с https:// или http://.";
         }else if(tile.Kind=="exe"||tile.Kind=="folder"){
@@ -132,8 +134,9 @@ static class Launch {
         string path;
         switch(t.Kind){
             case "files":path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe");break;
-            case "codex":case "telegram":case "max":
-                string id=t.Kind=="codex"?ExistingWindow.Codex:t.Kind=="telegram"?ExistingWindow.Telegram:ExistingWindow.Max;
+            case "app":case "codex":case "telegram":case "max":
+                if(t.Kind=="app"&&!RunningApps.PackageId(t.Target))return false;
+                string id=t.Kind=="app"?t.Target:t.Kind=="codex"?ExistingWindow.Codex:t.Kind=="telegram"?ExistingWindow.Telegram:ExistingWindow.Max;
                 return ExistingWindow.Start(t,id,new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),@"shell:AppsFolder\"+id){UseShellExecute=false});
             case "downloads":
                 using(var reg=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders")){

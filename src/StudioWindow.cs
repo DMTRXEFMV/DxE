@@ -45,7 +45,7 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){editingSchedule=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
+    internal void Navigate(int n){ClosePrograms();editingSchedule=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
@@ -75,12 +75,15 @@ internal sealed partial class StudioWindow : Form {
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
         L(bar,Environment.MachineName,20,500,176,32,10);
         connection=L(bar,"",20,534,177,28,8.5f,true);L(bar,"v"+DeckHost.Version()+"  ·  USB",20,566,172,26,9,true);
-        L(this,tab==3&&editingSchedule?"Codex  /  Темп":titles[tab],228,10,348,55,18);
+        L(this,picking?"Запущенные программы":tab==3&&editingSchedule?"Codex  /  Темп":titles[tab],228,10,348,55,18);
         if(tab==3)B(this,editingSchedule?"К задачам":"Темп расхода",588,19,174,35,()=>{editingSchedule=!editingSchedule;Draw();});
         B(this,d.Light?"Тёмная тема":"Светлая тема",777,19,151,35,()=>{d.Light=!d.Light;StyleChangedNow();}).Glyph=d.Light?9:8;
         page=new SurfacePanel{Bounds=R(223,72,722,464),BackColor=back};Controls.Add(page);
         feedback=L(this,"Изменения кнопок и профилей сохраняются на этом ПК",228,549,515,50,9,true);
-        B(this,"Сохранить",753,550,175,44,Save,true);
+        if(picking){
+            feedback.Text=DeckConfig.Titles[d.Active]+"  /  Кнопка "+(slot+1).ToString("00")+"  ·  Выберите программу по названию или EXE";
+            B(this,"Отмена",753,550,175,44,BackToDeck);
+        }else B(this,"Сохранить",753,550,175,44,Save,true);
         switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;}
         RefreshState();ResumeLayout(true);
         Invalidate(true);
@@ -99,8 +102,9 @@ internal sealed partial class StudioWindow : Form {
     }
     static string Fallback(Tile t){return t.Kind=="url"?"↗":t.Kind=="off"?"+":"•";}
     void Deck(){
+        if(picking){Programs();return;}
         for(int i=0;i<2;i++){int j=i;B(page,i==0?"Работа":"Дом",5+i*174,4,166,35,()=>{d.Active=j;slot=0;Draw();},i==d.Active);}
-        L(page,"Раскладка хранится на этом ПК",365,4,346,34,9,true);
+        B(page,"Из запущенных",365,4,339,35,OpenPrograms);
         Tile tile=d.Profiles[d.Active][slot];
         for(int i=0;i<9;i++){
             int j=i;var t=d.Profiles[d.Active][i];
@@ -119,12 +123,16 @@ internal sealed partial class StudioWindow : Form {
         B(page,d.Arrows?"Стрелки  •  вкл":"Стрелки  •  выкл",179,412,164,37,()=>{d.Arrows=!d.Arrows;Draw();});
         L(page,"Кнопка "+(slot+1).ToString("00")+"  /  Действие",365,54,332,29,10);
         Select(DeckConfig.Names,Array.IndexOf(DeckConfig.Kinds,tile.Kind),365,89,339,k=>{
+            if(DeckConfig.Kinds[k]=="app"){OpenPrograms();return;}
             d.Profiles[d.Active][slot]=DeckConfig.Builtin(DeckConfig.Kinds[k]);Draw();
         });
         L(page,"Подпись",365,128,337,27,9,true);
         Input(tile.Name,365,157,339,22,s=>{tile.Name=s;});
         bool site=tile.Kind=="url",folder=tile.Kind=="folder";
-        if(site||folder||tile.Kind=="exe"){
+        if(tile.Kind=="app"){
+            L(page,"Приложение Windows",365,201,336,27,9,true);
+            L(page,tile.Target,365,229,339,65,10);
+        }else if(site||folder||tile.Kind=="exe"){
             L(page,site?"Адрес сайта":"Путь на этом ПК",365,201,336,27,9,true);
             Input(tile.Target,365,228,339,2048,s=>{tile.Target=s;tile.IconPath=null;});
             B(page,site?"Получить значок с сайта":folder?"Выбрать папку":"Выбрать EXE или ярлык",365,269,339,39,()=>{
@@ -353,8 +361,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.5.1",5,269,690,37,12);
-        L(page,"Если загрузка прервётся, D×E автоматически повторит её. Здесь видны время следующей попытки и причина отложенного перезапуска. Клиент Android 2.5.0 остаётся актуальным.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.5.2",5,269,690,37,12);
+        L(page,"В разделе «Пульт» выберите кнопку и нажмите «Из запущенных». Найдите программу по названию или имени EXE. D×E подставит подпись и значок. Клиент Android 2.5.0 остаётся актуальным.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

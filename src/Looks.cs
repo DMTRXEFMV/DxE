@@ -134,6 +134,20 @@ internal static class Looks {
             var file=Cached(host);var icon=Decode(buf.ToArray());Directory.CreateDirectory(Path.GetDirectoryName(file));File.WriteAllBytes(file,icon);
         }
     }
+    [DllImport("shell32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern int SHParseDisplayName(string name,IntPtr context,out IntPtr item,uint attrs,out uint result);
+    [DllImport("shell32.dll",EntryPoint="SHGetFileInfoW",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern IntPtr ShellImage(IntPtr item,uint attrs,out Info info,uint size,uint flags);
+    static byte[] PackageIcon(string id){
+        if(!RunningApps.PackageId(id))return null;
+        IntPtr item=IntPtr.Zero;uint attrs;
+        try{
+            if(SHParseDisplayName(@"shell:AppsFolder\"+id,IntPtr.Zero,out item,0,out attrs)!=0||item==IntPtr.Zero)return null;
+            Info info;
+            if(ShellImage(item,0,out info,(uint)Marshal.SizeOf(typeof(Info)),0x108)==IntPtr.Zero||info.hIcon==IntPtr.Zero)return null;
+            try{using(var b=Icon.FromHandle(info.hIcon).ToBitmap())return Png(b);}finally{DestroyIcon(info.hIcon);}
+        }finally{if(item!=IntPtr.Zero)Marshal.FreeCoTaskMem(item);}
+    }
     internal static byte[] IconBytes(Tile tile){
         try{
             string key=tile.Kind;
@@ -153,6 +167,7 @@ internal static class Looks {
                 if(File.Exists(cached))return File.ReadAllBytes(cached);
                 key=Site(uri.IdnHost);
             }
+            if(key=="app"||key=="max")return PackageIcon(key=="app"?tile.Target:ExistingWindow.Max);
             if(key=="note")key="notepad";
             return key==null?null:Resource(key+".png");
         }catch{return null;}

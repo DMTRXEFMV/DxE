@@ -9,6 +9,84 @@ class Checks {
     class Card { public string name,key; public long time; public int? used,capacity; public bool pinned;public bool? busy; }
     class Limit { public int minutes,used; }
     static void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("OK "+name);}
+    static Button FindButton(Control root,string text){
+        foreach(Control child in root.Controls){
+            var b=child as Button;if(b!=null&&b.Text==text)return b;
+            var nested=FindButton(child,text);if(nested!=null)return nested;
+        }
+        return null;
+    }
+    static Button WaitForButton(Control root,string text){
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        while(watch.ElapsedMilliseconds<4000){
+            Application.DoEvents();var b=FindButton(root,text);
+            if(b!=null)return b;
+            System.Threading.Thread.Sleep(10);
+        }
+        throw new Exception("Missing button "+text);
+    }
+    static void CheckPrograms(){
+        const string self=@"C:\DxE\build-20501\DeckApp.exe";
+        Func<string,string> title=x=>"A long program name\nthat will fit the tile";
+        var w=new ExistingWindow.Window{Class="",Path=self,ProcessId="",AppId="",WebId=""};
+        var own=RunningApps.Identify(w,false,self,title);
+        Check(own.Button.Target==@"C:\DxE\DxE.exe"&&own.Button.Name=="D×E"&&own.Matches("dxe"),"D×E pins stable launcher outside versioned directory");
+        w.Path=@"C:\Apps\Alpha.exe";
+        var exe=RunningApps.Identify(w,false,self,title);
+        Check(exe.Button.Name.Length<=22&&DeckConfig.Problem(exe.Button,false)==null&&exe.Matches("ALPHA.exe")&&exe.Matches("LONG"),"file name or product search, validation and caption length");
+        var hidden=RunningApps.Identify(w,true,self,title);
+        w.Path=@"C:\Other\Alpha.exe";
+        var other=RunningApps.Identify(w,false,self,title);
+        var both=RunningApps.Unique(new[]{hidden,exe,other,exe,null});
+        Check(both.Length==2&&both.All(x=>!x.Background),"one row per path, prefer visible, preserve separate installations");
+        w.Path=@"\\remote\Apps\Alpha.exe";
+        Check(RunningApps.Identify(w,false,self,title)==null,"no network path from process");
+        w.Path=@"C:\Apps\msedge.exe";w.AppId=ExistingWindow.Max;
+        var max=RunningApps.Identify(w,false,self,title);
+        w.AppId=ExistingWindow.Telegram;
+        var telegram=RunningApps.Identify(w,false,self,title);
+        w.AppId="";
+        var edge=RunningApps.Identify(w,false,self,title);
+        Check(max.Button.Kind=="max"&&telegram.Button.Kind=="telegram"&&edge.Button.Kind=="exe"&&RunningApps.Unique(new[]{max,telegram,edge}).Length==3,"MAX, Telegram and browser stay distinct in app picker");
+        w.ProcessId=ExistingWindow.Codex;
+        var codex=RunningApps.Identify(w,false,self,title);
+        Check(codex.Button.Kind=="codex"&&codex.Button.Target=="","Codex uses built-in action");
+        w.ProcessId="Example.App_abcdefghijklm!App";
+        w.Path=@"C:\Program Files\WindowsApps\Example_1.2\Example.exe";
+        var store=RunningApps.Identify(w,false,self,title);
+        Check(store.Button.Kind=="app"&&store.Button.Target==w.ProcessId&&ExistingWindow.Matches(w,"app",store.Button.Target,""),"packaged app uses an ID, not a versioned path");
+        Check(!RunningApps.PackageId(w.ProcessId+" /x")&&!RunningApps.PackageId("cmd.exe")&&!RunningApps.PackageId(w.ProcessId+"\n")&&
+            DeckConfig.Problem(new Tile("x","app"){Target=w.ProcessId+@"\x"},false)!=null,"reject shell arguments or malformed package IDs");
+        var data=DeckConfig.Initial(0);data.Profiles[0][1]=store.Button;
+        Check(DeckConfig.Read(data.Json()).Profiles[0][1].Target==w.ProcessId&&!data.PublicState("1").Contains(w.ProcessId),"packaged target persists only on PC");
+        var original=data.Json();
+        w.ProcessId="";w.Path=Path.Combine(Environment.SystemDirectory,"notepad.exe");
+        var local=RunningApps.Identify(w,false,self,x=>"Local sample");
+        int commits=0;
+        using(var form=new StudioWindow(data,new GameData(),(cfg,g)=>{cfg.Validate();commits++;})){
+            form.AppSource=show=>show?new[]{hidden}:new[]{exe,own,codex,telegram,edge,other,local};
+            form.ShowInTaskbar=false;form.Opacity=0;form.Show();Application.DoEvents();
+            WaitForButton(form,"Из запущенных").PerformClick();
+            WaitForButton(form,"Далее").PerformClick();
+            Check(WaitForButton(form,"Local sample")!=null,"next page of running apps");
+            WaitForButton(form,"Фоновые  •  выкл").PerformClick();
+            WaitForButton(form,hidden.Title);
+            Check(FindButton(form,"Далее")==null&&FindButton(form,"Фоновые  •  вкл")!=null,"background switch refreshes and resets paging");
+            WaitForButton(form,"Отмена").PerformClick();
+            Check(data.Json()==original&&commits==0,"cancel leaves all shortcuts intact");
+            WaitForButton(form,"Из запущенных").PerformClick();
+            WaitForButton(form,"Далее");
+            var input=form.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<Panel>()).SelectMany(p=>p.Controls.OfType<TextBox>()).Single(x=>x.MaxLength==80);
+            input.Text="notepad.EXE";
+            WaitForButton(form,"Local sample").PerformClick();
+            Check(data.Profiles[0][0].Target==w.Path&&data.Profiles[0][1].Target==store.Button.Target&&data.Profiles[1][0].Kind=="prev"&&commits==0,"choose by executable into selected slot only, wait for Save");
+            WaitForButton(form,"Сохранить").PerformClick();
+            Check(commits==1&&!data.PublicState("2").Contains("notepad.exe"),"save one time, PC paths stay private");
+            WaitForButton(form,"Из запущенных").PerformClick();
+            form.Navigate(4);Application.DoEvents();
+            Check(FindButton(form,"Проверить обновления")!=null&&FindButton(form,"Отмена")==null,"late scan cannot replace another tab");
+        }
+    }
     [STAThread]static void Main(string[] args){
         StudioWindow.EnableDpi();
         Application.EnableVisualStyles();
@@ -177,6 +255,7 @@ class Checks {
         Check(FrameRate.Calculate(2000,3000,119,3020)==119 && !FrameRate.Calculate(2000,3000,119,9950).HasValue && !FrameRate.Calculate(0,0,0,0).HasValue,"FPS and stale sample");
         game.Maps[0].Disabled=true;Check(Games.Match(game,"SampleGame")==-1,"disabled game never receives keys");
         game.Maps[0].Disabled=false;Check(Games.Match(game,"SampleGame.exe")==0,"EXE suffix");
+        CheckPrograms();
         var live=DeckConfig.Read(c.Json());live.Active=0;live.Accent=4;live.Face=2;live.Clock=3;
         live.Session=@"C:\local\private-log-path";var wire=live.PublicState("b");
         Check(!wire.Contains("private")&&wire.Contains("\"font\":2")&&wire.Contains("\"clock\":3")&&wire.Contains("\"accent\":4")&&wire.Contains(Environment.MachineName),"theme and computer name without targets or log file");

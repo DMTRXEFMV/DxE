@@ -54,8 +54,8 @@ internal static class ExistingWindow {
         internal IntPtr Hwnd;
         internal string Path,Class,ProcessId;
         string model,web;
-        internal string AppId{get{return model??(model=Property(Hwnd,5));}set{model=value;}}
-        internal string WebId{get{return web??(web=WebKey(Property(Hwnd,2)));}set{web=value;}}
+        internal string AppId{get{return model??(model=Hwnd==IntPtr.Zero?"":Property(Hwnd,5));}set{model=value;}}
+        internal string WebId{get{return web??(web=Hwnd==IntPtr.Zero?"":WebKey(Property(Hwnd,2)));}set{web=value;}}
     }
     static string WebKey(string command){
         return Regex.Match(command??"", @"(?:^|\s)--app-id=""?([a-p]{32})(?:\s|""|$)",RegexOptions.IgnoreCase).Groups[1].Value;
@@ -67,6 +67,11 @@ internal static class ExistingWindow {
         uint pid;
         if(!IsWindowVisible(hwnd)||GetWindowThreadProcessId(hwnd,out pid)==0)return null;
         if((GetWindowLong(hwnd,-20)&0x08000080)!=0||GetWindowTextLength(hwnd)==0)return null;
+        var window=DescribeProcess(pid);
+        if(window!=null){window.Hwnd=hwnd;window.Class=ClassName(hwnd);}
+        return window;
+    }
+    internal static Window DescribeProcess(uint pid){
         IntPtr process=OpenProcess(0x1000,false,pid);
         if(process==IntPtr.Zero)return null;
         try{
@@ -74,7 +79,7 @@ internal static class ExistingWindow {
             if(!QueryFullProcessImageName(process,0,path,ref n))return null;
             var id=new StringBuilder(256);uint size=(uint)id.Capacity;
             string package=GetApplicationUserModelId(process,ref size,id)==0?id.ToString():"";
-            return new Window{Hwnd=hwnd,Path=path.ToString(),Class=ClassName(hwnd),ProcessId=package};
+            return new Window{Path=path.ToString(),Class="",ProcessId=package};
         }finally{CloseHandle(process);}
     }
     internal static IntPtr FindFirst(Predicate<Window> match){
@@ -97,6 +102,8 @@ internal static class ExistingWindow {
         if(kind=="files")return Eq(w.Class,"CabinetWClass")&&Eq(exe,"explorer.exe");
         if(kind=="calc")return Eq(exe,"CalculatorApp.exe")||Eq(exe,"Calculator.exe")||
             (Eq(exe,"ApplicationFrameHost.exe")&&w.AppId.StartsWith("Microsoft.WindowsCalculator_",StringComparison.OrdinalIgnoreCase));
+        if(kind=="app")return RunningApps.PackageId(target)&&(Eq(w.ProcessId,target)||Eq(w.AppId,target));
+        if(kind=="note"&&Eq(exe,"Notepad.exe")&&(w.ProcessId??"").StartsWith("Microsoft.WindowsNotepad_",StringComparison.OrdinalIgnoreCase))return true;
         if(kind=="codex")return Eq(w.ProcessId,Codex)||Eq(w.AppId,Codex);
         if(kind=="telegram"||web==TelegramWeb)return App(w,Telegram,TelegramWeb);
         if(kind=="max"||web==MaxWeb)return App(w,Max,MaxWeb);

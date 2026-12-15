@@ -5,7 +5,7 @@
 **Turn an Android phone into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.5.1](https://img.shields.io/badge/D%C3%97E-2.5.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.5.1)
+[![Release 2.5.2](https://img.shields.io/badge/D%C3%97E-2.5.2-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.5.2)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,13 +18,19 @@
 
 </div>
 
-> **Windows 2.5.1 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.5.2 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-## Windows 2.5.1 · Automatic updates
+## Windows 2.5.2 · Pick a running app
+
+Select a tile in **Пульт → Из запущенных**. Search by app name or EXE, choose a row and click **Сохранить**. Enable **Фоновые** to include accessible background processes in your Windows session. D×E fills in the label, launch target and icon. The list stays on this PC.
+
+[![Running app picker with icons, search and background filter](docs/images/running.png)](docs/images/running.png)
+
+### Windows 2.5.1 · Automatic updates
 
 After a temporary network failure, D×E retries the download after 10 seconds. [Update settings](docs/images/updates.png) show the next retry time, explain why a restart is pending and let you open the local log. If your phone runs Android client 2.5.0, you’re all set.
 
@@ -107,7 +113,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.5.1 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.5.2 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 
