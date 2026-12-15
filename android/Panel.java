@@ -12,6 +12,16 @@ public class Panel extends Activity {
     private static final String BASE="http://127.0.0.1:39165/";
     private WebView web;
     private TextView notice;
+    private EnergyLog energy;
+    private float requestedBrightness=-1f;
+    private boolean reportHeat=true;
+    public void dump(String prefix,java.io.FileDescriptor fd,java.io.PrintWriter out,String[] args){
+        if(args!=null && java.util.Arrays.asList(args).contains("dxe-energy")){
+            if(energy!=null)energy.print(out);
+            return;
+        }
+        super.dump(prefix,fd,out,args);
+    }
     private String session="";
     private boolean foreground=false, failure=true;
     private final Handler h=new Handler(Looper.getMainLooper());
@@ -67,18 +77,33 @@ public class Panel extends Activity {
                 online(title);
             }
         });
+        energy=new EnergyLog(this);energy.start();
         accept(getIntent());
     }
     private boolean resting=false;
     private final Runnable lost=new Runnable(){ public void run(){ if(foreground&&!resting) rest(); }};
+    void thermalChanged(){
+        reportHeat=true;
+        if(!resting&&web!=null&&energy!=null){
+            brightness(requestedBrightness);
+            sendHeat();
+        }
+    }
+    private void sendHeat(){
+        if(!reportHeat||energy==null)return;
+        web.evaluateJavascript("window.dxeThermal && window.dxeThermal("+energy.isHot()+")",null);
+        reportHeat=false;
+    }
     private void brightness(float fraction){
+        requestedBrightness=fraction;
+        if(energy!=null&&energy.isHot())fraction=fraction<0?.15f:Math.min(.15f,fraction);
         WindowManager.LayoutParams p=getWindow().getAttributes();
         if(Math.abs(p.screenBrightness-fraction)<0.001f)return;
         p.screenBrightness=fraction;getWindow().setAttributes(p);
     }
     private void rest(){
         if(resting)return;
-        resting=true;failure=false;
+        resting=true;failure=false;energy.link(2);
         h.removeCallbacks(retry);h.removeCallbacks(lost);
         web.setKeepScreenOn(false);
         web.evaluateJavascript("window.dxeStandby && window.dxeStandby()",null);
@@ -105,12 +130,14 @@ public class Panel extends Activity {
     private void online(String title){
         if(resting||title==null)return;
         if("DxE Standby".equals(title)){rest();return;}
+        if("DxE Disconnected".equals(title)){energy.link(0);return;}
         // The panel publishes a fresh title only after a successful authenticated state poll.
         String[] parts=title.split(" ");
         boolean heartbeat=title.matches("TactDeck Online [0-6][0-3][0-4] [0-9]{1,3} (15|30|60) [01]");
         boolean styled=heartbeat||title.matches("TactDeck Online [0-6][0-3][0-4]");
         web.setKeepScreenOn(styled||"TactDeck Online".equals(title));
         if(!styled)return;
+        energy.link(1);sendHeat();
         h.removeCallbacks(lost);
         if(heartbeat){
             brightness(Math.min(100,Math.max(3,Integer.parseInt(parts[3])))/100f);
@@ -122,7 +149,7 @@ public class Panel extends Activity {
     }
     private void failed(){
         if(resting)return;
-        failure=true;notice.setVisibility(View.VISIBLE);web.setKeepScreenOn(false);
+        energy.link(0);failure=true;notice.setVisibility(View.VISIBLE);web.setKeepScreenOn(false);
         h.removeCallbacks(retry);if(foreground)h.postDelayed(retry,2500);
     }
     private void accept(Intent intent){
@@ -143,11 +170,11 @@ public class Panel extends Activity {
     private void open(){
         h.removeCallbacks(retry);
         if(resting||session.length()!=48)return;
-        failure=false;
+        failure=false;reportHeat=true;
         web.loadUrl(BASE+"?launch="+SystemClock.elapsedRealtime()+"#"+session);
     }
     protected void onResume(){super.onResume();foreground=true;immersive();if(!resting){web.onResume();if(failure)open();}}
     protected void onPause(){foreground=false;h.removeCallbacks(retry);web.onPause();super.onPause();}
     protected void onNewIntent(Intent i){super.onNewIntent(i);accept(i);}
-    protected void onDestroy(){h.removeCallbacksAndMessages(null);web.destroy();super.onDestroy();}
+    protected void onDestroy(){if(energy!=null)energy.stop();h.removeCallbacksAndMessages(null);web.destroy();super.onDestroy();}
 }

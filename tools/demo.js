@@ -39,9 +39,9 @@ api = async (path, method='GET') => {
       {key:'two',busy:false,name:'Сайт',pinned:true,time:ts-12,used:47500,capacity:250000},
       {key:'three',busy:false,name:'Тесты API',pinned:true,time:ts-146,used:210000,capacity:250000},
       {key:'four',busy:true,name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000}
-    ],auto:true,limitsAt:ts-12,
+    ],auto:true,limitsAt:ts-12,showPace:true,pace:{total:5,elapsed:2},checkedAt:ts,
     first:{minutes:300,used:27,reset:ts+6480},
-    second:{minutes:10080,used:44,reset:ts+302400}
+    second:{minutes:10080,used:48,reset:ts+486000}
   });
   throw Error('Unknown preview endpoint');
 };

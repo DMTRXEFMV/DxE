@@ -17,8 +17,8 @@ internal sealed partial class StudioWindow : Form {
     Color back,nav,surface,ink,muted,accent;
     readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
     readonly Timer timer=new Timer{Interval=1200};
-    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство"};
-    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство"};
+    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание"};
+    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание"};
     static Color C(string code){return ColorTranslator.FromHtml(code);}
     void ResetControls(Control ctrl){
         while(ctrl.Controls.Count>0){
@@ -44,12 +44,13 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){tab=n;Draw();}
+    internal void Navigate(int n){editingSchedule=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
         if(tab==5&&lastMinute!=DateTime.Now.Minute&&clockPreview!=null){lastMinute=DateTime.Now.Minute;clockPreview.Invalidate();}
         if(tab==6){deviceSummary.Text=DeckHost.PhoneInfo;deviceStatus.Text=DeckHost.MonitorInfo;}
+        if(tab==7)RefreshEnergyPage();
         if(tab==4){updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;}
     }
     void Draw(){
@@ -64,18 +65,19 @@ internal sealed partial class StudioWindow : Form {
         var mark=logo.Image;logo.Disposed+=(s,e)=>mark.Dispose();
         for(int i=0;i<pages.Length;i++){
             int j=i;var b=B(bar,pages[i],11,85+i*50,179,42,()=>Navigate(j),tab==j);
-            b.Glyph=j==6?10:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
+            b.Glyph=j==6?10:j==7?11:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
             b.ForeColor=tab==i?(d.Light?ink:accent):muted;
         }
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
         L(bar,Environment.MachineName,20,500,176,32,10);
         connection=L(bar,"",20,534,177,28,8.5f,true);L(bar,"v"+DeckHost.Version()+"  ·  USB",20,566,172,26,9,true);
-        L(this,titles[tab],228,10,530,55,18);
+        L(this,tab==3&&editingSchedule?"Codex  /  Темп":titles[tab],228,10,348,55,18);
+        if(tab==3)B(this,editingSchedule?"К задачам":"Темп расхода",588,19,174,35,()=>{editingSchedule=!editingSchedule;Draw();});
         B(this,d.Light?"Тёмная тема":"Светлая тема",777,19,151,35,()=>{d.Light=!d.Light;StyleChangedNow();}).Glyph=d.Light?9:8;
         page=new SurfacePanel{Bounds=R(223,72,722,464),BackColor=back};Controls.Add(page);
         feedback=L(this,"Изменения кнопок и профилей сохраняются на этом ПК",228,549,515,50,9,true);
         B(this,"Сохранить",753,550,175,44,Save,true);
-        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;}
+        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;}
         RefreshState();ResumeLayout(true);
         Invalidate(true);
     }
@@ -213,7 +215,43 @@ internal sealed partial class StudioWindow : Form {
         if(file==null)return;games.Image=file;d.Scene=3;Draw();
     }
     string search="",section="";
+    bool editingSchedule;
+    void SchedulePage(){
+        var o=d.Schedule;
+        Toggle("Темп расхода в карточке недельного лимита",6,o.Enabled,x=>o.Enabled=x);
+        L(page,"Рабочие дни",5,71,258,33,12);
+        int count=0;
+        var days=new[]{"Пн","Вт","Ср","Чт","Пт","Сб","Вс"};
+        for(int i=0;i<7;i++){
+            int flag=1<<i;
+            bool enabled=(o.Days&flag)!=0;
+            if(enabled)count++;
+            B(page,days[i],5+i*101,113,93,42,()=>{
+                if(o.Days==flag){Say("Оставьте хотя бы один рабочий день.");return;}
+                o.Days^=flag;Draw();
+            },enabled);
+        }
+        L(page,"Начало смены",5,177,142,35,10,true);
+        L(page,"Конец смены",369,177,146,35,10,true);
+        var times=Enumerable.Range(0,49).Select(i=>(i/2).ToString("00")+(i%2==0?":00":":30")).ToArray();
+        Select(times.Take(o.End/30).ToArray(),o.Start/30,168,177,171,i=>{o.Start=i*30;Draw();});
+        Select(times.Skip(o.Start/30+1).ToArray(),(o.End-o.Start)/30-1,529,177,175,i=>{o.End=o.Start+(i+1)*30;Draw();});
+        L(page,"По местному времени ПК. Сброс может приходиться на середину смены.",5,222,700,34,9,true);
+        var card=new SurfacePanel{Bounds=R(5,274,699,101),BackColor=back};
+        page.Controls.Add(card);
+        card.Paint+=(sender,args)=>{
+            var g=args.Graphics;Quality(g);
+            Round(g,card.ClientRectangle,13*zoom,surface,edge,1);
+            TypeLine(g,"Дневной ориентир",FontAt(10),muted,R(21,11,330,31));
+            TypeLine(g,(100.0/count).ToString("0.#")+"% в день",FontAt(17),d.Light?ink:accent,R(21,39,297,48));
+            TypeLine(g,"100% за неделю",FontAt(11),ink,R(348,15,330,31));
+            TypeLine(g,"Выбрано дней в неделю · "+count,FontAt(10),muted,R(348,47,331,33));
+        };
+        L(page,"В первую смену панель сравнит расход с планом к текущему часу.",5,388,700,31,9,true);
+        L(page,"Нажмите на «7 дн.» на телефоне, чтобы увидеть остаток в расчёте на день.",5,418,700,31,9,true);
+    }
     void Codex(){
+        if(editingSchedule){SchedulePage();return;}
         var sessions=CodexStats.Choices(d);
         var sections=new[]{"Все разделы"}.Concat(sessions.Select(s=>s.Section).Distinct().OrderBy(x=>x)).ToArray();
         int group=Math.Max(0,Array.IndexOf(sections,section));if(group==0)section="";
@@ -290,6 +328,7 @@ internal sealed partial class StudioWindow : Form {
         L(page,"Ночью · 22–7",369,326,157,34,10,true);
         Select(pct,Array.IndexOf(steps,o.Night),530,326,174,i=>o.Night=steps[i]);
         L(page,"Яркость меняется только в D×E. При нагреве от 42 °C она снизится до 15% или ниже.",5,366,699,42,9,true);
+        B(page,"Питание и история",411,418,293,37,()=>Navigate(7));
         B(page,"Восстановить настройки сна телефона",5,418,392,37,()=>{
             d.Monitor=new MonitorOptions();Draw();Say("Нажмите «Сохранить» для восстановления настроек сна.");
         });
@@ -298,8 +337,8 @@ internal sealed partial class StudioWindow : Form {
         L(page,"Windows   /   "+DeckHost.Version()+"    ·    GitHub Releases    ·    Стабильный канал",5,0,696,41,12);
         updates=L(page,"",5,46,692,34,10,true);B(page,"Проверить обновления",5,90,313,40,DeckHost.CheckUpdate);
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.4.0",5,269,690,37,12);
-        L(page,"Режим «Монитор» управляет экраном телефона. В Codex появились поиск и статус задач. Вкладка «Аналитика» показывает топ чатов за семь дней по токенам на этом ПК.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.5.0",5,269,690,37,12);
+        L(page,"В Codex видны темп расхода и доступный остаток на день. В разделе «Питание» появились история заряда, отчёт за ночь и экономия при простое. При нагреве видео встаёт на паузу.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

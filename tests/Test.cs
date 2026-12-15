@@ -119,6 +119,42 @@ class Checks {
         File.AppendAllText(weekPath,partial.Substring(40));
         Check(WeekIndex.Compute(new[]{weekPath},unix,out errors)[weekPath]==400,"append counted only once");
         Check(WeekIndex.Compute(new[]{weekPath},unix+8*86400,out errors).Count==0,"rolling window evicts old hours");
+        var schedule=settings.Schedule;
+        long monday=new DateTimeOffset(2026,12,14,9,0,0,TimeSpan.Zero).ToUnixTimeSeconds();
+        var utc=TimeZoneInfo.Utc;
+        var week=schedule.Measure(monday+33*3600,monday+604800,utc);
+        Check(week.total==5&&week.elapsed==2,"two workdays from Monday 09 to Tuesday 18");
+        Check(schedule.Measure(monday+7*3600,monday+604800,utc).elapsed==7.0/9,"fraction of first shift");
+        Check(schedule.Measure(monday+5*86400,monday+604800,utc).elapsed==5,"weekend stops work clock");
+        long splitStart=monday+2*86400+16200;
+        var middle=schedule.Measure(splitStart+16200,splitStart+604800,utc);
+        Check(middle.total==5&&middle.elapsed==.5,"reset inside a shift splits the two Wednesdays");
+        Check(schedule.Measure(monday,monday,utc)==null&&schedule.Measure(monday,monday+604801,utc)==null,"no expired or mismatched pace window");
+        Check(new WorkSchedule{Days=96}.Measure(monday+86400,monday+604800,utc).elapsed==0,"custom weekends");
+        bool invalidDays=false;
+        try{new WorkSchedule{Days=0}.Validate();}catch(FormatException){invalidDays=true;}
+        Check(invalidDays&&DeckConfig.Read(c.Json()).Schedule.Days==31,"nonempty schedule and settings round trip");
+        var oldConfig=js.Deserialize<DeckConfig>("{\"Monitor\":{\"Day\":100,\"Night\":30}}");
+        Check(oldConfig.Schedule.Enabled&&oldConfig.Schedule.Days==31&&oldConfig.Monitor.Day==100&&oldConfig.Monitor.DimIdle,"upgrade preserves brightness and adds day schedule");
+        long end=monday+5400;
+        var energyLog=EnergyHistory.Parse("ignored\n  DXE25|"+monday+"|98|305|2|1|1|0\n"+
+            "DXE25|"+(monday+600)+"|98|295|0|0|2|1\n"+
+            "DXE25|"+(monday+1800)+"|90|289|0|0|2|1\n"+
+            "DXE25|"+(monday+2400)+"|89|280|0|0|2|1\n"+
+            "DXE25|"+(monday+4200)+"|85|282|2|1|1|0\n"+
+            "DXE25|"+end+"|87|293|2|1|1|1\n"+
+            "DXE25|"+end+"|101|500|8|0|0|1\n",end);
+        var report=energyLog.Read(monday,end);
+        Check(energyLog.Samples.Length==6&&report.First==98&&report.Last==87&&report.Peak==305,"read only valid Android battery records");
+        Check(report.Known==3600&&report.High==1800&&report.Powered==1800&&report.ScreenOff==1800,"strictly above 90, supply and screen independent, no restart interpolation");
+        Check(energyLog.Read(monday+300,monday+900).Powered==300&&energyLog.Read(monday+300,monday+900).Known==600,"clip intervals to report boundaries");
+        var gap=EnergyHistory.Parse("DXE25|"+monday+"|98|305|2|1|1|1\nDXE25|"+(monday+6000)+"|85|302|0|0|0|1",monday+6000);
+        Check(gap.Read(monday,monday+6000).Known==0,"unknown time after a silent gap");
+        var currentMeter=new EnergyHistory.Point{At=end+120,Level=87,Plug=2,Screen=1,Link=1,Temp=299,Continuous=true};
+        Check(energyLog.WithCurrent(currentMeter).Read(end,end+120).High==0&&
+            energyLog.WithCurrent(currentMeter).Read(end,end+120).Known==120&&energyLog.Samples.Length==6,"fresh connected endpoint leaves the Android journal intact");
+        currentMeter.At=end+1300;
+        Check(energyLog.WithCurrent(currentMeter)==energyLog,"no extension into missing history");
         var options=settings.Monitor;
         Check(!options.Enabled&&options.Brightness(21,false)==80&&options.Brightness(22,false)==20&&options.Brightness(6,false)==20&&options.Brightness(7,false)==80,"monitor opt-in and night boundaries");
         Check(options.Brightness(12,true)==15&&new MonitorOptions{Night=5}.Brightness(1,true)==5,"temperature cap never raises brightness");
@@ -159,10 +195,15 @@ class Checks {
                 }
                 Check(primary.Region==null&&center!=corner&&soft,"rounded button corners contain antialiased edge pixels");
             }
-            for(int i=0;i<7;i++){
+            for(int i=0;i<8;i++){
                 ui.Navigate(i);Application.DoEvents();
                 using(var bmp=new Bitmap(ui.Width,ui.Height)){
                     ui.DrawToBitmap(bmp,new Rectangle(Point.Empty,ui.Size));bmp.Save(Path.Combine(dir,"settings"+i+".png"));
+                    if(i==3){
+                        ui.Controls.OfType<Button>().Single(b=>b.Text=="Темп расхода").PerformClick();
+                        Application.DoEvents();ui.DrawToBitmap(bmp,new Rectangle(Point.Empty,ui.Size));bmp.Save(Path.Combine(dir,"schedule.png"));
+                        Check(ui.Controls.OfType<Button>().Any(b=>b.Text=="К задачам"),"schedule page and return");
+                    }
                 }
             }
         }

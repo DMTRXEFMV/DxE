@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.4.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.5.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -166,7 +166,8 @@ partial class DeckHost {
                     installed=AndroidUpdate.Ensure(folder,serial,installed,manual,Release.Root,InstallCommand);
                 }
                 if(!installed){mode=2;configPending=false;canManage=false;return;}
-                canManage=AndroidUpdate.InstalledCode(InstallCommand("shell dumpsys package "+pkg,6500))>=6;
+                int code=AndroidUpdate.InstalledCode(InstallCommand("shell dumpsys package "+pkg,6500));
+                canManage=code>=6;canReport=code>=7;
                 if(configPending||!applied&&Options.Enabled)ConfigureMonitor();
                 mode=1;ReadBattery();
                 if(paused||power.Locked||power.Suspended)return;
@@ -177,6 +178,7 @@ partial class DeckHost {
                 Interlocked.Exchange(ref last,0);
                 string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token+(wake?" --ez monitor_wake true":""));
                 mode=r.Contains("Starting:")?1:2;if(mode==2)activate=true;
+                if(mode==1&&canReport)RefreshEnergy(3500);
             }
         }catch{mode=0;}finally{Interlocked.Exchange(ref busy,0);}
     }
@@ -342,7 +344,8 @@ partial class DeckHost {
                 if(wakeSignal.WaitOne(0))WakePanel();
                 for(int i=0;i<modes.Length;i++)if(switches[i].WaitOne(0))Page(modes[i]);
                 if(power.Tick(DateTime.UtcNow))SyncPower();
-                if(tick%30==0)ReadBattery();
+                if(tick%30==0&&!paused)ReadBattery();
+                if(tick%300==10&&!paused)RefreshEnergy(0);
                 if((managed||github)&&tick==0)Signal("Ready");
                 if(github){
                     GitHubUpdates.Check(cache,version,false);

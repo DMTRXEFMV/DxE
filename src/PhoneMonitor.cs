@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -16,10 +17,11 @@ public class MonitorOptions {
     public bool Lock {get;set;}
     public bool Suspend {get;set;}
     public bool ResumePage {get;set;}
+    public bool DimIdle {get;set;}
     public int Day {get;set;}
     public int Night {get;set;}
     public int Disconnect {get;set;}
-    public MonitorOptions(){Wake=ExitSleep=Lock=Suspend=ResumePage=true;Day=80;Night=20;Disconnect=30;}
+    public MonitorOptions(){Wake=ExitSleep=Lock=Suspend=ResumePage=DimIdle=true;Day=80;Night=20;Disconnect=30;}
     public void Validate(){
         if(Day<5||Day>100||Night<5||Night>100||!new[]{15,30,60}.Contains(Disconnect))
             throw new FormatException("Проверьте яркость и время ожидания.");
@@ -45,7 +47,46 @@ internal class MonitorState {
 partial class DeckHost {
     static readonly MonitorState power=new MonitorState();
     static volatile bool paused,applied,canManage,forceWake,configPending;
-    static volatile bool warm;
+    static volatile bool warm,canReport;
+    internal static volatile EnergyHistory History;
+    static EnergyHistory phoneLog;
+    static EnergyHistory.Point liveReading;
+    static readonly object meterGate=new object();
+    static void UpdateMeter(EnergyHistory log,EnergyHistory.Point sample){
+        lock(meterGate){
+            if(log!=null)phoneLog=log;
+            else liveReading=sample;
+            if(phoneLog!=null)History=phoneLog.WithCurrent(liveReading);
+        }
+    }
+    static int readingHistory;
+    [StructLayout(LayoutKind.Sequential)]struct InputTime {public uint Size,Time;}
+    [DllImport("user32.dll")]static extern bool GetLastInputInfo(ref InputTime time);
+    static bool PcIdle(){
+        var e=new InputTime{Size=8};
+        return GetLastInputInfo(ref e)&&unchecked((uint)Environment.TickCount-e.Time)>=300000U;
+    }
+    internal static string EnergyStatus {get{
+        if(mode!=1)return "Нет связи с телефоном";
+        if(!canReport)return "Для журнала установите Android 2.5.0";
+        if(paused)return "Сон панели · журнал обновится при пробуждении";
+        if(History==null)return "Ожидание журнала Android";
+        var rows=History.Samples;
+        if(rows.Length==0)return "Нет данных · откройте панель на телефоне";
+        return "Замер "+DateTimeOffset.FromUnixTimeSeconds(rows[rows.Length-1].At).LocalDateTime.ToString("dd.MM · HH:mm");
+    }}
+    internal static void RefreshEnergy(int delay){
+        if(!canReport||mode!=1||paused||Interlocked.Exchange(ref readingHistory,1)!=0)return;
+        ThreadPool.QueueUserWorkItem(x=>{
+            try{
+                if(delay>0)Thread.Sleep(delay);
+                if(done||paused||mode!=1||!canReport)return;
+                string dump=Shell("dumpsys activity "+pkg+"/.Panel dxe-energy");
+                var parsed=EnergyHistory.Parse(dump,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                if(parsed.Samples.Length>0||History==null)UpdateMeter(parsed,null);
+            }catch{}finally{Interlocked.Exchange(ref readingHistory,0);}
+        });
+    }
     static volatile string detail="Ожидание устройства",powerMessage="",model="";
     static int pollBusy;
     static MonitorOptions Options { get{return current==null?new MonitorOptions():current.Monitor;} }
@@ -53,17 +94,18 @@ partial class DeckHost {
     internal static string PhoneInfo {get{return mode!=1?"Ожидание устройства по USB":detail;}}
     internal static string MonitorInfo {get{
         if(mode!=1)return "Подключите один телефон по USB";
-        if(!canManage)return "Для управления экраном установите Android 2.4.0";
+        if(!canManage)return "Для управления экраном установите D×E для Android 2.4.0 или новее";
         if(powerMessage!="")return powerMessage;
         if(!Options.Enabled)return "Режим «Монитор» выключен";
         if(!applied)return "Проверка настроек телефона…";
         return paused?"Сон панели · подсветка гаснет по тайм-ауту Android":
-            "Монитор · яркость "+Options.Brightness(DateTime.Now.Hour,warm)+"%"+(warm?" · нагрев, яркость снижена":" · подключён по USB");
+            "Монитор · заданная яркость "+Options.Brightness(DateTime.Now.Hour,warm)+"%"+(warm?" · нагрев, яркость снижена":" · подключён по USB");
     }}
     static string PowerJson(){
         var o=Options;
         return new JavaScriptSerializer().Serialize(new{enabled=MonitorOn,asleep=paused,restore=o.ResumePage,
-            brightness=o.Brightness(DateTime.Now.Hour,warm),loss=o.Disconnect});
+            brightness=o.Brightness(DateTime.Now.Hour,warm),loss=o.Disconnect,hot=warm,
+            idle=o.DimIdle&&MonitorOn&&PcIdle()});
     }
     static string BackupName(){
         return Path.Combine(Release.Root,"monitor-"+Download.Hash(Encoding.UTF8.GetBytes(serial)).Substring(0,24)+".txt");
@@ -127,6 +169,12 @@ partial class DeckHost {
                 int level=BatteryValue(dump,"level"),scale=BatteryValue(dump,"scale"),temp=BatteryValue(dump,"temperature"),status=BatteryValue(dump,"status");
                 string charge=level>=0&&scale>0?Math.Round(100.0*level/scale)+"%":"—";
                 bool temperature=temp>=-500&&temp<=1100;
+                if(canReport&&!paused&&level>=0&&level<=scale&&scale>0&&
+                   DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&dump.Contains("USB powered: true")){
+                    UpdateMeter(null,new EnergyHistory.Point{At=DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                        Level=(int)Math.Round(100.0*level/scale),Temp=temperature?temp:-1000,
+                        Plug=2,Screen=1,Link=1,Continuous=true});
+                }
                 bool hot=temperature&&(temp>=420||warm&&temp>=400);
                 if(!warm&&hot&&Options.Enabled&&tray!=null)tray.ShowBalloonTip(6000,"D×E · Нагрев батареи","Яркость панели снижена до 15% или ниже.",ToolTipIcon.Warning);
                 warm=hot;

@@ -25,6 +25,7 @@ static class CodexStats {
     class Usage { public long? total_tokens; }
     class Limits {public string limit_id; public Window primary; public Window secondary;}
     class Window {public double? used_percent;public int? window_minutes;public long? resets_at;}
+    class Reading {public double used;public int minutes;public long? reset;}
     class Sample {
         public string Key=Guid.NewGuid().ToString("N").Substring(0,12);
         public string Path;
@@ -34,11 +35,11 @@ static class CodexStats {
         public long TurnAt;
         public string Id,Title,Section;
         public long? Used, Capacity;
-        public object First, Second;
+        public Reading First, Second;
     }
-    static object SafeWindow(Window w) {
+    static Reading SafeWindow(Window w) {
         if(w==null||w.used_percent==null||w.window_minutes==null||w.window_minutes<=0)return null;
-        return new{used=Math.Min(100,Math.Max(0,w.used_percent.Value)),minutes=w.window_minutes,reset=w.resets_at};
+        return new Reading{used=Math.Min(100,Math.Max(0,w.used_percent.Value)),minutes=w.window_minutes.Value,reset=w.resets_at};
     }
     static string SessionDirectory(){
         string home=Environment.GetEnvironmentVariable("CODEX_HOME");
@@ -135,7 +136,7 @@ static class CodexStats {
                     long ts=when.ToUnixTimeMilliseconds();
                     var x=rec.payload.info;var r=rec.payload.rate_limits;
                     if(r!=null&&(r.limit_id=="codex"||String.IsNullOrEmpty(r.limit_id))&&ts>m.LimitMs){
-                        object a=SafeWindow(r.primary),b=SafeWindow(r.secondary);
+                        Reading a=SafeWindow(r.primary),b=SafeWindow(r.secondary);
                         if(a!=null||b!=null){m.First=a;m.Second=b;m.LimitMs=ts;}
                     }
                     if(ts>m.ContextMs&&x!=null&&x.last_token_usage!=null&&x.last_token_usage.total_tokens>=0&&x.model_context_window>0){
@@ -169,6 +170,9 @@ static class CodexStats {
     static string Compose(IEnumerable<Sample> readings,DeckConfig config,long now,ref string[] order){
         var all=readings.Where(m=>!m.Worker).OrderByDescending(m=>m.ContextMs).ThenBy(m=>m.Path,Paths).ToList();
         var limits=all.Where(m=>m.LimitMs>0).OrderByDescending(m=>m.LimitMs).FirstOrDefault();
+        var week=limits==null?null:new[]{limits.First,limits.Second}.FirstOrDefault(w=>w!=null&&w.minutes==10080);
+        var pace=week!=null&&week.reset.HasValue&&limits.LimitMs/1000<=now+60?
+            config.Schedule.Measure(limits.LimitMs/1000,week.reset.Value,TimeZoneInfo.Local):null;
         var cards=new List<object>();
         var pinned=new HashSet<string>(Paths);
         foreach(var pin in config.Pins.Where(p=>p!=null)){
@@ -184,7 +188,7 @@ static class CodexStats {
         recent=recent.OrderBy(m=>{int i=Array.IndexOf(prior,m.Key);return i<0?4:i;}).ToList();
         order=recent.Select(m=>m.Key).ToArray();
         cards.AddRange(recent.Select(m=>Card(m,null,config.ShowTitles)));
-        return new JavaScriptSerializer().Serialize(new{tasks=cards,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
+        return new JavaScriptSerializer().Serialize(new{tasks=cards,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
             first=limits==null?null:limits.First,second=limits==null?null:limits.Second});
     }
     static void Update(DeckConfig cfg){

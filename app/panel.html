@@ -167,6 +167,7 @@ body[data-font="3"] .tile .desc{font-size:1.06vw}
 .standby span,.artnote{font-size:1.36vw;color:var(--s)}
 .screen.idle{--x:white;font-family:var(--ui)}
 .scenery{top:0;bottom:0;left:0;right:0}
+body.saving #ambient *{animation-play-state:paused!important}
 #movieStatus{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#191d24ed;padding:1.35vw 2vw;border-radius:1vw;display:flex;gap:1vw;align-items:center;z-index:2}
 #movieStatus:before{content:'';border-radius:100%;width:.75vw;height:.75vw;background:var(--aux,#d1fb62)}
 #movieStatus button{padding:.7vw 1.15vw;border-radius:.75vw;color:#12150e;background:#d1fb62}
@@ -206,6 +207,14 @@ body[data-font="3"] .idle.side .day{font-size:calc(var(--dial)*.059)}
 .workbench .stats .lone,.workbench .stats .single{padding:1.55vw}
 .workbench .stats .statline,.workbench .stats .why{font-size:1.19vw}
 .workbench .stats .single .critical{color:#ffb160}
+.workbench .stats .weekly{text-align:left}
+.workbench .stats .weekly:not(.single) .rail{margin:.26vw 0 .45vw}
+.pace{display:flex;align-items:center;justify-content:space-between;font-size:1.08vw;white-space:nowrap;letter-spacing:-.02em;border-top:1px solid var(--l);margin-top:.55vw;padding-top:.63vw;line-height:1.25}
+.budget{display:flex;flex-direction:column;justify-content:center;gap:.65vw;font-size:1.22vw}
+.budget>span:last-child{font-size:1.02vw}
+.budget .between:nth-child(3) b{color:var(--x)}
+body[data-font="3"] .pace{font-size:1vw;letter-spacing:-.045em}
+body[data-font="3"] .budget{font-size:1.09vw}
 .workbench .tasks{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr));gap:.85vw;min-height:0}
 .tasks .big,.tasks .lone{grid-area:1/1/3/3}
 .tasks .big{gap:.4vw}
@@ -418,20 +427,57 @@ window.dxeStandby=()=>{
  const v=document.querySelector('video');if(v){v.onerror=null;v.pause();v.removeAttribute('src');v.load()}
  $('root').innerHTML='';document.title='DxE Standby'
 };
+let paceDetails=false;
+const n1=x=>String(Math.round(x*10)/10).replace('.',',');
+const pct1=x=>n1(x)+'%';
+function paceCard(x,a,old){
+ const p=a.pace,u=x.used;
+ const line=(left,middle,right,cls='hi')=>`<span class="pace"><span>${left}</span><span class="dim">${middle}</span><b class="${cls}">${right}</b></span>`;
+ if(!x.reset||!a.limitsAt||!p||!(p.total>0&&p.elapsed>=0&&p.elapsed<=p.total))
+  return {mini:line('Темп —','Ждём замер','','dim')};
+ const days=p.total,done=p.elapsed,left=days-done,plan=100/days,expected=plan*done;
+ const remaining=100-u;
+ const row=(name,value)=>`<span class="between"><span class="dim">${name}</span><b>${value}</b></span>`;
+ const detail=`<span class="budget">${row(old?'Прошлый замер':'Расход / план',pct1(u)+' / '+pct1(expected))}
+ ${row('Рабочих дней осталось',n1(left))}
+ ${row(left<1?'На остаток смены':'Можно в день',left>0?pct1(remaining/Math.max(1,left)):'—')}
+ <span class="dim">${old?'Данные старше 10 мин':'План '+pct1(plan)+'/день · Нажмите для возврата'}</span></span>`;
+ let mini;
+ if(old)mini=line('Темп —','Замер устарел','›','warning');
+ else if(left<.000001)mini=line('Смен больше нет','Остаток',pct1(remaining));
+ else if(done<1)mini=line('Расход '+pct1(u),'План '+pct1(expected),'К этому часу',u>expected?'warning':'hi');
+ else{
+  const rate=u/done,diff=Math.round((rate-plan)*10)/10;
+  mini=line('Темп '+pct1(rate)+'/день','План '+pct1(plan),diff?(diff>0?'+':'−')+n1(Math.abs(diff))+' п. п.':'По плану',diff>0?'warning':'hi')
+ }
+ return {mini,detail}
+}
 function stats(){
  const a=online?ai:null,tasks=a&&a.tasks||[];
  const selected=tasks.find(t=>t.key===expanded);
  if(a&&!selected)expanded='';
  const focus=selected||(tasks.length===1?tasks[0]:null);
  const limits=a?[a.first,a.second].filter(Boolean):[],hours=limits.find(l=>l.minutes===300),week=limits.find(l=>l.minutes===10080);
+ const now=a&&a.checkedAt||Date.now()/1000;
+ const stale=ts=>ts>0&&now-ts>600;
+ if(!week||!a.showPace)paceDetails=false;
  function quota(x,label,single,reason){
   const remaining=Math.max(0,Math.min(100,Math.round(100-x.used)));
+  const suffix=single?'<div class="why">'+ic('info')+reason+'</div>':'';
+  const base='glass quota '+(single?'single ':'');
+  if(x.reset&&now>=x.reset){
+   if(x===week)paceDetails=false;
+   return `<div class="${base}"><b>Лимит · ${label}</b><span class="statline">Ждём замер после сброса</span>${suffix}</div>`
+  }
+  const pace=x===week&&a.showPace?paceCard(x,a,stale(a.limitsAt)):null;
   const body=`<span>Осталось · ${label}</span><strong class="${remaining===0?'critical':''}">${remaining}%</strong>`;
-  return `<div class="glass quota ${single?'single':''}">${single?body:'<div class="between">'+body+'</div>'}${rail(remaining)}<span class="statline">${until(x.reset)}</span>${single?'<div class="why">'+ic('info')+reason+'</div>':''}</div>`
+  const content=(single?body:'<div class="between">'+body+'</div>')+rail(remaining)+
+   '<span class="statline">'+until(x.reset)+'</span>'+(pace?pace.mini:'')+suffix;
+  if(pace&&pace.detail)return btn('pace',paceDetails?pace.detail:content,base+'weekly',paceDetails?'Вернуться к лимитам':'Темп недельного расхода и остаток');
+  return `<div class="${base}">${content}</div>`
  }
  const right=hours&&week?quota(hours,'5 ч')+quota(week,'7 дн.'):week?quota(week,'7 дн.',true,'Нет данных о лимите на 5 ч'):hours?quota(hours,'5 ч',true,'Нет данных за неделю'):
  `<div class="glass lone"><b>${!online?'Нет связи с ПК':!checked?'Проверяем данные…':'Лимиты пока не получены'}</b><span>${online?'Контекст обновляется отдельно':'Ждём подключения'}</span></div>`;
- const stale=ts=>ts>0&&Date.now()/1000-ts>600;
  const name=t=>(t.pinned?ic('pin'):'')+esc(t.name);
  const when=t=>t.time?'Замер '+stamp(t.time,true):'Нет замера';
  function card(t,detail){
@@ -513,6 +559,36 @@ function layoutAmbient(){
  lastClock='';clock()
 }
 window.addEventListener('resize',layoutAmbient);
+let touchedAt=Date.now(),idleFrame=0,nativeHot=false,heatPaused=false;
+function shouldDim(p,at){
+ return !!(p&&p.enabled&&p.idle&&at-touchedAt>=300000&&page!=='game'&&!(g&&g.active>=0)&&
+    !(page==='art'&&scene===3&&g&&g.video)&&!(page==='art'&&timer>at))
+}
+function powerBeat(p,dim){
+ beat=1-beat;
+ const brightness=dim?Math.min(15,p.brightness):p.brightness;
+ document.title='TactDeck Online '+d.accent+d.font+d.clock+' '+brightness+' '+p.loss+' '+beat
+}
+function heatMessage(status){
+ if(!status)return;
+ status.textContent='Пауза · батарея нагрелась';status.hidden=false
+}
+function checkHeat(){
+ const stop=nativeHot||!!(info&&info.power&&info.power.hot);
+ if(stop===heatPaused)return;
+ heatPaused=stop;
+ const v=document.querySelector('video'),status=$('movieStatus');
+ if(v&&stop){v.pause();heatMessage(status)}
+ else if(v&&!document.hidden&&online&&d&&d.motion&&!offlineSleep)v.play().catch(()=>{});
+ else if(v&&status)status.hidden=true
+}
+window.dxeThermal=hot=>{nativeHot=!!hot;checkHeat()};
+document.addEventListener('pointerdown',()=>{
+ touchedAt=Date.now();
+ if(!document.body.classList.contains('saving'))return;
+ document.body.classList.remove('saving');idleFrame=nextAI=usageNext=0;
+ if(online&&info&&info.power&&info.power.enabled&&Date.now()-good<3000)powerBeat(info.power,false)
+},{passive:true});
 async function playMovie(el,attempt=0){
  const status=$('movieStatus');
  if(!status||el!==$('media'))return;
@@ -520,7 +596,9 @@ async function playMovie(el,attempt=0){
  let failed=false,stall=0;
  const current=()=>el===$('media')&&g&&rev===g.mediaRev&&!failed;
  const message=text=>{status.hidden=false;status.textContent=text};
- const ready=()=>{clearTimeout(stall);if(current())status.hidden=true};
+ const ready=()=>{clearTimeout(stall);if(!current())return;
+  if(heatPaused){v.pause();heatMessage(status)}else status.hidden=true
+ };
  const fail=()=>{
   if(!current())return;
   failed=true;clearTimeout(stall);
@@ -535,8 +613,9 @@ async function playMovie(el,attempt=0){
  };
  function waiting(){
   if(!current()||document.hidden)return;
+  if(heatPaused){heatMessage(status);return}
   message('Загрузка видео…');clearTimeout(stall);
-  stall=setTimeout(()=>{if(!document.hidden)fail()},35000)
+  stall=setTimeout(()=>{if(!document.hidden&&!heatPaused)fail()},35000)
  }
  waiting();
  try{
@@ -549,7 +628,8 @@ async function playMovie(el,attempt=0){
   // Some Android WebViews emit a transient error before metadata without setting MediaError.
   v.onplaying=ready;v.onwaiting=waiting;v.onerror=()=>{if(v.error)fail()};
   v.src='/media/'+ticket+'/'+rev;el.append(v);
-  if(d.motion&&!document.hidden)await v.play()
+  if(heatPaused){clearTimeout(stall);heatMessage(status)}
+  else if(d.motion&&!document.hidden)await v.play()
  }catch(e){if(!document.hidden&&e.name!=='AbortError')fail()}
 }
 async function media(){
@@ -591,7 +671,7 @@ function metrics(){
 }
 function change(name){
  if(!d||!modes.includes(name))return;
- page=name;remember(name);nextAI=usageNext=0;render()
+ paceDetails=false;page=name;remember(name);nextAI=usageNext=0;render()
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');
@@ -604,6 +684,7 @@ document.addEventListener('click',async e=>{
   else picked=id==='back'?'':id;
   $('content').innerHTML=rankings();return
  }
+ if(type==='pace'&&page==='ai'){paceDetails=!paceDetails;$('content').innerHTML=stats();return}
  if((type==='task'||type==='all')&&page==='ai'){
   expanded=type==='task'?id:'';$('content').innerHTML=stats();return
  }
@@ -637,27 +718,32 @@ async function tick(){
    const nextScene=String(d.scene)+'-'+(g&&g.video?'video':'still');
    if(sceneKey!==nextScene){scene=d.scene;sceneKey=nextScene;noClock=scene===3&&g&&g.video?null:false}
   }
-  const power=info.power;
+  const power=info.power,dim=shouldDim(power,Date.now());
+  checkHeat();
+  if(document.body.classList.contains('saving')!==dim){
+   document.body.classList.toggle('saving',dim);idleFrame=nextAI=usageNext=0
+  }
   if(power&&power.enabled){
-   beat=1-beat;document.title='TactDeck Online '+d.accent+d.font+d.clock+' '+power.brightness+' '+power.loss+' '+beat
+   powerBeat(power,dim)
   }else if(changed||!was)document.title='TactDeck Online '+d.accent+d.font+d.clock;
   if(iconRev!==d.rev)fetchIcons(d.rev);
   if(info.page&&lastCmd!==info.page){lastCmd=info.page;change(info.page.split('-')[0])}
   else if(changed||!was)render();
   else{
-   metrics();clock();
+   if(dim&&Date.now()<idleFrame)return;
+   idleFrame=Date.now()+10000;metrics();clock();
    if(page==='game')$('content').innerHTML=game();
    if(page==='ai'||page==='analytics')refreshAI()
   }
  }catch(err){
-  if(online){online=false;usage=null;ai=null;checked=0;nextAI=0;if(!info.power||!info.power.enabled)document.title='D×E';if(d)render()}
+  if(online){online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}
 }
 document.addEventListener('visibilitychange',()=>{
  const v=document.querySelector('video');if(document.hidden){if(v)v.pause();return}
- if(v&&d.motion&&online&&!offlineSleep)v.play().catch(()=>{});tick()
+ if(v&&d.motion&&online&&!offlineSleep&&!heatPaused)v.play().catch(()=>{});tick()
 });
 setInterval(tick,1050);tick();
 </script></body></html>
