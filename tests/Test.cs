@@ -6,9 +6,53 @@ using System.Windows.Forms;
 using System.Linq;
 class Checks {
     class Board { public Card[] tasks; public Limit first,second; public long limitsAt; }
-    class Card { public string name,key; public long time; public int? used,capacity; public bool pinned;public bool? busy; }
+    class Card { public string name,key; public long time; public int? used,capacity; public bool pinned,unread,canOpen;public bool? busy; }
     class Limit { public int minutes,used; }
     static void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("OK "+name);}
+    [System.Runtime.InteropServices.DllImport("winsqlite3.dll",CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
+    static extern int sqlite3_open_v2(byte[] file,out IntPtr db,int flags,IntPtr vfs);
+    [System.Runtime.InteropServices.DllImport("winsqlite3.dll",CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
+    static extern int sqlite3_exec(IntPtr db,byte[] sql,IntPtr cb,IntPtr data,IntPtr error);
+    [System.Runtime.InteropServices.DllImport("winsqlite3.dll",CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
+    static extern int sqlite3_close(IntPtr db);
+    static void CheckReceipts(string home,string logs,Func<string,string> turn){
+        // The entire SQLite fixture belongs to the unique test directory, never to the user's Codex home.
+        string id=Guid.NewGuid().ToString("D"),name="rollout-2026-12-01T10-30-40-"+id+".jsonl";
+        string path=Path.Combine(logs,name);
+        File.WriteAllText(path,turn("task_complete"));
+        var cfg=DeckConfig.Initial(0);cfg.Pins[0]=new CodexPin{File=path};cfg.FillRecent=false;
+        var js=new System.Web.Script.Serialization.JavaScriptSerializer();
+        IntPtr db;
+        var file=System.Text.Encoding.UTF8.GetBytes(Path.Combine(home,"state_5.sqlite")+"\0");
+        if(sqlite3_open_v2(file,out db,6,IntPtr.Zero)!=0)throw new Exception("Test database");
+        try{
+            Action<string> write=sql=>{
+                if(sqlite3_exec(db,System.Text.Encoding.UTF8.GetBytes(sql+"\0"),IntPtr.Zero,IntPtr.Zero,IntPtr.Zero)!=0)
+                    throw new Exception("Test data");
+            };
+            write("CREATE TABLE threads(id,name,rollout_path,thread_section_id,project_id,archived,source);"+
+                  "CREATE TABLE thread_sections(id,name);CREATE TABLE projects(id,name);"+
+                  "INSERT INTO threads VALUES('"+id+"','Hidden title','"+name+"',null,null,0,'local');");
+            Func<Card> read=()=>{CodexStats.Choices(cfg);return js.Deserialize<Board>(CodexStats.Read(cfg)).tasks.Single();};
+            var old=read();
+            Check(old.canOpen&&!old.unread,"index without receipts still permits local thread navigation");
+            write("CREATE TABLE thread_read_receipts(thread_id,first_unread_turn);"+
+                  "INSERT INTO thread_read_receipts VALUES('"+id+"','waiting');");
+            var marked=read();
+            string board=CodexStats.Read(cfg);
+            Check(marked.unread&&marked.busy==false&&!board.Contains(id)&&!board.Contains("Hidden title")&&
+                  CodexStats.LocalThread(marked.key,cfg)==id,"unread dot and opaque visible key without revealing thread id");
+            write("UPDATE thread_read_receipts SET first_unread_turn=null;");
+            Check(!read().unread,"desktop read clears dot without a new message or editing the log");
+            write("UPDATE thread_read_receipts SET first_unread_turn='next';");
+            File.AppendAllText(path,turn("task_started"));
+            Check(!read().unread,"working status has priority over an old unread result");
+            File.AppendAllText(path,turn("task_complete"));
+            Check(read().unread,"completed task shows its unread result again");
+            cfg.Pins[0]=null;CodexStats.Choices(cfg);
+            Check(CodexStats.LocalThread(marked.key,cfg)==null,"removing a card invalidates its navigation key");
+        }finally{sqlite3_close(db);}
+    }
     static Button FindButton(Control root,string text){
         foreach(Control child in root.Controls){
             var b=child as Button;if(b!=null&&b.Text==text)return b;
@@ -185,6 +229,7 @@ class Checks {
         Check(board(settings).tasks[0].busy==true&&board(settings).tasks[0].name=="Alias","resumed task and label override");
         for(int i=10;i<42;i++)File.WriteAllText(log(i),metric(-i,100+i,0));
         Check(CodexStats.Sessions(settings).Length>32,"picker includes more than 24 tasks and excludes workers");
+        CheckReceipts(home,logs,turn);
         var weekPath=Path.Combine(dir,"week.jsonl");
         Func<int,int,string> cumulative=(dt,total)=>js.Serialize(new{timestamp=now.AddSeconds(dt).ToString("o"),type="event_msg",
             payload=new{type="token_count",info=new{total_token_usage=new{total_tokens=total}}}})+"\n";
@@ -200,15 +245,43 @@ class Checks {
         var schedule=settings.Schedule;
         long monday=new DateTimeOffset(2026,12,14,9,0,0,TimeSpan.Zero).ToUnixTimeSeconds();
         var utc=TimeZoneInfo.Utc;
-        var week=schedule.Measure(monday+33*3600,monday+604800,utc);
-        Check(week.total==5&&week.elapsed==2,"two workdays from Monday 09 to Tuesday 18");
-        Check(schedule.Measure(monday+7*3600,monday+604800,utc).elapsed==7.0/9,"fraction of first shift");
-        Check(schedule.Measure(monday+5*86400,monday+604800,utc).elapsed==5,"weekend stops work clock");
-        long splitStart=monday+2*86400+16200;
-        var middle=schedule.Measure(splitStart+16200,splitStart+604800,utc);
-        Check(middle.total==5&&middle.elapsed==.5,"reset inside a shift splits the two Wednesdays");
-        Check(schedule.Measure(monday,monday,utc)==null&&schedule.Measure(monday,monday+604801,utc)==null,"no expired or mismatched pace window");
-        Check(new WorkSchedule{Days=96}.Measure(monday+86400,monday+604800,utc).elapsed==0,"custom weekends");
+        long reset=monday+604800;
+        var week=schedule.Measure(monday+33*3600,monday+33*3600,reset,48,31,utc);
+        Check(week.work&&week.plan==20&&week.spent==17&&week.sinceReset==null,"daily use is a difference, not total use or an hourly average");
+        var first=schedule.Measure(monday+600,monday+600,reset,6,97,utc);
+        Check(first.spent==6&&first.sinceReset=="09:00"&&first.plan==20,"first day has the whole budget after a reset");
+        var late=schedule.Measure(monday+14*3600,monday+14*3600,reset,6,null,utc);
+        Check(late.spent==first.spent&&late.plan==first.plan,"evening target matches morning target");
+        Check(!schedule.Measure(monday+5*86400,monday+5*86400,reset,50,48,utc).work,"weekend reports spending without a daily target");
+        Check(schedule.Measure(monday+86400,monday+86400,reset,48,null,utc).spent==null&&
+              schedule.Measure(monday+86400,monday+86400,reset,30,40,utc).spent==null,"no invented baseline or negative daily use");
+        long midnight=monday+15*3600;
+        var previous=schedule.Measure(midnight+3,midnight-1,reset,17,0,utc);
+        Check(!previous.measuredToday&&previous.spent==null,"do not label yesterday's recent reading as today");
+        var east=TimeZoneInfo.CreateCustomTimeZone("Local+3",TimeSpan.FromHours(3),"Local","Local");
+        Check(WorkSchedule.Midnight(midnight-2*3600,east)==midnight-3*3600,"midnight uses the PC timezone");
+        Check(schedule.Measure(reset,monday,reset,20,0,utc)==null&&schedule.Measure(monday,monday,reset+1,20,0,utc)==null,"no expired or mismatched window");
+        Check(new WorkSchedule{Days=96}.Measure(monday,monday,reset,5,null,utc).plan==50,"custom working days");
+        Check(new WorkSchedule{Enabled=false}.Measure(monday,monday,reset,0,null,utc)==null,"disabled daily plan");
+        string history=Path.Combine(dir,"daily.jsonl");
+        Func<long,double,long,string> reading=(at,value,boundary)=>js.Serialize(new{timestamp=DateTimeOffset.FromUnixTimeSeconds(at).ToString("o"),
+            type="event_msg",payload=new{type="token_count",rate_limits=new{limit_id="codex",secondary=new{used_percent=value,window_minutes=10080,resets_at=boundary}}}})+"\n";
+        string before=reading(midnight-18,12,reset),after=reading(midnight,16,reset);
+        File.WriteAllText(history,String.Concat(Enumerable.Repeat(before,3400))+reading(midnight-4,14,reset)+reading(midnight-2,99,reset-300)+String.Concat(Enumerable.Repeat(after,2400)));
+        double opening;
+        Check(CodexStats.BeforeDay(history,midnight,reset,0,out opening)==(midnight-4)*1000&&opening==14,"resumed chat crosses midnight, ignore other reset IDs and samples at midnight");
+        Check(CodexStats.BeforeDay(history,midnight,reset,(midnight-3)*1000,out opening)==0,"older chat cannot replace a newer opening sample");
+        File.WriteAllText(history,reading(midnight-2,0,reset)+new string('a',950000)+"\n"+after);
+        Check(CodexStats.BeforeDay(history,midnight,reset,0,out opening)==(midnight-2)*1000&&opening==0,"skip a large tool result and retain a genuine zero");
+        string thread=Guid.NewGuid().ToString("D"),sent=null;
+        Action<string> capture=url=>sent=url;
+        Check(DeckHost.NavigateThread(thread,()=>true,()=>0,capture)=="closed"&&
+            DeckHost.NavigateThread(thread,()=>true,()=>2,capture)=="multiple"&&
+            DeckHost.NavigateThread(thread,()=>false,()=>1,capture)=="unsupported"&&sent==null,"no navigation without exactly one Codex window and verified protocol");
+        Check(DeckHost.NavigateThread("new",()=>true,()=>1,capture)=="missing"&&
+            DeckHost.NavigateThread(thread+"?prompt=example",()=>true,()=>1,capture)=="missing"&&sent==null,"no free-form URI or prompt accepted");
+        Check(DeckHost.NavigateThread(thread,()=>true,()=>1,capture)=="requested"&&sent=="codex://threads/"+thread,"only the local thread link is dispatched");
+        Check(CodexStats.LocalThread("ffffffffffff",prefs)==null&&CodexStats.LocalThread(thread,prefs)==null,"no navigation outside visible card keys");
         bool invalidDays=false;
         try{new WorkSchedule{Days=0}.Validate();}catch(FormatException){invalidDays=true;}
         Check(invalidDays&&DeckConfig.Read(c.Json()).Schedule.Days==31,"nonempty schedule and settings round trip");
@@ -279,7 +352,7 @@ class Checks {
                 using(var bmp=new Bitmap(ui.Width,ui.Height)){
                     ui.DrawToBitmap(bmp,new Rectangle(Point.Empty,ui.Size));bmp.Save(Path.Combine(dir,"settings"+i+".png"));
                     if(i==3){
-                        ui.Controls.OfType<Button>().Single(b=>b.Text=="Темп расхода").PerformClick();
+                        ui.Controls.OfType<Button>().Single(b=>b.Text=="План на день").PerformClick();
                         Application.DoEvents();ui.DrawToBitmap(bmp,new Rectangle(Point.Empty,ui.Size));bmp.Save(Path.Combine(dir,"schedule.png"));
                         Check(ui.Controls.OfType<Button>().Any(b=>b.Text=="К задачам"),"schedule page and return");
                     }

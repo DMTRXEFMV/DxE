@@ -19,6 +19,7 @@ const sample = {
 const sampleIcons = DEMO_ICONS;
 api = async (path, method='GET') => {
   if (method !== 'GET') {
+    if(path.startsWith('thread/'))return 'demo';
     toast('Демонстрация · команды на ПК отключены');
     return 'ok';
   }
@@ -36,10 +37,10 @@ api = async (path, method='GET') => {
   if (path === 'codex') return JSON.stringify({
     tasks:[
       {key:'one',busy:true,name:'D×E · Панель',pinned:true,time:ts-41,used:160000,capacity:250000},
-      {key:'two',busy:false,name:'Сайт',pinned:true,time:ts-12,used:47500,capacity:250000},
+      {key:'two',busy:false,unread:true,name:'Сайт',pinned:true,time:ts-12,used:47500,capacity:250000},
       {key:'three',busy:false,name:'Тесты API',pinned:true,time:ts-146,used:210000,capacity:250000},
       {key:'four',busy:true,name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000}
-    ],auto:true,limitsAt:ts-12,showPace:true,pace:{total:5,elapsed:2},checkedAt:ts,
+    ].map(t=>({...t,canOpen:true})),auto:true,limitsAt:ts-12,showPace:true,pace:{plan:20,spent:6,work:true,measuredToday:true},checkedAt:ts,
     first:{minutes:300,used:27,reset:ts+6480},
     second:{minutes:10080,used:48,reset:ts+486000}
   });

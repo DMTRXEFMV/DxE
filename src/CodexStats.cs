@@ -30,7 +30,7 @@ static class CodexStats {
         public string Key=Guid.NewGuid().ToString("N").Substring(0,12);
         public string Path;
         public long Length, Modified, ContextMs, LimitMs;
-        public bool Worker,Compressed;
+        public bool Worker,Compressed,Unread,LocalThread;
         public bool? Turn;
         public long TurnAt;
         public string Id,Title,Section;
@@ -163,16 +163,127 @@ static class CodexStats {
         if(pin!=null&&!String.IsNullOrWhiteSpace(pin.Label))return pin.Label;
         return names&&!String.IsNullOrWhiteSpace(m.Title)?m.Title:Started(m.Path);
     }
+    // Find the last shared quota reading before local midnight even in a resumed chat.
+    // Probe the timestamp prefix of JSONL records, then scan complete token events backwards.
+    static readonly Regex Stamp=new Regex(@"^\{""timestamp"":""([^""]+)""",RegexOptions.CultureInvariant);
+    static int ReadBlock(FileStream f,long start,byte[] buf,int wanted){
+        f.Position=start;int n=0,r;
+        while(n<wanted&&(r=f.Read(buf,n,wanted-n))>0)n+=r;
+        return n;
+    }
+    internal static long BeforeDay(string path,long day,long reset,long best,out double used){
+        used=0;
+        using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+            const int chunk=131072,extra=16384;
+            byte[] buf=new byte[chunk+extra];
+            long low=0,high=f.Length;
+            // Keep a conservative upper bound when a tool output spans the entire block.
+            while(high-low>chunk*4){
+                long mid=low+(high-low)/2;
+                int n=ReadBlock(f,mid,buf,chunk);
+                int i=Array.IndexOf(buf,(byte)10,0,n)+1;
+                if(i==0||n-i<48)break;
+                var hit=Stamp.Match(Encoding.UTF8.GetString(buf,i,48));
+                DateTimeOffset when;
+                if(!hit.Success||!DateTimeOffset.TryParse(hit.Groups[1].Value,CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out when))break;
+                if(when.ToUnixTimeSeconds()>=day)high=mid+i;
+                else low=mid+i;
+            }
+            var js=new JavaScriptSerializer();
+            for(long pos=high;pos>0;){
+                long start=Math.Max(0,pos-chunk);
+                int n=ReadBlock(f,start,buf,(int)Math.Min(buf.Length,f.Length-start));
+                for(int i=Math.Min(n,(int)(pos-start))-1;i>=0;i--){
+                    if(buf[i]!=123||i>0&&buf[i-1]!=10)continue;
+                    int end=Array.IndexOf(buf,(byte)10,i,Math.Min(extra,n-i));
+                    if(end<0||end-i<70||!Token.IsMatch(Encoding.UTF8.GetString(buf,i,Math.Min(256,end-i))))continue;
+                    Envelope rec;
+                    try{rec=js.Deserialize<Envelope>(Encoding.UTF8.GetString(buf,i,end-i));}catch{continue;}
+                    var r=rec==null||rec.payload==null?null:rec.payload.rate_limits;
+                    DateTimeOffset when;
+                    if(r==null||(!String.IsNullOrEmpty(r.limit_id)&&r.limit_id!="codex")||
+                       !DateTimeOffset.TryParse(rec.timestamp,CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out when))continue;
+                    long at=when.ToUnixTimeMilliseconds();
+                    if(at>=day*1000)continue;
+                    if(at<=best||at<(reset-604800)*1000)return 0;
+                    var week=new[]{SafeWindow(r.primary),SafeWindow(r.secondary)}.FirstOrDefault(w=>w!=null&&w.minutes==10080&&w.reset==reset);
+                    if(week!=null){used=week.used;return at;}
+                }
+                pos=start;
+            }
+        }
+        return 0;
+    }
+    class Opening {
+        internal long Day,Reset,At;
+        internal string Home;
+        internal double? Value;
+        internal bool Scanning;
+        internal DateTime Retry;
+    }
+    static Opening opening;
+    static double? OpeningValue(List<Sample> all,long day,long reset){
+        if(reset-604800>=day)return 0;
+        string home=SessionDirectory();
+        if(opening==null||opening.Day!=day||opening.Reset!=reset||!Paths.Equals(opening.Home,home))
+            opening=new Opening{Day=day,Reset=reset,Home=home};
+        var snapshot=opening;
+        foreach(var m in all.Where(m=>m.LimitMs>snapshot.At&&m.LimitMs<day*1000)){
+            var prior=new[]{m.First,m.Second}.FirstOrDefault(w=>w!=null&&w.minutes==10080&&w.reset==reset);
+            if(prior!=null&&m.LimitMs>=(reset-604800)*1000){snapshot.Value=prior.used;snapshot.At=m.LimitMs;}
+        }
+        if(!snapshot.Scanning&&DateTime.UtcNow>=snapshot.Retry){
+            var files=all.Where(m=>!m.Compressed&&m.Modified>=DateTimeOffset.FromUnixTimeSeconds(day).UtcDateTime.Ticks&&
+                (m.LimitMs==0||m.LimitMs>=day*1000)).Select(m=>m.Path).ToArray();
+            long best=snapshot.At;
+            snapshot.Scanning=true;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate{
+                double? value=null;bool failed=false;
+                foreach(string file in files)try{
+                    double used;
+                    long at=BeforeDay(file,day,reset,best,out used);
+                    if(at>best){best=at;value=used;}
+                }catch(Exception){failed=true;}
+                lock(gate){
+                    if(best>snapshot.At){snapshot.Value=value;snapshot.At=best;}
+                    snapshot.Retry=failed?DateTime.UtcNow.AddMinutes(5):DateTime.MaxValue;
+                    snapshot.Scanning=false;
+                    if(snapshot==opening)next=DateTime.MinValue;
+                }
+            });
+        }
+        return snapshot.Scanning?null:snapshot.Value;
+    }
+    static readonly Dictionary<string,string> visible=new Dictionary<string,string>();
+    internal static string LocalThread(string key,DeckConfig cfg){
+        lock(gate){
+            string id;
+            if(cfg!=selected||key==null||key.Length!=12||!visible.TryGetValue(key,out id))return null;
+            if(Read(cfg)=="null")return null;
+            string current;
+            return visible.TryGetValue(key,out current)&&current==id?id:null;
+        }
+    }
     static object Card(Sample m,CodexPin pin,bool names){
-        return new{key=m.Key,pinned=pin!=null,name=Label(m,pin,names),busy=Busy(m),compressed=m.Compressed,
+        if(m.LocalThread)visible[m.Key]=m.Id;
+        return new{key=m.Key,pinned=pin!=null,name=Label(m,pin,names),busy=Busy(m),compressed=m.Compressed,unread=m.Unread&&m.Turn!=true,canOpen=m.LocalThread,
             time=m.ContextMs/1000,used=m.Used,capacity=m.Capacity};
     }
     static string Compose(IEnumerable<Sample> readings,DeckConfig config,long now,ref string[] order){
         var all=readings.Where(m=>!m.Worker).OrderByDescending(m=>m.ContextMs).ThenBy(m=>m.Path,Paths).ToList();
         var limits=all.Where(m=>m.LimitMs>0).OrderByDescending(m=>m.LimitMs).FirstOrDefault();
         var week=limits==null?null:new[]{limits.First,limits.Second}.FirstOrDefault(w=>w!=null&&w.minutes==10080);
-        var pace=week!=null&&week.reset.HasValue&&limits.LimitMs/1000<=now+60?
-            config.Schedule.Measure(limits.LimitMs/1000,week.reset.Value,TimeZoneInfo.Local):null;
+        WorkSchedule.Day pace=null;
+        if(week!=null&&week.reset.HasValue&&config.Schedule.Enabled){
+            var zone=TimeZoneInfo.Local;
+            long ts=limits.LimitMs/1000,end=week.reset.Value;
+            pace=config.Schedule.Measure(now,ts,end,week.used,null,zone);
+            if(pace!=null&&pace.measuredToday&&!pace.spent.HasValue){
+                var baseline=OpeningValue(all,WorkSchedule.Midnight(now,zone),end);
+                pace=config.Schedule.Measure(now,ts,end,week.used,baseline,zone);
+            }
+        }
+        visible.Clear();
         var cards=new List<object>();
         var pinned=new HashSet<string>(Paths);
         foreach(var pin in config.Pins.Where(p=>p!=null)){
@@ -212,8 +323,13 @@ static class CodexStats {
             if(m.Id==null)m.Id=CodexCatalog.FileId(path);
             m.Compressed=m.Modified==0&&File.Exists(path+".zst");
             CodexCatalog.Entry entry;
-            if(catalog.TryGetValue(m.Id,out entry)){m.Title=entry.Name;m.Section=String.IsNullOrEmpty(entry.Section)?null:entry.Section;}
-            else titles.TryGetValue(m.Id,out m.Title);
+            m.LocalThread=m.Unread=false;m.Section=null;
+            titles.TryGetValue(m.Id,out m.Title);
+            if(catalog.TryGetValue(m.Id,out entry)){
+                m.Title=entry.Name??m.Title;m.Section=String.IsNullOrEmpty(entry.Section)?null:entry.Section;
+                m.LocalThread=(m.Modified>0||m.Compressed)&&Paths.Equals(entry.Filename,Path.GetFileName(m.Path));
+                m.Unread=m.LocalThread&&entry.Unread;
+            }
             samples[path]=m;
         }
         cache=Compose(samples.Values,cfg,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ref previous);

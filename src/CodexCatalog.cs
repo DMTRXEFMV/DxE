@@ -6,9 +6,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-// Optional names and sidebar groups only. No chat messages or database paths are used as actions.
+// Read-only thread metadata. No chat messages or database paths are used as actions.
 internal static class CodexCatalog {
-    internal class Entry {public string Name,Section,Filename;}
+    internal class Entry {public string Name,Section,Filename;public bool Unread;}
     static readonly Regex IdPattern=new Regex(@"^rollout-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-([a-f0-9-]{36})(?:_|$)",RegexOptions.IgnoreCase);
     internal static string FileId(string path){
         var m=IdPattern.Match(Path.GetFileNameWithoutExtension(path));
@@ -33,12 +33,20 @@ internal static class CodexCatalog {
             if(file==null||sqlite3_open_v2(Encoding.UTF8.GetBytes(file.FullName+"\0"),out db,1,IntPtr.Zero)!=0)return result;
             const string query="SELECT t.id,t.name,COALESCE(s.name,p.name,''),t.rollout_path FROM threads t "+
               "LEFT JOIN thread_sections s ON t.thread_section_id=s.id LEFT JOIN projects p ON t.project_id=p.id "+
-              "WHERE t.archived=0 AND instr(coalesce(t.source,''),'subagent')=0 AND t.name IS NOT NULL";
+              "WHERE t.archived=0 AND instr(coalesce(t.source,''),'subagent')=0";
             if(sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(query+"\0"),-1,out st,IntPtr.Zero)!=0)return result;
             while(sqlite3_step(st)==100){
                 string id=Value(st,0),name=Value(st,1);
-                if(id.Length==36&&name.Length>0)result[id]=new Entry{Name=name,Section=Value(st,2),Filename=Path.GetFileName(Marshal.PtrToStringUni(sqlite3_column_text16(st,3))??"")};
+                if(id.Length==36)result[id]=new Entry{Name=name.Length==0?null:name,Section=Value(st,2),Filename=Path.GetFileName(Marshal.PtrToStringUni(sqlite3_column_text16(st,3))??"")};
             }
+            sqlite3_finalize(st);st=IntPtr.Zero;
+            // Keep older Codex builds working when read receipts are unavailable.
+            const string unread="SELECT thread_id FROM thread_read_receipts WHERE length(first_unread_turn)>0";
+            if(sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(unread+"\0"),-1,out st,IntPtr.Zero)==0)
+                while(sqlite3_step(st)==100){
+                    Entry entry;
+                    if(result.TryGetValue(Value(st,0),out entry))entry.Unread=true;
+                }
         }catch(Exception){/* Optional index. Older versions can use session_index.jsonl. */}
         finally{if(st!=IntPtr.Zero)sqlite3_finalize(st);if(db!=IntPtr.Zero)sqlite3_close(db);}
         return result;

@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.5.2":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.5.3":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -189,6 +189,47 @@ partial class DeckHost {
             return current.Profiles[current.Active][parts[1][0]-'0'];
         }
     }
+    [DllImport("shlwapi.dll",EntryPoint="AssocQueryStringW",CharSet=CharSet.Unicode)]
+    static extern int QueryProtocol(uint flags,uint type,string scheme,string verb,StringBuilder result,ref uint length);
+    static bool CodexProtocol(){
+        var app=new StringBuilder(512);uint n=(uint)app.Capacity;
+        // ASSOCF_IS_PROTOCOL, ASSOCSTR_APPID. Never pass a chat link to another URL handler.
+        return QueryProtocol(0x1000,21,"codex",null,app,ref n)==0&&app.ToString()==ExistingWindow.Codex;
+    }
+    static int CodexWindows(){
+        int count=0;
+        ExistingWindow.FindFirst(w=>{
+            if(w.ProcessId==ExistingWindow.Codex&&w.Class=="Chrome_WidgetWin_1")count++;
+            return count>1;
+        });
+        return count;
+    }
+    internal static string NavigateThread(string id,Func<bool> protocol,Func<int> windows,Action<string> open){
+        Guid thread;
+        if(!Guid.TryParseExact(id,"D",out thread)||thread==Guid.Empty)return "missing";
+        if(!protocol())return "unsupported";
+        int count=windows();
+        if(count!=1)return count==0?"closed":"multiple";
+        open("codex://threads/"+thread.ToString("D"));
+        return "requested";
+    }
+    static readonly object navGate=new object();
+    static long navigationTime;
+    static string OpenThread(string rev,string key){
+        lock(navGate){
+            if(rev!=revision||paused||done)return "missing";
+            long tick=Stopwatch.GetTimestamp();
+            if(navigationTime!=0&&tick-navigationTime<Stopwatch.Frequency)return "busy";
+            navigationTime=tick;
+            try{
+                var id=CodexStats.LocalThread(key,current);
+                if(rev!=revision||paused||done)return "missing";
+                return NavigateThread(id,CodexProtocol,CodexWindows,url=>{
+                    using(var launch=Process.Start(new ProcessStartInfo(url){UseShellExecute=true})){}
+                });
+            }catch{return "unsupported";}
+        }
+    }
     static void Serve(TcpClient c){
         using(c)try{
             c.ReceiveTimeout=1700;c.SendTimeout=1700;
@@ -219,6 +260,10 @@ partial class DeckHost {
                     body=CodexStats.Analytics(current);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/codex"){
                     body=CodexStats.Read(current);status=200;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/thread/[a-f0-9]{32}/[a-f0-9]{12}\z")){
+                    var parts=path[1].Split('/');
+                    body=OpenThread(parts[2],parts[3]);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/icons/"+revision){
                     body=icons;status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/movie"){

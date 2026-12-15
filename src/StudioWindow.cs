@@ -75,8 +75,8 @@ internal sealed partial class StudioWindow : Form {
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
         L(bar,Environment.MachineName,20,500,176,32,10);
         connection=L(bar,"",20,534,177,28,8.5f,true);L(bar,"v"+DeckHost.Version()+"  ·  USB",20,566,172,26,9,true);
-        L(this,picking?"Запущенные программы":tab==3&&editingSchedule?"Codex  /  Темп":titles[tab],228,10,348,55,18);
-        if(tab==3)B(this,editingSchedule?"К задачам":"Темп расхода",588,19,174,35,()=>{editingSchedule=!editingSchedule;Draw();});
+        L(this,picking?"Запущенные программы":tab==3&&editingSchedule?"Codex  /  План на день":titles[tab],228,10,348,55,18);
+        if(tab==3)B(this,editingSchedule?"К задачам":"План на день",588,19,174,35,()=>{editingSchedule=!editingSchedule;Draw();});
         B(this,d.Light?"Тёмная тема":"Светлая тема",777,19,151,35,()=>{d.Light=!d.Light;StyleChangedNow();}).Glyph=d.Light?9:8;
         page=new SurfacePanel{Bounds=R(223,72,722,464),BackColor=back};Controls.Add(page);
         feedback=L(this,"Изменения кнопок и профилей сохраняются на этом ПК",228,549,515,50,9,true);
@@ -231,7 +231,7 @@ internal sealed partial class StudioWindow : Form {
     bool editingSchedule;
     void SchedulePage(){
         var o=d.Schedule;
-        Toggle("Темп расхода в карточке недельного лимита",6,o.Enabled,x=>o.Enabled=x);
+        Toggle("Показывать расход за сегодня в карточке «7 дн.»",6,o.Enabled,x=>o.Enabled=x);
         L(page,"Рабочие дни",5,71,258,33,12);
         int count=0;
         var days=new[]{"Пн","Вт","Ср","Чт","Пт","Сб","Вс"};
@@ -244,24 +244,20 @@ internal sealed partial class StudioWindow : Form {
                 o.Days^=flag;Draw();
             },enabled);
         }
-        L(page,"Начало смены",5,177,142,35,10,true);
-        L(page,"Конец смены",369,177,146,35,10,true);
-        var times=Enumerable.Range(0,49).Select(i=>(i/2).ToString("00")+(i%2==0?":00":":30")).ToArray();
-        Select(times.Take(o.End/30).ToArray(),o.Start/30,168,177,171,i=>{o.Start=i*30;Draw();});
-        Select(times.Skip(o.Start/30+1).ToArray(),(o.End-o.Start)/30-1,529,177,175,i=>{o.End=o.Start+(i+1)*30;Draw();});
-        L(page,"По местному времени ПК. Сброс может приходиться на середину смены.",5,222,700,34,9,true);
+        L(page,"Дневной план",5,178,696,34,12);
+        L(page,"День начинается в 00:00 по времени ПК. План одинаковый с утра до вечера.",5,216,699,38,9,true);
         var card=new SurfacePanel{Bounds=R(5,274,699,101),BackColor=back};
         page.Controls.Add(card);
         card.Paint+=(sender,args)=>{
             var g=args.Graphics;Quality(g);
             Round(g,card.ClientRectangle,13*zoom,surface,edge,1);
-            TypeLine(g,"Дневной ориентир",FontAt(10),muted,R(21,11,330,31));
+            TypeLine(g,"Доля недельного лимита",FontAt(10),muted,R(21,11,330,31));
             TypeLine(g,(100.0/count).ToString("0.#")+"% в день",FontAt(17),d.Light?ink:accent,R(21,39,297,48));
             TypeLine(g,"100% за неделю",FontAt(11),ink,R(348,15,330,31));
             TypeLine(g,"Выбрано дней в неделю · "+count,FontAt(10),muted,R(348,47,331,33));
         };
-        L(page,"В первую смену панель сравнит расход с планом к текущему часу.",5,388,700,31,9,true);
-        L(page,"Нажмите на «7 дн.» на телефоне, чтобы увидеть остаток в расчёте на день.",5,418,700,31,9,true);
+        L(page,"После сброса недельного лимита считаем расход заново. В выходные плана нет.",5,388,700,31,9,true);
+        L(page,"Нажмите на «7 дн.» на телефоне, чтобы узнать расход и остаток на сегодня.",5,418,700,31,9,true);
     }
     void Codex(){
         if(editingSchedule){SchedulePage();return;}
@@ -361,8 +357,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.5.2",5,269,690,37,12);
-        L(page,"В разделе «Пульт» выберите кнопку и нажмите «Из запущенных». Найдите программу по названию или имени EXE. D×E подставит подпись и значок. Клиент Android 2.5.0 остаётся актуальным.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.5.3",5,269,690,37,12);
+        L(page,"В Codex видны расход и остаток на сегодня. Синяя точка рядом с «Ожидает» означает непрочитанный ответ. Дважды коснитесь карточки на телефоне, чтобы открыть чат в окне Codex на ПК.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

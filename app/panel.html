@@ -212,7 +212,8 @@ body[data-font="3"] .idle.side .day{font-size:calc(var(--dial)*.059)}
 .pace{display:flex;align-items:center;justify-content:space-between;font-size:1.08vw;white-space:nowrap;letter-spacing:-.02em;border-top:1px solid var(--l);margin-top:.55vw;padding-top:.63vw;line-height:1.25}
 .budget{display:flex;flex-direction:column;justify-content:center;gap:.65vw;font-size:1.22vw}
 .budget>span:last-child{font-size:1.02vw}
-.budget .between:nth-child(3) b{color:var(--x)}
+.budget .hi{color:var(--x)}
+.budget .warning{color:#ffb160}
 body[data-font="3"] .pace{font-size:1vw;letter-spacing:-.045em}
 body[data-font="3"] .budget{font-size:1.09vw}
 .workbench .tasks{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr));gap:.85vw;min-height:0}
@@ -244,6 +245,8 @@ body[data-font="3"] .workbench .linehead small,body[data-font="3"] .task .when{f
 .activity:before{content:'';display:inline-block;width:.46vw;height:.46vw;border-radius:50%;background:#68707b}
 .activity.active{color:var(--x)}
 .activity.active:before{background:var(--x);box-shadow:0 0 .58vw var(--aux)}
+.activity.unread:before{width:.74vw;height:.74vw;background:#479fff;box-shadow:0 0 .58vw #3184ff66}
+.tasks .big[data-a]{cursor:pointer}
 .tasks .big .activity{font-size:1.18vw}
 .tasks .big .ring{width:12vw;height:12vw}
 .toplist{display:flex;flex-direction:column;min-height:0;flex:1;gap:.54vw}
@@ -377,8 +380,8 @@ const count=n=>Number(n).toLocaleString('ru-RU');
 let expanded='';
 let usage=null,usagePending=false,usageNext=0,offset=0,picked='',offlineSleep=false,beat=0;
 function activity(t){
- const working=t.busy===true;
- return '<span class="activity '+(working?'active':'')+'">'+(working?'Работает':t.busy===false?'Ожидает':'Нет данных')+'</span>'
+ const working=t.busy===true,unread=!working&&t.unread;
+ return '<span class="activity '+(working?'active':unread?'unread':'')+'"'+(unread?' aria-label="Есть непрочитанный ответ"':'')+'>'+(working?'Работает':t.busy===false?'Ожидает':'Нет данных')+'</span>'
 }
 function rankings(){
  const a=online?usage:null,rows=a&&a.rows||[],total=a&&a.total||0;
@@ -423,7 +426,7 @@ function restored(){
  return 'deck'
 }
 window.dxeStandby=()=>{
- offlineSleep=true;online=false;clearTimeout(hide);
+ cancelTaskTap();offlineSleep=true;online=false;clearTimeout(hide);
  const v=document.querySelector('video');if(v){v.onerror=null;v.pause();v.removeAttribute('src');v.load()}
  $('root').innerHTML='';document.title='DxE Standby'
 };
@@ -431,25 +434,36 @@ let paceDetails=false;
 const n1=x=>String(Math.round(x*10)/10).replace('.',',');
 const pct1=x=>n1(x)+'%';
 function paceCard(x,a,old){
- const p=a.pace,u=x.used;
- const line=(left,middle,right,cls='hi')=>`<span class="pace"><span>${left}</span><span class="dim">${middle}</span><b class="${cls}">${right}</b></span>`;
- if(!x.reset||!a.limitsAt||!p||!(p.total>0&&p.elapsed>=0&&p.elapsed<=p.total))
-  return {mini:line('Темп —','Ждём замер','','dim')};
- const days=p.total,done=p.elapsed,left=days-done,plan=100/days,expected=plan*done;
- const remaining=100-u;
- const row=(name,value)=>`<span class="between"><span class="dim">${name}</span><b>${value}</b></span>`;
- const detail=`<span class="budget">${row(old?'Прошлый замер':'Расход / план',pct1(u)+' / '+pct1(expected))}
- ${row('Рабочих дней осталось',n1(left))}
- ${row(left<1?'На остаток смены':'Можно в день',left>0?pct1(remaining/Math.max(1,left)):'—')}
- <span class="dim">${old?'Данные старше 10 мин':'План '+pct1(plan)+'/день · Нажмите для возврата'}</span></span>`;
- let mini;
- if(old)mini=line('Темп —','Замер устарел','›','warning');
- else if(left<.000001)mini=line('Смен больше нет','Остаток',pct1(remaining));
- else if(done<1)mini=line('Расход '+pct1(u),'План '+pct1(expected),'К этому часу',u>expected?'warning':'hi');
- else{
-  const rate=u/done,diff=Math.round((rate-plan)*10)/10;
-  mini=line('Темп '+pct1(rate)+'/день','План '+pct1(plan),diff?(diff>0?'+':'−')+n1(Math.abs(diff))+' п. п.':'По плану',diff>0?'warning':'hi')
+ const p=a.pace;
+ const line=(left,right,cls='hi')=>`<span class="pace"><span>${left}</span><b class="${cls}">${right}</b></span>`;
+ if(!x.reset||!a.limitsAt||!p||!(p.plan>0&&p.plan<=100))return {mini:line('Сегодня —','Ждём замер','dim')};
+ const row=(name,value,cls='')=>`<span class="between"><span class="dim">${name}</span><b class="${cls}">${value}</b></span>`;
+ const plan=p.work?pct1(p.plan):'Выходной';
+ const valid=p.measuredToday&&p.spent!=null&&p.spent>=0&&p.spent<=100;
+ const spent=valid?pct1(p.spent):'—';
+ const extra=valid&&p.work?Math.round((p.spent-p.plan)*10)/10:0;
+ const rest=Math.max(0,Math.min(100-x.used,-extra));
+ const daily=p.work?'Сегодня '+spent+' из '+plan:'Сегодня '+spent;
+ let summary,label,value,cls='hi';
+ if(!valid){
+  summary=p.measuredToday?'Нет замера':'Ждём замер';
+  label='Осталось за неделю';value=pct1(100-x.used);cls='dim'
+ }else if(!p.work){
+  summary='Выходной';label='Осталось за неделю';value=pct1(100-x.used);cls='dim'
+ }else if(extra>0){
+  summary='Сверх '+pct1(extra);label='Сверх плана';value=pct1(extra);cls='warning'
+ }else{
+  summary=rest>0?'Ещё '+pct1(rest):x.used>=100?'Лимит исчерпан':'План исчерпан';
+  label='Ещё сегодня';value=pct1(rest)
  }
+ const mini=!valid?line(p.work?'План на день '+plan:'Выходной',summary,'dim'):
+  old?line(daily,'Замер устарел','warning'):line(daily,summary,cls);
+ const note=!valid?(p.measuredToday?'Нет замера до начала дня':'Ждём первый замер за сегодня'):
+  old?'Данные старше 10 мин':p.sinceReset?'Со сброса в '+esc(p.sinceReset)+' · % от недели':'С 00:00 · % от недельного лимита';
+ const detail=`<span class="budget">${row('Потрачено сегодня',spent)}
+ ${row('План на день',plan)}
+ ${row(label,value,cls)}
+ <span class="dim">${note}</span></span>`;
  return {mini,detail}
 }
 function stats(){
@@ -473,7 +487,7 @@ function stats(){
   const body=`<span>Осталось · ${label}</span><strong class="${remaining===0?'critical':''}">${remaining}%</strong>`;
   const content=(single?body:'<div class="between">'+body+'</div>')+rail(remaining)+
    '<span class="statline">'+until(x.reset)+'</span>'+(pace?pace.mini:'')+suffix;
-  if(pace&&pace.detail)return btn('pace',paceDetails?pace.detail:content,base+'weekly',paceDetails?'Вернуться к лимитам':'Темп недельного расхода и остаток');
+  if(pace&&pace.detail)return btn('pace',paceDetails?pace.detail:content,base+'weekly',paceDetails?'Вернуться к лимитам':'Расход и остаток на сегодня');
   return `<div class="${base}">${content}</div>`
  }
  const right=hours&&week?quota(hours,'5 ч')+quota(week,'7 дн.'):week?quota(week,'7 дн.',true,'Нет данных о лимите на 5 ч'):hours?quota(hours,'5 ч',true,'Нет данных за неделю'):
@@ -485,18 +499,18 @@ function stats(){
   const pc=valid?Math.max(0,Math.round(t.used*100/t.capacity)):0;
   const warn=d.alerts&&pc>=80;
   const number=valid?pc+'%':'—',tokens=valid?count(t.used)+' / '+count(t.capacity):'Нет данных';
-  if(detail)return `<div class="glass big">${activity(t)}<span class="${warn?'critical':''}">${warn?'Контекст заполнен на '+pc+'%':'Контекст · оценка'}</span>
+  if(detail)return `<div class="glass big" role="button" data-a="task:${t.key}" aria-label="Двойное касание открывает чат на ПК">${activity(t)}<span class="${warn?'critical':''}">${warn?'Контекст заполнен на '+pc+'%':'Контекст · оценка'}</span>
    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--l)" stroke-width="9" fill="none"/><circle cx="60" cy="60" r="52" stroke="${warn?'#ffb160':'var(--x)'}" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="${Math.min(pc,100)*3.267},400"/></svg><strong>${number}</strong></div>
    <b>${tokens}</b><span class="statline">${valid?'Осталось ≈ '+count(Math.max(0,t.capacity-t.used))+' токенов':'Ждём данные задачи'}</span></div>`;
   return btn('task:'+t.key,`<span class="taskheading"><span class="name">${name(t)}</span>${activity(t)}</span>
    <span class="reading"><strong class="${warn?'critical':''}">${number}</strong><span>${tokens}</span></span>
-   ${rail(pc)}<span class="when ${stale(t.time)?'warning':'dim'}"><span>${when(t)}</span><span>›</span></span>`,'glass task'+(warn?' warn':''),'Подробнее · '+t.name)
+   ${rail(pc)}<span class="when ${stale(t.time)?'warning':'dim'}"><span>${when(t)}</span><span>›</span></span>`,'glass task'+(warn?' warn':''),'Подробнее · '+t.name+(t.unread?' · непрочитанный ответ':''))
  }
  const blank=!online?'Нет связи с ПК':!checked?'Проверяем данные…':!a?'Не удалось прочитать данные':a.auto?'Ожидаем первый замер':'Нет закреплённых задач';
  const cards=focus?card(focus,true):tasks.length?tasks.map(t=>card(t,false)).join(''):
   `<div class="glass lone"><b>${blank}</b><span>${online&&a&&!a.auto?'Выберите задачи в настройках Windows':'Codex · контекст задач'}</span></div>`;
  const title=focus?name(focus):'Codex'+(tasks.length?' · '+tasks.length+' задачи':'');
- const hint=focus?when(focus)+(stale(focus.time)?' · более 10 мин назад':''):tasks.length?'Контекст · нажмите на задачу для деталей':'';
+ const hint=focus?when(focus)+(stale(focus.time)?' · устарел':'')+' · Дважды — открыть на ПК':tasks.length?'Касание — детали · Два касания — чат на ПК':'';
  return `<div class="sbody"><div class="workbench">
  <div class="linehead"><span class="row">${ic('code')}<span class="title">${title}</span></span>${selected&&tasks.length>1?btn('all','‹ Все задачи'):''}</div>
  <div class="linehead"><span>Общие лимиты</span><small class="${a&&stale(a.limitsAt)?'warning':'dim'}">${a&&a.limitsAt?stamp(a.limitsAt,true):''}</small></div>
@@ -669,7 +683,45 @@ function metrics(){
  $('link').textContent=online?'USB':'OFF';$('link').style.color=online?'':'#ffa18d';
  $('metrics').innerHTML=online?meter('CPU',info.cpu)+meter('ОЗУ',info.ram):'<span class="dim">Нет связи с ПК</span>'
 }
+let pendingTask=null,lastThreadTap=-Infinity;
+function cancelTaskTap(){
+ if(pendingTask)clearTimeout(pendingTask.timer);
+ pendingTask=null
+}
+async function requestThread(task,rev){
+ if(!online||Date.now()-good>3300)return toast('Проверьте подключение USB');
+ if(!task.canOpen)return toast('Чат недоступен в локальном списке Codex');
+ if(Date.now()-lastThreadTap<1000)return;
+ lastThreadTap=Date.now();
+ const msg={demo:'Демонстрация · команды на ПК отключены',requested:'Переход в Codex на ПК',closed:'Сначала откройте Codex на ПК',
+   multiple:'Оставьте одно окно Codex на ПК',missing:'Карточка изменилась. Выберите задачу снова',
+   unsupported:'Ссылки на чаты Codex недоступны на этом ПК',busy:'Подождите секунду'};
+ try{
+  const result=await api('thread/'+rev+'/'+task.key,'POST');
+  if(d.rev===rev&&page==='ai')toast(msg[result]||'Переход в Codex недоступен')
+ }catch{toast('Не удалось передать команду на ПК')}
+}
+function taskTap(id,e){
+ const task=ai&&ai.tasks.find(t=>t.key===id);
+ if(!task||!online)return;
+ const now=Date.now(),rev=d.rev,prior=pendingTask;
+ cancelTaskTap();
+ if(prior&&prior.id===id&&prior.rev===rev&&now-prior.at>=0&&now-prior.at<=350&&
+    Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=48){
+  requestThread(task,rev);return
+ }
+ const tap={id,rev,at:now,x:e.clientX,y:e.clientY};
+ pendingTask=tap;
+ tap.timer=setTimeout(()=>{
+  if(pendingTask!==tap)return;
+  pendingTask=null;
+  if(page!=='ai'||!online||!d||d.rev!==rev||!ai||!ai.tasks.some(t=>t.key===id))return;
+  if(ai.tasks.length===1||expanded===id)return;
+  expanded=id;$('content').innerHTML=stats()
+ },350)
+}
 function change(name){
+ cancelTaskTap();
  if(!d||!modes.includes(name))return;
  paceDetails=false;page=name;remember(name);nextAI=usageNext=0;render()
 }
@@ -678,6 +730,7 @@ document.addEventListener('click',async e=>{
  if(page==='art')showArt();
  if(!b||!d)return;
  const action=b.dataset.a,[type,id]=action.split(':');
+ if(type!=='task')cancelTaskTap();
  if(type==='ranking'&&page==='analytics'){
   if(id==='prev')offset=Math.max(0,offset-5);
   else if(id==='more')offset+=5;
@@ -685,9 +738,8 @@ document.addEventListener('click',async e=>{
   $('content').innerHTML=rankings();return
  }
  if(type==='pace'&&page==='ai'){paceDetails=!paceDetails;$('content').innerHTML=stats();return}
- if((type==='task'||type==='all')&&page==='ai'){
-  expanded=type==='task'?id:'';$('content').innerHTML=stats();return
- }
+ if(type==='task'&&page==='ai'){taskTap(id,e);return}
+ if(type==='all'&&page==='ai'){expanded='';$('content').innerHTML=stats();return}
  if(type==='mode')return change(modes[+id]);
  if(type==='scene'){scene=+id;noClock=scene===3&&g&&g.video?null:false;render();return}
  if(type==='time'||type==='hide'){
@@ -713,7 +765,7 @@ async function tick(){
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
   if(first)page=restored();
   if(changed){
-   usage=null;offset=usageNext=0;picked='';
+   cancelTaskTap();usage=null;offset=usageNext=0;picked='';
    icons=[];checked=0;ai=null;nextAI=0;expanded='';
    const nextScene=String(d.scene)+'-'+(g&&g.video?'video':'still');
    if(sceneKey!==nextScene){scene=d.scene;sceneKey=nextScene;noClock=scene===3&&g&&g.video?null:false}
@@ -736,13 +788,13 @@ async function tick(){
    if(page==='ai'||page==='analytics')refreshAI()
   }
  }catch(err){
-  if(online){online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
+  if(online){cancelTaskTap();online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}
 }
 document.addEventListener('visibilitychange',()=>{
- const v=document.querySelector('video');if(document.hidden){if(v)v.pause();return}
+ const v=document.querySelector('video');if(document.hidden){cancelTaskTap();if(v)v.pause();return}
  if(v&&d.motion&&online&&!offlineSleep&&!heatPaused)v.play().catch(()=>{});tick()
 });
 setInterval(tick,1050);tick();
