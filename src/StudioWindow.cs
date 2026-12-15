@@ -212,30 +212,40 @@ internal sealed partial class StudioWindow : Form {
         if(file==null)return;games.Image=file;d.Scene=3;Draw();
     }
     void Codex(){
-        L(page,"Источник показателей",5,8,680,39,13);
-        var files=CodexStats.Sessions().ToList();
-        if(!String.IsNullOrEmpty(d.Session)&&!files.Contains(d.Session))files.Insert(0,d.Session);
-        string[] names=new[]{"Авто · последний замер контекста"}.Concat(files.Select(x=>{
-            var n=Path.GetFileNameWithoutExtension(x);
-            return File.GetLastWriteTime(x).ToString("dd.MM   HH:mm")+"    /    "+n.Substring(Math.Max(0,n.Length-12));
-        })).ToArray();
-        Select(names,files.IndexOf(d.Session)+1,5,62,699,i=>{d.Session=i==0?null:files[i-1];Draw();});
-        B(page,"Закрепить последнюю",5,110,310,40,()=>{d.Session=CodexStats.Latest();Draw();});
-        B(page,"Открепить",326,110,155,40,()=>{d.Session=null;Draw();});
-        Toggle("Показывать время проверки отдельно от запроса",185,d.ShowTime,x=>d.ShowTime=x);
-        Toggle("Предупреждать при заполнении контекста на 80%",237,d.Alerts,x=>d.Alerts=x);
-        var help=String.IsNullOrEmpty(d.Session)
-            ?"При параллельной работе показан контекст задачи с самым свежим замером. Лимиты берутся из последней доступной записи и могут обновиться в другой задаче."
-            :"Контекст и лимиты берутся из закреплённой задачи. Пока она простаивает, показатели могут устареть.";
-        L(page,help,5,296,691,104,10,true);
-        L(page,"Содержимое запросов и пути к файлам остаются на ПК.",5,406,690,36,9,true);
+        L(page,"Задачи на панели",5,0,490,40,13);
+        B(page,"Обновить список",504,0,200,36,Draw);
+        L(page,"Последний замер  /  начало и название на ПК",43,47,418,27,9,true);
+        L(page,"Подпись на телефоне",472,47,228,27,9,true);
+        var sessions=CodexStats.Sessions(d);
+        for(int i=0;i<4;i++){
+            int index=i,y=80+i*47;
+            var pin=d.Pins[i];
+            var choices=sessions.Where(s=>!d.Pins.Any(p=>p!=null&&p!=pin&&String.Equals(p.File,s.Key,StringComparison.OrdinalIgnoreCase))).ToList();
+            int pos=pin==null?-1:choices.FindIndex(s=>String.Equals(s.Key,pin.File,StringComparison.OrdinalIgnoreCase));
+            if(pin!=null&&pos<0){
+                choices.Insert(0,new KeyValuePair<string,string>(pin.File,"Журнал недоступен"));pos=0;
+            }
+            L(page,"0"+(i+1),5,y,34,34,10,true);
+            string[] names=new[]{"Не закреплено"}.Concat(choices.Select(s=>s.Value)).ToArray();
+            Select(names,pos+1,43,y,416,k=>{
+                if(k==0)d.Pins[index]=null;
+                else if(pin==null||pin.File!=choices[k-1].Key)d.Pins[index]=new CodexPin{File=choices[k-1].Key};
+                Draw();
+            });
+            if(pin!=null)Input(pin.Label??"",472,y,232,22,t=>pin.Label=t);
+            else L(page,d.FillRecent?"Автовыбор":"Свободно",482,y,220,34,10,true);
+        }
+        Toggle("Дополнять список задачами за последний час",274,d.FillRecent,x=>d.FillRecent=x);
+        Toggle("Показывать время проверки отдельно от замера",323,d.ShowTime,x=>d.ShowTime=x);
+        Toggle("Предупреждать при заполнении контекста на 80%",372,d.Alerts,x=>d.Alerts=x);
+        L(page,"Без подписи видны дата и время начала. Названия из Codex остаются на ПК.",5,415,702,45,9,true);
     }
     void UpdateView(){
         L(page,"Windows   /   "+DeckHost.Version()+"    ·    GitHub Releases    ·    Стабильный канал",5,0,696,41,12);
         updates=L(page,"",5,46,692,34,10,true);B(page,"Проверить обновления",5,90,313,40,DeckHost.CheckUpdate);
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.2.0",5,269,690,37,12);
-        L(page,"Пульт «Пит-стоп» и быстрые действия. Цвет и шрифты на обоих устройствах. Профили игр, FPS и заставки. Закрепление сессии Codex и время проверки.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.3.0",5,269,690,37,12);
+        L(page,"До четырёх задач Codex на одном экране. У каждой свой контекст и время замера. Нажмите на карточку, чтобы увидеть подробности. Общие лимиты обновляются независимо от закрепления.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

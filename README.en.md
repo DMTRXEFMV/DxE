@@ -17,7 +17,7 @@
 
 </div>
 
-> Screenshots show **D×E 2.2.0** with sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> Screenshots show **D×E 2.3.0** with sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
@@ -30,7 +30,7 @@ The launcher has nine configurable tiles per profile. An arrow marks web links. 
 | Codex | Games |
 | --- | --- |
 | [![Context usage and available limits](docs/images/ai.png)](docs/images/ai.png) | [![Game buttons, FPS, memory and elapsed time](docs/images/game.png)](docs/images/game.png) |
-| Pin a session or follow the most recent context sample. Check when the data was recorded and when it was last checked. The weekly limit fills the card if the shorter window is unavailable. | Assign six keys to a game. The active window selects the profile. See memory usage, time in focus and FPS when RTSS provides a current reading. |
+| Track up to four tasks with individual context estimates and timestamps. Tap a card for details. Pin and label tasks on Windows. The panel shows shared limits once, even when only the weekly window is available. | Assign six keys to a game. The active window selects the profile. See memory usage, time in focus and FPS when RTSS provides a current reading. |
 
 ## On Windows
 
@@ -80,6 +80,8 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\adb.exe install -r .\dist\DxE.apk
 .\app\DeckApp.exe --settings
 ```
+
+D×E 2.3.0 delivers the updated panel over USB. The Android app remains at 2.2.0. Session titles from the local Codex index stay on Windows. Only custom labels or session start times identify tasks on the phone.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

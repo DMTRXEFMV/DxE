@@ -46,7 +46,9 @@ static class Games {
     static DateTime start;
     public static volatile string Snapshot="null";
     static string image=null,video=null;
-    public static string Video(string request){lock(gate){return request==rev?video:null;}}
+    // A foreground game change invalidates key bindings, but not requests for the next video range.
+    static string mediaRev=Guid.NewGuid().ToString("N");
+    public static string Video(string request){lock(gate){return request==mediaRev?video:null;}}
     static byte[] LoadPicture(string path){
         if(String.IsNullOrEmpty(path))return null;
         if(!Path.IsPathRooted(path)||path.StartsWith("\\")||!File.Exists(path))throw new Exception("Выберите локальный файл.");
@@ -79,7 +81,7 @@ static class Games {
             if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak");else File.Move(tmp,FileName);
         }
         lock(gate){
-            data=d;video=movie;rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
+            data=d;video=movie;mediaRev=Guid.NewGuid().ToString("N");rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
             image=b==null?null:("data:image/"+(b[0]==137?"png":"jpeg")+";base64,"+Convert.ToBase64String(b));
         }
     }
@@ -107,7 +109,7 @@ static class Games {
             }catch{active=-1;}
             if(active!=index||id!=pid){if(active>=0||index>=0)rev=Guid.NewGuid().ToString("N");index=active;pid=id;start=DateTime.UtcNow;}
             GameMap g=index<0?null:data.Maps[index];
-            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,photo=image!=null,video=video!=null,fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
+            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,photo=image!=null,video=video!=null,mediaRev=mediaRev,fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
     }

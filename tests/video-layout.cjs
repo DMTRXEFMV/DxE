@@ -22,3 +22,30 @@ assert.equal(space(1600,720,1599,720), 0);
 assert.equal(space(1600,720,0,0), 0);
 assert.equal(space(0,0,640,360), 0);
 console.log('OK video aspect ratios, resolution changes, rounding and missing metadata');
+
+// Loading can emit an error event before Android WebView has a MediaError.
+const status = { hidden:true, insertAdjacentHTML() {} };
+const retry = [];
+let video;
+const media = { append(v){ video=v; } };
+sandbox.document = {
+  hidden:false,
+  createElement(){ return { play:async()=>{}, pause(){}, removeAttribute(){}, load(){}, remove(){} }; },
+  getElementById(id){ return id==='media'?media:status; }
+};
+sandbox.clearTimeout = ()=>{};
+sandbox.setTimeout = (cb,delay)=>{ if(delay<35000)retry.push(cb); };
+sandbox.media = media;
+(async()=>{
+  await vm.runInNewContext("api=async()=> 'a'.repeat(48);g={mediaRev:'media',rev:'game'};d={motion:true};playMovie(media)", sandbox);
+  assert.match(video.src,/\/media$/);
+  video.onerror();
+  assert.equal(retry.length,0);
+  video.onplaying();
+  assert.equal(status.hidden,true);
+  video.error={code:2};
+  video.onerror();
+  assert.equal(retry.length,1);
+  assert.match(status.textContent,/Повторное подключение/);
+  console.log('OK video startup, media revision and automatic retry');
+})().catch(err=>{console.error(err);process.exitCode=1;});

@@ -76,7 +76,7 @@ class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.2.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.3.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -187,6 +187,8 @@ class DeckHost {
             if(home){body=html.Replace("__VERSION__",build);status=200;}
             else if(!done&&videoTicket.Length==48&&request.StartsWith("GET /media/"+videoTicket+"/",StringComparison.Ordinal)){
                 var match=Regex.Match(request,@"^GET /media/[0-9a-f]{48}/([0-9a-f]{32}) HTTP/");
+                // WebView can pause reading for many seconds when its video buffer fills.
+                c.SendTimeout=60000;
                 if(match.Success&&Looks.StreamVideo(Games.Video(match.Groups[1].Value),range,stream))return;
             }
             else if(!done&&auth.Length==48&&auth==token){
@@ -194,7 +196,7 @@ class DeckHost {
                 if(path.Length==3&&path[0]=="GET"&&path[1]=="/state"){
                     body=state.TrimEnd('}')+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks);
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/codex"){
-                    body=CodexStats.Read(current.Session);status=200;
+                    body=CodexStats.Read(current);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/icons/"+revision){
                     body=icons;status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/movie"){

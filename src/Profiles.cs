@@ -16,6 +16,10 @@ public class Tile {
     public Tile(){}
     public Tile(string name,string kind){Name=name;Kind=kind;Target="";}
 }
+public class CodexPin {
+    public string File {get;set;}
+    public string Label {get;set;}
+}
 public class DeckConfig {
     public int Active {get;set;}
     public int Accent {get;set;}
@@ -32,7 +36,9 @@ public class DeckConfig {
     public bool Labels {get;set;}
     public bool Arrows {get;set;}
     public string Session {get;set;}
-    public DeckConfig(){Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public CodexPin[] Pins {get;set;}
+    public bool FillRecent {get;set;}
+    public DeckConfig(){Pins=new CodexPin[4];FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max"};
@@ -66,6 +72,18 @@ public class DeckConfig {
     public void Validate(){
         if(Accent<0||Accent>6||Face<0||Face>3||Clock<0||Clock>4||Scene<0||Scene>3)throw new FormatException("Проверьте оформление.");
         if(Active<0||Active>1||Profiles==null||Profiles.Length!=2)throw new FormatException("Неверный профиль.");
+        if(Pins==null||Pins.Length!=4)throw new FormatException("Нужно четыре позиции Codex.");
+        if(!String.IsNullOrEmpty(Session)&&Pins.All(p=>p==null)&&CodexStats.Allowed(Session)){
+            Pins[0]=new CodexPin{File=Session};
+        }
+        Session=null;
+        var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var pin in Pins.Where(p=>p!=null)){
+            if(!CodexStats.Allowed(pin.File)||!seen.Add(pin.File))
+                throw new FormatException("Проверьте выбранные сессии Codex. Каждую можно закрепить один раз.");
+            pin.Label=(pin.Label??"").Trim();
+            if(pin.Label.Length>22||pin.Label.Any(char.IsControl))throw new FormatException("Проверьте подпись Codex.");
+        }
         foreach(var group in Profiles){
             if(group==null||group.Length!=9)throw new FormatException("Необходимо девять позиций.");
             foreach(var t in group){var error=Problem(t,false);if(error!=null)throw new FormatException(error);}
@@ -91,7 +109,7 @@ public class DeckConfig {
     }
     public string PublicState(string revision){
         return new JavaScriptSerializer().Serialize(new{rev=revision,active=Active,profile=Environment.MachineName,
-            accent=Accent,font=Face,clock=Clock,scene=Scene,night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=!String.IsNullOrEmpty(Session),fps=Fps,labels=Labels,arrows=Arrows,
+            accent=Accent,font=Face,clock=Clock,scene=Scene,night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,labels=Labels,arrows=Arrows,
             tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind,site=t.Kind=="url"?new Uri(t.Target).Host:""}).ToArray()});
     }
 }

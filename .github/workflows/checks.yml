@@ -32,6 +32,8 @@ jobs:
           node --check tests/artifacts/panel.js
           if ($LASTEXITCODE) { throw 'Panel syntax check failed' }
           node tests/video-layout.cjs
+          if ($LASTEXITCODE) { throw 'Video checks failed' }
+          node tests/codex-panel.cjs
       - name: Build Android without signing keys
         shell: pwsh
         run: |

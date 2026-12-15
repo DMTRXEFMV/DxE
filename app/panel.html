@@ -167,6 +167,9 @@ body[data-font="3"] .tile .desc{font-size:1.06vw}
 .standby span,.artnote{font-size:1.36vw;color:var(--s)}
 .screen.idle{--x:white;font-family:var(--ui)}
 .scenery{top:0;bottom:0;left:0;right:0}
+#movieStatus{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#191d24ed;padding:1.35vw 2vw;border-radius:1vw;display:flex;gap:1vw;align-items:center;z-index:2}
+#movieStatus:before{content:'';border-radius:100%;width:.75vw;height:.75vw;background:var(--aux,#d1fb62)}
+#movieStatus button{padding:.7vw 1.15vw;border-radius:.75vw;color:#12150e;background:#d1fb62}
 .scenery video{display:block;width:100%;height:100%;object-fit:contain;background:black}
 .idle.side #media{left:var(--side)}
 .idle.side .clocktext{position:absolute;left:0;top:0;bottom:0;width:var(--side);justify-content:center;overflow:hidden;
@@ -193,6 +196,37 @@ body[data-font="3"] .idle.side .day{font-size:calc(var(--dial)*.059)}
 [hidden]{display:none!important}
 #toast{position:fixed;left:50%;bottom:3vw;transform:translateX(-50%);border-radius:1.3vw;padding:1.2vw 2vw;background:#242935;box-shadow:0 1vw 4vw #0007;font-size:1.6vw;z-index:20;text-align:center}
 @media(min-aspect-ratio:23/10){.screen{padding-block:1vw}.screen .aud button{height:4vw}}
+.workbench{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:1vw;row-gap:.72vw;flex:1;min-height:0}
+.screen .workbench .linehead{min-width:0;height:3.47vw;font-size:1.43vw}
+.workbench .linehead .row{min-width:0}
+.workbench .linehead button{flex-shrink:0;color:var(--x);font-size:1.24vw}
+.workbench .linehead small{font-weight:500;font-size:1.17vw}
+.workbench .stats{grid-template-columns:minmax(0,1fr);gap:.85vw}
+.workbench .stats .quota{padding:1vw 1.25vw;font-size:1.36vw}
+.workbench .stats .lone,.workbench .stats .single{padding:1.55vw}
+.workbench .stats .statline,.workbench .stats .why{font-size:1.19vw}
+.workbench .stats .single .critical{color:#ffb160}
+.workbench .tasks{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:repeat(2,minmax(0,1fr));gap:.85vw;min-height:0}
+.tasks .big,.tasks .lone{grid-area:1/1/3/3}
+.tasks .big{gap:.4vw}
+.tasks .big .ring{width:13vw;height:13vw}
+.tasks .lone span{color:var(--s);font-size:1.25vw}
+.tasks .task{align-items:stretch;justify-content:space-between;text-align:left;padding:1.06vw 1.15vw;gap:0;overflow:hidden}
+.task:active{border-color:var(--x)}
+.task .name,.workbench .title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:1.4vw;font-weight:700}
+.task .name .ic,.workbench .title .ic{font-size:.98vw;vertical-align:-.1em;color:var(--x);margin-right:.45vw}
+.task .reading{display:flex;align-items:center;gap:.77vw;justify-content:space-between}
+.task strong{font-size:2.55vw;font-weight:750;line-height:1.48;letter-spacing:-.04em}
+.task .reading span{font-size:1.1vw;color:var(--s);white-space:nowrap}
+.task .rail{width:100%;margin:0;height:.65vw}
+.task.warn .rail i{background:#ffb160}
+.task .when{font-size:1.13vw;line-height:1.3;display:flex;align-items:center;justify-content:space-between}
+.tasks.t2 .task,.tasks.t3cards .task:first-child{grid-column:span 2}
+.tasks.t2 .name,.tasks.t3cards .task:first-child .name{font-size:1.55vw}
+.tasks.t2 .reading span,.tasks.t3cards .task:first-child .reading span{font-size:1.34vw}
+body[data-font="3"] .workbench .task .reading span{font-size:1vw}
+body[data-font="3"] .workbench .linehead,body[data-font="3"] .workbench .stats .quota{font-size:1.26vw}
+body[data-font="3"] .workbench .linehead small,body[data-font="3"] .task .when{font-size:1.04vw}
 </style></head>
 <body><main id="root"></main><div id="toast" hidden></div>
 <script>
@@ -294,9 +328,12 @@ function until(ts){
  return 'До сброса '+(m>=1440?Math.floor(m/1440)+' дн. '+Math.floor(m/60)%24+' ч':m>=60?Math.floor(m/60)+' ч '+m%60+' мин':m+' мин')
 }
 const count=n=>Number(n).toLocaleString('ru-RU');
+let expanded='';
 function stats(){
- const a=online?ai:null,valid=a&&a.capacity>0&&a.used!=null,pc=valid?Math.max(0,Math.round(a.used*100/a.capacity)):0;
- const alerts=d.alerts&&pc>=80;
+ const a=online?ai:null,tasks=a&&a.tasks||[];
+ const selected=tasks.find(t=>t.key===expanded);
+ if(a&&!selected)expanded='';
+ const focus=selected||(tasks.length===1?tasks[0]:null);
  const limits=a?[a.first,a.second].filter(Boolean):[],hours=limits.find(l=>l.minutes===300),week=limits.find(l=>l.minutes===10080);
  function quota(x,label,single,reason){
   const remaining=Math.max(0,Math.min(100,Math.round(100-x.used)));
@@ -305,13 +342,31 @@ function stats(){
  }
  const right=hours&&week?quota(hours,'5 ч')+quota(week,'7 дн.'):week?quota(week,'7 дн.',true,'Нет данных о лимите на 5 ч'):hours?quota(hours,'5 ч',true,'Нет данных за неделю'):
  `<div class="glass lone"><b>${!online?'Нет связи с ПК':!checked?'Проверяем данные…':'Лимиты пока не получены'}</b><span>${online?'Контекст обновляется отдельно':'Ждём подключения'}</span></div>`;
- const age=a&&a.time?Math.floor((Date.now()/1000-a.time)/60):0;
- return `<div class="sbody">
- <div class="linehead"><span class="row">${ic('code')} Codex ${a&&a.limitsAt?'· лимиты на '+stamp(a.limitsAt):''}</span><em>${d.pinned?ic('pin')+' Закреплено':'Последняя сессия'}</em></div>
- <div class="stats"><div class="glass big"><span class="${alerts?'critical':''}">${alerts?'Контекст заполнен на '+pc+'%':'Контекст · оценка'}</span>
- <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--l)" stroke-width="9" fill="none"/><circle cx="60" cy="60" r="52" stroke="${alerts?'#ffb160':'var(--x)'}" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="${Math.min(pc,100)*3.267},400"/></svg><strong>${valid?pc+'%':'—'}</strong></div>
- <b>${valid?count(a.used)+' / '+count(a.capacity):'Нет данных'}</b><span class="statline">${valid?'Осталось ≈ '+count(Math.max(0,a.capacity-a.used))+' токенов':'Ожидание события'}</span></div>${right}</div>
- <div class="statfoot"><span class="${age>10?'critical':'dim'}">${a&&a.time?'Запрос '+stamp(a.time)+(age>10?' · '+age+' мин назад':''):online?'Нет новых записей':'Нет связи с ПК'}</span><span class="hi">${d.check&&checked?'Проверено '+stamp(checked,true):online?'USB':''}</span></div></div>`
+ const stale=ts=>ts>0&&Date.now()/1000-ts>600;
+ const name=t=>(t.pinned?ic('pin'):'')+esc(t.name);
+ const when=t=>t.time?'Замер '+stamp(t.time,true):'Нет замера';
+ function card(t,detail){
+  const valid=t.capacity>0&&t.used!=null;
+  const pc=valid?Math.max(0,Math.round(t.used*100/t.capacity)):0;
+  const warn=d.alerts&&pc>=80;
+  const number=valid?pc+'%':'—',tokens=valid?count(t.used)+' / '+count(t.capacity):'Нет данных';
+  if(detail)return `<div class="glass big"><span class="${warn?'critical':''}">${warn?'Контекст заполнен на '+pc+'%':'Контекст · оценка'}</span>
+   <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--l)" stroke-width="9" fill="none"/><circle cx="60" cy="60" r="52" stroke="${warn?'#ffb160':'var(--x)'}" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="${Math.min(pc,100)*3.267},400"/></svg><strong>${number}</strong></div>
+   <b>${tokens}</b><span class="statline">${valid?'Осталось ≈ '+count(Math.max(0,t.capacity-t.used))+' токенов':'Ждём данные задачи'}</span></div>`;
+  return btn('task:'+t.key,`<span class="name">${name(t)}</span>
+   <span class="reading"><strong class="${warn?'critical':''}">${number}</strong><span>${tokens}</span></span>
+   ${rail(pc)}<span class="when ${stale(t.time)?'warning':'dim'}"><span>${when(t)}</span><span>›</span></span>`,'glass task'+(warn?' warn':''),'Подробнее · '+t.name)
+ }
+ const blank=!online?'Нет связи с ПК':!checked?'Проверяем данные…':!a?'Не удалось прочитать данные':a.auto?'Ожидаем первый замер':'Нет закреплённых задач';
+ const cards=focus?card(focus,true):tasks.length?tasks.map(t=>card(t,false)).join(''):
+  `<div class="glass lone"><b>${blank}</b><span>${online&&a&&!a.auto?'Выберите задачи в настройках Windows':'Codex · контекст задач'}</span></div>`;
+ const title=focus?name(focus):'Codex'+(tasks.length?' · '+tasks.length+' задачи':'');
+ const hint=focus?when(focus)+(stale(focus.time)?' · более 10 мин назад':''):tasks.length?'Контекст · нажмите на задачу для деталей':'';
+ return `<div class="sbody"><div class="workbench">
+ <div class="linehead"><span class="row">${ic('code')}<span class="title">${title}</span></span>${selected&&tasks.length>1?btn('all','‹ Все задачи'):''}</div>
+ <div class="linehead"><span>Общие лимиты</span><small class="${a&&stale(a.limitsAt)?'warning':'dim'}">${a&&a.limitsAt?stamp(a.limitsAt,true):''}</small></div>
+ <div class="tasks t${tasks.length===3?'3cards':tasks.length}">${cards}</div><div class="stats">${right}</div></div>
+ <div class="statfoot"><span class="${focus&&stale(focus.time)?'warning':'dim'}">${hint}</span><span class="hi">${online&&d.check&&checked&&a?'Проверено '+stamp(checked,true):online?'USB':''}</span></div></div>`
 }
 async function refreshAI(){
  if(aiBusy||!online||page!=='ai'||Date.now()<nextAI)return;
@@ -329,7 +384,7 @@ function artView(){
  const choices=['Берег','Синтвейв','Север'];if(g&&(g.photo||g.video))choices.push(g.video?'Видео':'Фото');
  if(scene>=choices.length)scene=d.scene<3?d.scene:0;
  return `<div class="screen idle ${d.motion?'':'still'}" id="ambient">
- ${scene===3?'<div class="scenery" id="media"></div>':art(scene)}
+ ${scene===3?'<div class="scenery" id="media"></div><div id="movieStatus" role="status" hidden></div>':art(scene)}
  <div class="clocktext" ${noClock?'hidden':''}><div class="huge" id="clock"></div><span id="date"></span></div>
  ${btn('mode:0','‹  Пульт','artback')}
  <div class="arttimer">${btn('time:0','Часы','artback')+btn('time:600','10 мин','artback')+btn('time:1500','25 мин','artback')+btn('hide',noClock?'Показать часы':'Без часов','artback')}</div>
@@ -368,19 +423,51 @@ function layoutAmbient(){
  lastClock='';clock()
 }
 window.addEventListener('resize',layoutAmbient);
+async function playMovie(el,attempt=0){
+ const status=$('movieStatus');
+ if(!status||el!==$('media'))return;
+ const rev=g.mediaRev,v=document.createElement('video');
+ let failed=false,stall=0;
+ const current=()=>el===$('media')&&g&&rev===g.mediaRev&&!failed;
+ const message=text=>{status.hidden=false;status.textContent=text};
+ const ready=()=>{clearTimeout(stall);if(current())status.hidden=true};
+ const fail=()=>{
+  if(!current())return;
+  failed=true;clearTimeout(stall);
+  v.onerror=null;v.pause();v.removeAttribute('src');v.load();v.remove();
+  if(attempt<2){
+   message('Повторное подключение · '+(attempt+1)+' из 2');
+   setTimeout(()=>{if(el===$('media')&&g&&rev===g.mediaRev)playMovie(el,attempt+1)},1200*(attempt+1))
+  }else{
+   message('Не удалось открыть видео');
+   status.insertAdjacentHTML('beforeend',btn('scene:3','Повторить'))
+  }
+ };
+ function waiting(){
+  if(!current()||document.hidden)return;
+  message('Загрузка видео…');clearTimeout(stall);
+  stall=setTimeout(()=>{if(!document.hidden)fail()},35000)
+ }
+ waiting();
+ try{
+  const ticket=await api('movie');
+  if(!current())return;
+  if(!/^[a-f0-9]{48}$/.test(ticket))return fail();
+  v.loop=true;v.muted=true;v.playsInline=true;v.preload='auto';
+  v.onloadedmetadata=v.onresize=()=>{if(current())layoutAmbient()};
+  v.onloadeddata=()=>{if(!d.motion)ready()};
+  // Some Android WebViews emit a transient error before metadata without setting MediaError.
+  v.onplaying=ready;v.onwaiting=waiting;v.onerror=()=>{if(v.error)fail()};
+  v.src='/media/'+ticket+'/'+rev;el.append(v);
+  if(d.motion&&!document.hidden)await v.play()
+ }catch(e){if(!document.hidden&&e.name!=='AbortError')fail()}
+}
 async function media(){
  const el=$('media');if(!el)return;
  try{
-  if(g.video){
-   const rev=g.rev,ticket=await api('movie');if(!/^[a-f0-9]{48}$/.test(ticket)||el!==$('media'))return;
-   const v=document.createElement('video');v.loop=true;v.muted=true;v.playsInline=true;v.preload='auto';
-   v.onloadedmetadata=v.onresize=()=>{if(v.parentNode===el&&el===$('media'))layoutAmbient()};
-   v.onerror=()=>{if(el===$('media'))toast('Не удалось воспроизвести видео')};
-   v.src='/media/'+ticket+'/'+rev;el.append(v);if(d.motion)await v.play()
-  }else{
-   const src=await api('picture');if(!/^data:image\/(jpeg|png);base64,/.test(src)||el!==$('media'))return;
-   const img=new Image();img.src=src;el.append(img)
-  }
+  if(g.video)return playMovie(el);
+  const src=await api('picture');if(!/^data:image\/(jpeg|png);base64,/.test(src)||el!==$('media'))return;
+  const img=new Image();img.src=src;el.append(img)
  }catch{if(el===$('media'))toast('Файл недоступен. Проверьте соединение.')}
 }
 function clock(){
@@ -420,6 +507,9 @@ document.addEventListener('click',async e=>{
  if(page==='art')showArt();
  if(!b||!d)return;
  const action=b.dataset.a,[type,id]=action.split(':');
+ if((type==='task'||type==='all')&&page==='ai'){
+  expanded=type==='task'?id:'';$('content').innerHTML=stats();return
+ }
  if(type==='mode')return change(modes[+id]);
  if(type==='scene'){scene=+id;noClock=scene===3&&g&&g.video?null:false;render();return}
  if(type==='time'||type==='hide'){
@@ -443,7 +533,7 @@ async function tick(){
   const was=online,changed=!d||fresh.deck.rev!==d.rev;
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
   if(changed){
-   icons=[];checked=0;ai=null;nextAI=0;
+   icons=[];checked=0;ai=null;nextAI=0;expanded='';
    const nextScene=String(d.scene)+'-'+(g&&g.video?'video':'still');
    if(sceneKey!==nextScene){scene=d.scene;sceneKey=nextScene;noClock=scene===3&&g&&g.video?null:false}
   }
@@ -457,7 +547,7 @@ async function tick(){
    if(page==='ai')refreshAI()
   }
  }catch(err){
-  if(online){online=false;document.title='D×E';if(d)render()}
+  if(online){online=false;ai=null;checked=0;nextAI=0;document.title='D×E';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}
