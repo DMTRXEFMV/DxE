@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Globalization;
 
-// The device gets only numeric readings, ephemeral keys and explicitly chosen labels.
+// The device gets only numeric readings, ephemeral keys and labels according to the local privacy setting.
 static class CodexStats {
     const int TailSize=512*1024;
     const int RecentMinutes=60;
@@ -29,7 +29,10 @@ static class CodexStats {
         public string Key=Guid.NewGuid().ToString("N").Substring(0,12);
         public string Path;
         public long Length, Modified, ContextMs, LimitMs;
-        public bool Worker;
+        public bool Worker,Compressed;
+        public bool? Turn;
+        public long TurnAt;
+        public string Id,Title,Section;
         public long? Used, Capacity;
         public object First, Second;
     }
@@ -63,11 +66,39 @@ static class CodexStats {
         foreach(var year in Dates(root,4))
         foreach(var month in Dates(year,2))
         foreach(var day in Dates(month,2))
-        foreach(var f in day.EnumerateFiles("rollout-*.jsonl"))
-            if((f.Attributes&FileAttributes.ReparsePoint)==0)yield return f;
+        foreach(var f in day.EnumerateFiles("rollout-*.jsonl*"))
+            if((f.Attributes&FileAttributes.ReparsePoint)==0&&(f.Name.EndsWith(".jsonl")||f.Name.EndsWith(".jsonl.zst")))yield return f;
     }
     static readonly Regex Token=new Regex(@"^\{.{0,180}""type"":""event_msg"",""payload"":\{""type"":""token_count""",RegexOptions.CultureInvariant);
     static readonly Regex WorkerSource=new Regex(@"""source""\s*:\s*\{\s*""subagent""\s*:",RegexOptions.CultureInvariant);
+    static readonly Regex MetaId=new Regex(@"""payload""\s*:\s*\{\s*""id""\s*:\s*""([a-f0-9-]{36})""",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
+    static readonly Regex StateEvent=new Regex(@"^\{""timestamp"":""([^""]+)"",.{0,135}""type"":""event_msg"",""payload"":\{""type"":""(task_started|task_complete|turn_aborted|task_cancelled|task_failed)""",RegexOptions.CultureInvariant);
+    // Seek backwards to a lifecycle event, including past large tool outputs. Never extract message bodies.
+    static void FindTurn(FileStream f,Sample m,Sample old){
+        long pos=m.Length,stop=old!=null&&old.Length<m.Length&&old.Turn!=null?Math.Max(0,old.Length-512):Math.Max(0,m.Length-32*1024*1024);
+        byte[] block=new byte[(int)Math.Min(131072+512,m.Length)];
+        while(pos>stop){
+            long start=Math.Max(stop,pos-131072);
+            f.Position=start;
+            int n=0,chunk,max=(int)Math.Min(m.Length-start,pos-start+512);
+            while(n<max&&(chunk=f.Read(block,n,max-n))>0)n+=chunk;
+            for(int i=Math.Min(n,(int)(pos-start))-1;i>=0;i--){
+                if(block[i]!=123||i>0&&block[i-1]!=10)continue;
+                var hit=StateEvent.Match(Encoding.UTF8.GetString(block,i,Math.Min(256,n-i)));
+                if(!hit.Success)continue;
+                DateTimeOffset when;
+                if(!DateTimeOffset.TryParse(hit.Groups[1].Value,CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out when))continue;
+                m.Turn=hit.Groups[2].Value=="task_started";m.TurnAt=when.ToUnixTimeSeconds();return;
+            }
+            pos=start;
+        }
+        if(old!=null&&old.Length<m.Length){m.Turn=old.Turn;m.TurnAt=old.TurnAt;}
+    }
+    static bool? Busy(Sample m){
+        if(m.Turn!=true)return m.Turn;
+        long last=Math.Max(m.ContextMs/1000,m.TurnAt);
+        return DateTimeOffset.UtcNow.ToUnixTimeSeconds()-last<1800?(bool?)true:null;
+    }
     static Sample Scan(string path,JavaScriptSerializer js,Sample old){
         var m=new Sample{Path=path};
         if(old!=null)m.Key=old.Key;
@@ -85,6 +116,9 @@ static class CodexStats {
                 if(meta.Contains(@"""type"":""session_meta""")&&WorkerSource.IsMatch(meta)){
                     m.Worker=true;return m;
                 }
+                var id=MetaId.Match(meta);
+                m.Id=id.Success?id.Groups[1].Value:CodexCatalog.FileId(path);
+                FindTurn(f,m,old);
                 f.Position=Math.Max(0,m.Length-TailSize);
                 byte[] buf=new byte[(int)(m.Length-f.Position)];
                 int n=0,chunk;while(n<buf.Length&&(chunk=f.Read(buf,n,buf.Length-n))>0)n+=chunk;int end=n;
@@ -124,8 +158,12 @@ static class CodexStats {
         return name.Length>=27&&DateTime.TryParseExact(name.Substring(8,19),"yyyy-MM-dd'T'HH-mm-ss",CultureInfo.InvariantCulture,DateTimeStyles.None,out dt)
             ?dt.ToString("dd.MM · HH:mm"): "Сессия";
     }
-    static object Card(Sample m,CodexPin pin){
-        return new{key=m.Key,pinned=pin!=null,name=pin!=null&&!String.IsNullOrWhiteSpace(pin.Label)?pin.Label:Started(m.Path),
+    static string Label(Sample m,CodexPin pin,bool names){
+        if(pin!=null&&!String.IsNullOrWhiteSpace(pin.Label))return pin.Label;
+        return names&&!String.IsNullOrWhiteSpace(m.Title)?m.Title:Started(m.Path);
+    }
+    static object Card(Sample m,CodexPin pin,bool names){
+        return new{key=m.Key,pinned=pin!=null,name=Label(m,pin,names),busy=Busy(m),compressed=m.Compressed,
             time=m.ContextMs/1000,used=m.Used,capacity=m.Capacity};
     }
     static string Compose(IEnumerable<Sample> readings,DeckConfig config,long now,ref string[] order){
@@ -136,7 +174,7 @@ static class CodexStats {
         foreach(var pin in config.Pins.Where(p=>p!=null)){
             if(!pinned.Add(pin.File))continue;
             var m=all.FirstOrDefault(x=>Paths.Equals(x.Path,pin.File))??new Sample{Path=pin.File};
-            cards.Add(Card(m,pin));
+            cards.Add(Card(m,pin,config.ShowTitles));
         }
         var active=all.Where(m=>m.ContextMs>0&&!pinned.Contains(m.Path)).ToList();
         var recent=active.Where(m=>m.ContextMs/1000>=now-RecentMinutes*60).Take(config.FillRecent?4-cards.Count:0).ToList();
@@ -145,19 +183,34 @@ static class CodexStats {
         var prior=order;
         recent=recent.OrderBy(m=>{int i=Array.IndexOf(prior,m.Key);return i<0?4:i;}).ToList();
         order=recent.Select(m=>m.Key).ToArray();
-        cards.AddRange(recent.Select(m=>Card(m,null)));
-        return new JavaScriptSerializer().Serialize(new{tasks=cards,auto=config.FillRecent,limitsAt=limits==null?0:limits.LimitMs/1000,
+        cards.AddRange(recent.Select(m=>Card(m,null,config.ShowTitles)));
+        return new JavaScriptSerializer().Serialize(new{tasks=cards,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
             first=limits==null?null:limits.First,second=limits==null?null:limits.Second});
     }
     static void Update(DeckConfig cfg){
         var js=new JavaScriptSerializer();
-        var files=Discover().OrderByDescending(f=>f.LastWriteTimeUtc).ToArray();
-        var paths=files.Take(24).Concat(files.OrderByDescending(f=>f.Name).Take(6)).Select(f=>f.FullName)
-            .Concat(cfg.Pins.Where(p=>p!=null&&Allowed(p.File)).Select(p=>p.File)).Distinct(Paths).ToArray();
+        var catalog=CodexCatalog.Load(Path.GetDirectoryName(SessionDirectory()));
+        var titles=Titles();
+        var paths=new HashSet<string>(cfg.Pins.Where(p=>p!=null&&Allowed(p.File)).Select(p=>p.File),Paths);
+        foreach(var file in Discover()){
+            if(!file.Name.EndsWith(".zst"))paths.Add(file.FullName);
+            else{
+                string plain=file.FullName.Substring(0,file.FullName.Length-4);
+                string id=CodexCatalog.FileId(plain);
+                CodexCatalog.Entry archived;
+                if(catalog.TryGetValue(id,out archived)&&Paths.Equals(archived.Filename,Path.GetFileName(plain)))paths.Add(plain);
+            }
+        }
         foreach(string path in samples.Keys.Except(paths,Paths).ToArray())samples.Remove(path);
         foreach(string path in paths){
             Sample old;samples.TryGetValue(path,out old);
-            samples[path]=Scan(path,js,old);
+            var m=Scan(path,js,old);
+            if(m.Id==null)m.Id=CodexCatalog.FileId(path);
+            m.Compressed=m.Modified==0&&File.Exists(path+".zst");
+            CodexCatalog.Entry entry;
+            if(catalog.TryGetValue(m.Id,out entry)){m.Title=entry.Name;m.Section=String.IsNullOrEmpty(entry.Section)?null:entry.Section;}
+            else titles.TryGetValue(m.Id,out m.Title);
+            samples[path]=m;
         }
         cache=Compose(samples.Values,cfg,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ref previous);
         selected=cfg;next=DateTime.UtcNow.AddSeconds(5);
@@ -170,7 +223,7 @@ static class CodexStats {
             }catch{return "null";}
         }
     }
-    // Local picker only. Never copy titles from the index into the profile or the device response.
+    // Titles never become saved aliases. Output is gated by ShowTitles.
     class IndexRow {public string id;public string thread_name;}
     static Dictionary<string,string> Titles(){
         var titles=new Dictionary<string,string>(Paths);
@@ -185,26 +238,42 @@ static class CodexStats {
                         if(line.Length>4096)continue;
                         var row=js.Deserialize<IndexRow>(line);
                         if(row!=null&&row.id!=null&&!String.IsNullOrWhiteSpace(row.thread_name))
-                            titles[row.id]=String.Concat(row.thread_name.Where(c=>!Char.IsControl(c)).Take(70));
+                            titles[row.id]=CodexCatalog.Clean(row.thread_name);
                     }catch(ArgumentException){}catch(InvalidOperationException){}
                 }
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}
         return titles;
     }
-    public static KeyValuePair<string,string>[] Sessions(DeckConfig cfg){
+    public class Choice {
+        public string File,Title,Section,Start,Measured;
+        public bool? Busy;
+        public bool Compressed;
+        public string Text {get{return (Busy==true?"●  ":"")+Title+"   ·   "+(Compressed?"Сжатый журнал":Measured);}}
+    }
+    public static Choice[] Choices(DeckConfig cfg){
         lock(gate){
             try{
                 Update(cfg);
-                var titles=Titles();
-                return samples.Values.Where(m=>!m.Worker&&m.Modified>0).OrderByDescending(m=>m.ContextMs).Select(m=>{
-                    string name=Path.GetFileNameWithoutExtension(m.Path),title;
-                    string id=name.Substring(Math.Max(0,name.Length-36));
-                    string changed=m.ContextMs==0?"—":DateTimeOffset.FromUnixTimeMilliseconds(m.ContextMs).LocalDateTime.ToString("HH:mm:ss");
-                    if(!titles.TryGetValue(id,out title))title=name.Substring(Math.Max(0,name.Length-6));
-                    return new KeyValuePair<string,string>(m.Path,changed+"   /   "+Started(m.Path)+"   "+title);
+                return samples.Values.Where(m=>!m.Worker&&(m.Modified>0||m.Compressed)).OrderByDescending(m=>Busy(m)==true).ThenByDescending(m=>m.ContextMs)
+                    .ThenByDescending(m=>m.Path).Select(m=>new Choice{
+                    File=m.Path,Title=String.IsNullOrEmpty(m.Title)?Started(m.Path):m.Title,Section=m.Section??"Без раздела",
+                    Busy=Busy(m),Start=Started(m.Path),Compressed=m.Compressed,
+                    Measured=m.ContextMs==0?"Нет замера":DateTimeOffset.FromUnixTimeMilliseconds(m.ContextMs).LocalDateTime.ToString("dd.MM HH:mm:ss")
                 }).ToArray();
-            }catch{return new KeyValuePair<string,string>[0];}
+            }catch{return new Choice[0];}
+        }
+    }
+    public static KeyValuePair<string,string>[] Sessions(DeckConfig cfg){
+        return Choices(cfg).Select(c=>new KeyValuePair<string,string>(c.File,c.Text)).ToArray();
+    }
+    public static string Analytics(DeckConfig cfg){
+        lock(gate){
+            if(Read(cfg)=="null")return "null";
+            var sources=samples.Values.Where(m=>!m.Worker&&!m.Compressed&&m.Modified>0).Select(m=>
+                new WeekIndex.Source{File=m.Path,Name=Label(m,cfg.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path)),cfg.ShowTitles),
+                    Key=m.Key,Busy=Busy(m)}).ToArray();
+            return WeekIndex.Read(sources);
         }
     }
 }

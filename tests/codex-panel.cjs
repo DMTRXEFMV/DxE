@@ -38,3 +38,18 @@ assert.match(view({tasks:[],auto:false}),/Нет закреплённых зад
 run('online=false');
 assert.doesNotMatch(view({tasks,first:week}),/Задача 1|100%|Проверено/);
 console.log('OK Codex cards, per-task detail, escaping, quota states, pinned-only and unplugging');
+
+run('online=true; d.showTitles=true;');
+assert.match(view({tasks:tasks.map((t,i)=>({...t,busy:i===0}))}), /Работает/);
+assert.match(run('stats()'),/Ожидает/);
+assert.match(run('activity({busy:null})'),/Нет данных/);
+const rows=tasks.concat([{key:'five',name:'Пятый'},{key:'six',name:'Шестой'}]).map(t=>({...t,tokens:100}));
+run('usage='+JSON.stringify({rows,total:600,count:6,at:0})+';');
+const chart=run('rankings()');
+assert.equal((chart.match(/class="leader entry"/g)||[]).length,5);
+assert.doesNotMatch(chart,/Шестой|<b>Мой проект<\/b>/);
+assert.match(chart,/16,67%/);
+assert.match(run("offset=5;rankings()"),/Шестой/);
+assert.match(run("picked='six';rankings()"),/100 из 600/);
+assert.doesNotMatch(run('online=false;rankings()'),/Шестой|Токены/);
+console.log('OK status badges, top five of all local chats, paging and details');

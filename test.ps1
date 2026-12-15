@@ -4,7 +4,7 @@ try {
     $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     New-Item -ItemType Directory -Force tests/artifacts | Out-Null
     $assets=Get-ChildItem 'src/assets/*.png','android/assets/*.ttf' | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
-    & $csc @assets /nologo /nowarn:0649 /target:exe /main:Checks /codepage:65001 /reference:System.Web.Extensions.dll /win32icon:src\DxE.ico /out:tests\artifacts\checks.exe src\DeckHost.cs src\Looks.cs src\FrameRate.cs src\StudioWindow.cs src\StudioControls.cs src\ExistingWindow.cs src\Games.cs src\CodexStats.cs src\Release.cs src\ReleaseKey.cs src\Profiles.cs src\Editor.cs src\Download.cs src\GitHubUpdates.cs src\AndroidUpdate.cs tests\Test.cs
+    & $csc @assets /nologo /nowarn:0649 /target:exe /main:Checks /codepage:65001 /reference:System.Web.Extensions.dll /win32icon:src\DxE.ico /out:tests\artifacts\checks.exe src\DeckHost.cs src\Looks.cs src\FrameRate.cs src\StudioWindow.cs src\StudioControls.cs src\ExistingWindow.cs src\Games.cs src\CodexCatalog.cs src\WeekIndex.cs src\PhoneMonitor.cs src\CodexStats.cs src\Release.cs src\ReleaseKey.cs src\Profiles.cs src\Editor.cs src\Download.cs src\GitHubUpdates.cs src\AndroidUpdate.cs tests\Test.cs
     if ($LASTEXITCODE) { throw 'Test build failed.' }
     & .\tests\artifacts\checks.exe tests/artifacts
     if ($LASTEXITCODE) { throw 'Host checks failed.' }

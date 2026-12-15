@@ -12,7 +12,7 @@ using System.Security.Cryptography;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-class DeckHost {
+partial class DeckHost {
     const string pkg="app.tactdeck.panel", endpoint="tcp:39165";
     static string folder=AppDomain.CurrentDomain.BaseDirectory;
     static string adb=Path.Combine(folder,"adb.exe");
@@ -23,7 +23,10 @@ class DeckHost {
     static TcpListener srv;
     static volatile string serial="",token="",state="";
     static volatile string page="";
-    static void Page(string mode){page=mode+"-"+Guid.NewGuid().ToString("N");}
+    static void Page(string mode){
+        page=mode+"-"+Guid.NewGuid().ToString("N");
+        if(paused&&!power.Locked&&!power.Suspended)WakePanel(false);
+    }
     static void Signal(string what){
         try{using(var h=EventWaitHandle.OpenExisting(@"Local\DXE."+what+".v2"))h.Set();}catch{}
     }
@@ -51,8 +54,10 @@ class DeckHost {
         lock(gate){
             string rev=Guid.NewGuid().ToString("N");
             Games.ShowFps=data.Fps;
+            var before=current;
             current=data;layoutJson=data.PublicState(rev);revision=rev;icons=Looks.Icons(data);
             lastWrite=File.GetLastWriteTimeUtc(DeckConfig.Config);
+            OnSettings(before,data);
         }
     }
     static void RefreshHtml(){
@@ -76,7 +81,7 @@ class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.3.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.4.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -137,7 +142,7 @@ class DeckHost {
         try{
             var match=Regex.Matches(Adb("devices",5000),@"(?m)^([a-zA-Z0-9_-]+)\s+device\s*$");
             if(match.Count!=1||(serial!=""&&match[0].Groups[1].Value!=serial)){
-                mode=match.Count>1?4:0;activate=true;return;
+                mode=match.Count>1?4:0;activate=true;applied=false;return;
             }
             if(serial=="")serial=match[0].Groups[1].Value;
             string line=Device("reverse --list");
@@ -148,17 +153,29 @@ class DeckHost {
                 Device("reverse --no-rebind "+pair);
                 if(!Device("reverse --list").Contains(pair)){mode=3;return;}
             }
-            if((activate||AndroidUpdate.Requested)&&!done){
+            if(!paused&&MonitorOn&&Options.Wake&&!activate&&mode==1&&Interlocked.Read(ref last)>0&&
+               DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>(Options.Disconnect+5)*TimeSpan.TicksPerSecond){
+                string activities=Shell("dumpsys activity activities");
+                if(Regex.IsMatch(activities,@"(?m)(?:mResumedActivity:|topResumedActivity=).*app\.tactdeck\.panel/\.Panel\b"))activate=true;
+            }
+            if((activate||configPending||AndroidUpdate.Requested)&&!done){
                 activate=false;
                 bool installed=Device("shell pm path "+pkg).Contains("package:");
                 if(github){
                     bool manual=AndroidUpdate.Requested;AndroidUpdate.Requested=false;
                     installed=AndroidUpdate.Ensure(folder,serial,installed,manual,Release.Root,InstallCommand);
                 }
-                if(!installed){mode=2;activate=true;return;}
+                if(!installed){mode=2;configPending=false;canManage=false;return;}
+                canManage=AndroidUpdate.InstalledCode(InstallCommand("shell dumpsys package "+pkg,6500))>=6;
+                if(configPending||!applied&&Options.Enabled)ConfigureMonitor();
+                mode=1;ReadBattery();
+                if(paused||power.Locked||power.Suspended)return;
+                bool wake=MonitorOn&&(Options.Wake||forceWake);forceWake=false;
+                if(wake)PulseWake();
+                if(paused||done)return;
                 token=Secret();videoTicket=Secret();
                 Interlocked.Exchange(ref last,0);
-                string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token);
+                string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token+(wake?" --ez monitor_wake true":""));
                 mode=r.Contains("Starting:")?1:2;if(mode==2)activate=true;
             }
         }catch{mode=0;}finally{Interlocked.Exchange(ref busy,0);}
@@ -194,7 +211,10 @@ class DeckHost {
             else if(!done&&auth.Length==48&&auth==token){
                 var path=request.Split(' ');
                 if(path.Length==3&&path[0]=="GET"&&path[1]=="/state"){
-                    body=state.TrimEnd('}')+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks);
+                    body=state.TrimEnd('}')+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks);
+                }else if(paused){status=403;
+                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/analytics"){
+                    body=CodexStats.Analytics(current);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/codex"){
                     body=CodexStats.Read(current);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/icons/"+revision){
@@ -229,11 +249,12 @@ class DeckHost {
         while(!done)try{var c=srv.AcceptTcpClient();ThreadPool.QueueUserWorkItem(x=>Serve(c));}catch{if(!done)Thread.Sleep(100);}
     }
     static void Exit(){
-        done=true;tray.Visible=false;token="";srv.Stop();
+        UnbindMonitor();done=true;tray.Visible=false;token="";srv.Stop();
         try{if(serial!=""&&Device("reverse --list").Contains(endpoint+" tcp:"+port))Device("reverse --remove "+endpoint);}catch{}
         tray.Dispose();
     }
     static string Status(){
+        if(paused&&mode==1)return "Сон панели";
         if(mode==2)return "Установите DxE.apk";
         if(mode==3)return "USB-порт занят";
         if(mode==4)return "Оставьте один телефон";
@@ -252,6 +273,8 @@ class DeckHost {
         RefreshHtml();
         if(html==""){MessageBox.Show("Рядом с DeckApp.exe нужен файл panel.html.");return;}
         bool first;
+        using(var sleepSignal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Screen.Sleep"))
+        using(var wakeSignal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Screen.Wake"))
         using(var edit=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Edit.v2"))
         using(Mutex mutex=new Mutex(true,@"Local\DXE.Window.v2",out first)){
             if(!first){edit.Set();return;}
@@ -261,7 +284,7 @@ class DeckHost {
             Games.Load();
             bool managed=args.Length>=2&&args[0]=="--managed";
             var update=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Upgrade.v2");
-            string[] modes={"deck","ai","game","art"};
+            string[] modes={"deck","ai","game","art","analytics"};
             var switches=Array.ConvertAll(modes,n=>new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Page."+n));
             srv=new TcpListener(IPAddress.Loopback,0);srv.Start();
             port=((IPEndPoint)srv.LocalEndpoint).Port;
@@ -273,8 +296,8 @@ class DeckHost {
             menu.Items.Add("Игры и фон…",null,(s,e)=>ShowEditor(1));
             menu.Items.Add("Оформление…",null,(s,e)=>ShowEditor(5));
             var pages=new ToolStripMenuItem("Режим на телефоне");
-            string[] captions={"Пульт","Codex","Game","Заставка"};
-            for(int i=0;i<4;i++){int j=i;pages.DropDownItems.Add(captions[j],null,(s,e)=>Page(modes[j]));}
+            string[] captions={"Пульт","Codex","Game","Заставка","Аналитика"};
+            for(int i=0;i<modes.Length;i++){int j=i;pages.DropDownItems.Add(captions[j],null,(s,e)=>Page(modes[j]));}
             menu.Items.Add(pages);
             if(github){
                 var releases=new ToolStripMenuItem("GitHub · D×E "+GitHubUpdates.Version(version));
@@ -304,7 +327,9 @@ class DeckHost {
                 updates.DropDownItems.Add("Проверить сейчас",null,(s,e)=>Signal("Check"));
                 menu.Items.Add(updates);
             }
-            menu.Items.Add("Открыть панель",null,(s,e)=>{activate=true;ThreadPool.QueueUserWorkItem(x=>Connect());});
+            menu.Items.Add("Устройство…",null,(s,e)=>ShowEditor(6));
+            menu.Items.Add("Разбудить панель",null,(s,e)=>WakePanel());
+            menu.Items.Add("Погасить экран",null,(s,e)=>SleepPanel());
             menu.Items.Add("Выход",null,(s,e)=>Application.Exit());
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=(s,e)=>ShowEditor();
@@ -313,7 +338,11 @@ class DeckHost {
             var timer=new System.Windows.Forms.Timer{Interval=1000};
             timer.Tick+=(s,e)=>{
                 if(edit.WaitOne(0))ShowEditor();
-                for(int i=0;i<4;i++)if(switches[i].WaitOne(0))Page(modes[i]);
+                if(sleepSignal.WaitOne(0))SleepPanel();
+                if(wakeSignal.WaitOne(0))WakePanel();
+                for(int i=0;i<modes.Length;i++)if(switches[i].WaitOne(0))Page(modes[i]);
+                if(power.Tick(DateTime.UtcNow))SyncPower();
+                if(tick%30==0)ReadBattery();
                 if((managed||github)&&tick==0)Signal("Ready");
                 if(github){
                     GitHubUpdates.Check(cache,version,false);
@@ -328,13 +357,13 @@ class DeckHost {
                     }
                 }
                 if(managed&&update.WaitOne(0))pending=true;
-                if(pending&&(!github||(!GitHubUpdates.Deferred&&(!current.WaitGame||!Games.InFocus)&&DateTime.UtcNow>=restartAfter))&&Application.OpenForms.Count==0&&Interlocked.CompareExchange(ref busy,0,0)==0){
+                if(pending&&!paused&&(!github||(!GitHubUpdates.Deferred&&(!current.WaitGame||!Games.InFocus)&&DateTime.UtcNow>=restartAfter))&&Application.OpenForms.Count==0&&Interlocked.CompareExchange(ref busy,0,0)==0){
                     Environment.ExitCode=42;timer.Stop();Application.Exit();return;
                 }
-                Sample();if(++tick%2==0){RefreshHtml();CheckConfig();}if(tick%4==0&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000)ThreadPool.QueueUserWorkItem(x=>Connect());
+                Sample();if(++tick%2==0){RefreshHtml();CheckConfig();}if(tick%4==0&&(activate||configPending||DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000))ThreadPool.QueueUserWorkItem(x=>Connect());
                 status.Text=tray.Text="D×E · "+Status();
             };
-            timer.Start();ThreadPool.QueueUserWorkItem(x=>Connect());
+            BindMonitor();timer.Start();QueueConnect();
             if(Array.IndexOf(args,"--settings")>=0)ShowEditor();
             try{Application.Run();}finally{Exit();update.Dispose();foreach(var sw in switches)sw.Dispose();}
         }

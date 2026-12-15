@@ -13,12 +13,12 @@ internal sealed partial class StudioWindow : Form {
     int tab,slot,game;
     Panel page,bar,clockPreview;
     int lastMinute=-1;
-    Caption feedback,connection,updates,android;
+    Caption feedback,connection,updates,android,deviceSummary,deviceStatus;
     Color back,nav,surface,ink,muted,accent;
     readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
     readonly Timer timer=new Timer{Interval=1200};
-    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление"};
-    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление"};
+    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство"};
+    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство"};
     static Color C(string code){return ColorTranslator.FromHtml(code);}
     void ResetControls(Control ctrl){
         while(ctrl.Controls.Count>0){
@@ -49,6 +49,7 @@ internal sealed partial class StudioWindow : Form {
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
         if(tab==5&&lastMinute!=DateTime.Now.Minute&&clockPreview!=null){lastMinute=DateTime.Now.Minute;clockPreview.Invalidate();}
+        if(tab==6){deviceSummary.Text=DeckHost.PhoneInfo;deviceStatus.Text=DeckHost.MonitorInfo;}
         if(tab==4){updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;}
     }
     void Draw(){
@@ -61,9 +62,9 @@ internal sealed partial class StudioWindow : Form {
         var logo=L(bar,"D×E",22,13,157,49,17);
         using(var stream=new MemoryStream(Looks.Resource("logo.png")))using(var image=Image.FromStream(stream))logo.Image=new Bitmap(image);
         var mark=logo.Image;logo.Disposed+=(s,e)=>mark.Dispose();
-        for(int i=0;i<6;i++){
+        for(int i=0;i<pages.Length;i++){
             int j=i;var b=B(bar,pages[i],11,85+i*50,179,42,()=>Navigate(j),tab==j);
-            b.Glyph=j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
+            b.Glyph=j==6?10:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
             b.ForeColor=tab==i?(d.Light?ink:accent):muted;
         }
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
@@ -74,7 +75,7 @@ internal sealed partial class StudioWindow : Form {
         page=new SurfacePanel{Bounds=R(223,72,722,464),BackColor=back};Controls.Add(page);
         feedback=L(this,"Изменения кнопок и профилей сохраняются на этом ПК",228,549,515,50,9,true);
         B(this,"Сохранить",753,550,175,44,Save,true);
-        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;}
+        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;}
         RefreshState();ResumeLayout(true);
         Invalidate(true);
     }
@@ -211,41 +212,94 @@ internal sealed partial class StudioWindow : Form {
         string file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.mp4;*.webm");
         if(file==null)return;games.Image=file;d.Scene=3;Draw();
     }
+    string search="",section="";
     void Codex(){
-        L(page,"Задачи на панели",5,0,490,40,13);
-        B(page,"Обновить список",504,0,200,36,Draw);
-        L(page,"Последний замер  /  начало и название на ПК",43,47,418,27,9,true);
-        L(page,"Подпись на телефоне",472,47,228,27,9,true);
-        var sessions=CodexStats.Sessions(d);
+        var sessions=CodexStats.Choices(d);
+        var sections=new[]{"Все разделы"}.Concat(sessions.Select(s=>s.Section).Distinct().OrderBy(x=>x)).ToArray();
+        int group=Math.Max(0,Array.IndexOf(sections,section));if(group==0)section="";
+        L(page,"Поиск",5,0,66,34,10,true);
+        Action filter=null;
+        Input(search,76,0,226,80,t=>{search=t;if(filter!=null)filter();});
+        Select(sections,group,312,0,238,i=>{section=i==0?"":sections[i];filter();});
+        B(page,"Обновить",560,0,144,35,Draw);
+        var count=L(page,"",43,40,405,32,9,true);
+        L(page,"Подпись на телефоне",472,40,228,32,9,true);
+        var inputs=new ComboBox[4];
+        var lists=new List<CodexStats.Choice>[4];
         for(int i=0;i<4;i++){
-            int index=i,y=80+i*47;
+            int index=i,y=76+i*44;
             var pin=d.Pins[i];
-            var choices=sessions.Where(s=>!d.Pins.Any(p=>p!=null&&p!=pin&&String.Equals(p.File,s.Key,StringComparison.OrdinalIgnoreCase))).ToList();
-            int pos=pin==null?-1:choices.FindIndex(s=>String.Equals(s.Key,pin.File,StringComparison.OrdinalIgnoreCase));
-            if(pin!=null&&pos<0){
-                choices.Insert(0,new KeyValuePair<string,string>(pin.File,"Журнал недоступен"));pos=0;
-            }
             L(page,"0"+(i+1),5,y,34,34,10,true);
-            string[] names=new[]{"Не закреплено"}.Concat(choices.Select(s=>s.Value)).ToArray();
-            Select(names,pos+1,43,y,416,k=>{
+            inputs[i]=Select(new[]{"Не закреплено"},0,43,y,416,k=>{
                 if(k==0)d.Pins[index]=null;
-                else if(pin==null||pin.File!=choices[k-1].Key)d.Pins[index]=new CodexPin{File=choices[k-1].Key};
+                else if(pin==null||pin.File!=lists[index][k-1].File)d.Pins[index]=new CodexPin{File=lists[index][k-1].File};
                 Draw();
             });
+            inputs[i].DropDownWidth=Px(648);
             if(pin!=null)Input(pin.Label??"",472,y,232,22,t=>pin.Label=t);
             else L(page,d.FillRecent?"Автовыбор":"Свободно",482,y,220,34,10,true);
         }
-        Toggle("Дополнять список задачами за последний час",274,d.FillRecent,x=>d.FillRecent=x);
-        Toggle("Показывать время проверки отдельно от замера",323,d.ShowTime,x=>d.ShowTime=x);
-        Toggle("Предупреждать при заполнении контекста на 80%",372,d.Alerts,x=>d.Alerts=x);
-        L(page,"Без подписи видны дата и время начала. Названия из Codex остаются на ПК.",5,415,702,45,9,true);
+        filter=()=>{
+            var found=sessions.Where(s=>(section==""||section==s.Section)&&
+                (s.Title+" "+s.Section+" "+s.Start).IndexOf(search.Trim(),StringComparison.CurrentCultureIgnoreCase)>=0).ToArray();
+            count.Text="Чаты   ·   "+found.Length+" из "+sessions.Length+"      ●  Работает";
+            for(int i=0;i<inputs.Length;i++){
+                var pin=d.Pins[i];var box=inputs[i];
+                var list=found.Where(s=>!d.Pins.Any(p=>p!=null&&String.Equals(p.File,s.File,StringComparison.OrdinalIgnoreCase))).ToList();
+                if(pin!=null)list.Insert(0,sessions.FirstOrDefault(x=>String.Equals(x.File,pin.File,StringComparison.OrdinalIgnoreCase))??
+                    new CodexStats.Choice{File=pin.File,Title="Журнал недоступен",Measured="—"});
+                lists[i]=list;
+                box.BeginUpdate();box.Items.Clear();box.Items.Add("Не закреплено");
+                foreach(var c in list)box.Items.Add(c.Text);
+                box.SelectedIndex=pin==null?0:1;box.EndUpdate();box.Invalidate();
+            }
+        };
+        filter();
+        Toggle("Дополнять список задачами за последний час",260,d.FillRecent,x=>d.FillRecent=x);
+        Toggle("Показывать на телефоне названия чатов без подписи",305,d.ShowTitles,x=>d.ShowTitles=x);
+        Toggle("Показывать время проверки отдельно от замера",350,d.ShowTime,x=>d.ShowTime=x);
+        Toggle("Предупреждать при заполнении контекста на 80%",395,d.Alerts,x=>d.Alerts=x);
+        L(page,"В сжатых журналах замеры появятся после возобновления работы в Codex.",5,436,702,27,9,true);
+    }
+    void SmallSwitch(string name,int x,int y,bool enabled,Action<bool> set){
+        var label=L(page,name,x,y,274,35,9.5f);
+        var b=B(page,enabled?"Вкл":"Выкл",x+278,y,56,35,()=>{set(!enabled);Draw();},enabled);
+        b.IsSwitch=true;b.Highlight=accent;b.ForeColor=ink;b.BackColor=back;
+        b.AccessibleName=name;b.AccessibleRole=AccessibleRole.CheckButton;
+        label.Cursor=Cursors.Hand;label.Click+=(s,e)=>b.PerformClick();
+    }
+    void DevicePage(){
+        var o=d.Monitor;
+        deviceSummary=L(page,"",5,0,699,35,12);
+        deviceStatus=L(page,"",5,35,699,29,9,true);
+        B(page,"Разбудить",5,76,220,40,DeckHost.WakePanel,true);
+        B(page,"Погасить экран",237,76,221,40,DeckHost.SleepPanel);
+        B(page,"Перезагрузить",470,76,234,40,DeckHost.RebootPhone);
+        Toggle("Режим «Монитор»   ·   тайм-аут Android вне панели 10 с",134,o.Enabled,x=>o.Enabled=x);
+        SmallSwitch("Будить при запуске и по USB",5,187,o.Wake,x=>o.Wake=x);
+        SmallSwitch("Гасить при выходе и выкл. ПК",369,187,o.ExitSleep,x=>o.ExitSleep=x);
+        SmallSwitch("При блокировке ПК через 15 с",5,230,o.Lock,x=>o.Lock=x);
+        SmallSwitch("Синхронизировать со сном ПК",369,230,o.Suspend,x=>o.Suspend=x);
+        SmallSwitch("Вернуться к прошлой вкладке",5,273,o.ResumePage,x=>o.ResumePage=x);
+        L(page,"Потеря USB",369,273,180,35,10,true);
+        Select(new[]{"15 секунд","30 секунд","60 секунд"},Array.IndexOf(new[]{15,30,60},o.Disconnect),530,273,174,i=>o.Disconnect=new[]{15,30,60}[i]);
+        var steps=Enumerable.Range(1,20).Select(i=>i*5).ToArray();
+        string[] pct=steps.Select(i=>i+" %").ToArray();
+        L(page,"Яркость днём",5,326,171,34,10,true);
+        Select(pct,Array.IndexOf(steps,o.Day),183,326,156,i=>o.Day=steps[i]);
+        L(page,"Ночью · 22–7",369,326,157,34,10,true);
+        Select(pct,Array.IndexOf(steps,o.Night),530,326,174,i=>o.Night=steps[i]);
+        L(page,"Яркость меняется только в D×E. При нагреве от 42 °C она снизится до 15% или ниже.",5,366,699,42,9,true);
+        B(page,"Восстановить настройки сна телефона",5,418,392,37,()=>{
+            d.Monitor=new MonitorOptions();Draw();Say("Нажмите «Сохранить» для восстановления настроек сна.");
+        });
     }
     void UpdateView(){
         L(page,"Windows   /   "+DeckHost.Version()+"    ·    GitHub Releases    ·    Стабильный канал",5,0,696,41,12);
         updates=L(page,"",5,46,692,34,10,true);B(page,"Проверить обновления",5,90,313,40,DeckHost.CheckUpdate);
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.3.0",5,269,690,37,12);
-        L(page,"До четырёх задач Codex на одном экране. У каждой свой контекст и время замера. Нажмите на карточку, чтобы увидеть подробности. Общие лимиты обновляются независимо от закрепления.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.4.0",5,269,690,37,12);
+        L(page,"Режим «Монитор» управляет экраном телефона. В Codex появились поиск и статус задач. Вкладка «Аналитика» показывает топ чатов за семь дней по токенам на этом ПК.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

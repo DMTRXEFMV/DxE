@@ -64,35 +64,89 @@ public class Panel extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient(){
             public void onReceivedTitle(WebView w,String title){
-                boolean styled=title!=null && title.matches("TactDeck Online [0-6][0-3][0-4]");
-                web.setKeepScreenOn(styled||"TactDeck Online".equals(title));
-                if(styled){
-                    String key=title.substring(title.length()-3);
-                    SharedPreferences prefs=getSharedPreferences("local",0);
-                    if(!key.equals(prefs.getString("look","")))prefs.edit().putString("look",key).apply();
-                }
+                online(title);
             }
         });
         accept(getIntent());
     }
+    private boolean resting=false;
+    private final Runnable lost=new Runnable(){ public void run(){ if(foreground&&!resting) rest(); }};
+    private void brightness(float fraction){
+        WindowManager.LayoutParams p=getWindow().getAttributes();
+        if(Math.abs(p.screenBrightness-fraction)<0.001f)return;
+        p.screenBrightness=fraction;getWindow().setAttributes(p);
+    }
+    private void rest(){
+        if(resting)return;
+        resting=true;failure=false;
+        h.removeCallbacks(retry);h.removeCallbacks(lost);
+        web.setKeepScreenOn(false);
+        web.evaluateJavascript("window.dxeStandby && window.dxeStandby()",null);
+        web.onPause();web.setVisibility(View.INVISIBLE);notice.setVisibility(View.GONE);
+        getWindow().getDecorView().setBackgroundColor(0xff000000);
+        if(Build.VERSION.SDK_INT>=27){setTurnScreenOn(false);setShowWhenLocked(false);}
+        brightness(.01f);
+    }
+    private void requestWake(){
+        android.app.KeyguardManager km=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+        if(Build.VERSION.SDK_INT>=27){
+            setTurnScreenOn(true);
+            if(!km.isKeyguardSecure())setShowWhenLocked(true);
+        }else getWindow().addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        h.postDelayed(()->{
+            if(resting||isFinishing()||isDestroyed())return;
+            if(foreground&&km.isKeyguardLocked()&&!km.isKeyguardSecure()){
+                try{km.requestDismissKeyguard(this,null);}catch(RuntimeException ignored){}
+            }
+            if(Build.VERSION.SDK_INT>=27)setTurnScreenOn(false);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        },650);
+    }
+    private void online(String title){
+        if(resting||title==null)return;
+        if("DxE Standby".equals(title)){rest();return;}
+        // The panel publishes a fresh title only after a successful authenticated state poll.
+        String[] parts=title.split(" ");
+        boolean heartbeat=title.matches("TactDeck Online [0-6][0-3][0-4] [0-9]{1,3} (15|30|60) [01]");
+        boolean styled=heartbeat||title.matches("TactDeck Online [0-6][0-3][0-4]");
+        web.setKeepScreenOn(styled||"TactDeck Online".equals(title));
+        if(!styled)return;
+        h.removeCallbacks(lost);
+        if(heartbeat){
+            brightness(Math.min(100,Math.max(3,Integer.parseInt(parts[3])))/100f);
+            h.postDelayed(lost,Integer.parseInt(parts[4])*1000L);
+        }else brightness(-1f);
+        String key=parts[2];
+        SharedPreferences prefs=getSharedPreferences("local",0);
+        if(!key.equals(prefs.getString("look","")))prefs.edit().putString("look",key).apply();
+    }
     private void failed(){
+        if(resting)return;
         failure=true;notice.setVisibility(View.VISIBLE);web.setKeepScreenOn(false);
         h.removeCallbacks(retry);if(foreground)h.postDelayed(retry,2500);
     }
     private void accept(Intent intent){
         String key=intent.getStringExtra("session");
         SharedPreferences p=getSharedPreferences("local",0);
+        if(intent.getBooleanExtra("rest",false)){
+            if(key!=null&&key.length()==48&&key.equals(p.getString("session","")))rest();
+            return;
+        }
+        resting=false;h.removeCallbacks(lost);brightness(-1f);
+        web.setVisibility(View.VISIBLE);
+        if(foreground)web.onResume();
+        if(intent.getBooleanExtra("monitor_wake",false))requestWake();
         if(key!=null&&key.matches("[a-f0-9]{48}"))p.edit().putString("session",key).apply();
         session=p.getString("session","");setIntent(new Intent());failure=true;
         if(foreground)open();
     }
     private void open(){
         h.removeCallbacks(retry);
-        if(session.length()!=48)return;
+        if(resting||session.length()!=48)return;
         failure=false;
         web.loadUrl(BASE+"?launch="+SystemClock.elapsedRealtime()+"#"+session);
     }
-    protected void onResume(){super.onResume();foreground=true;immersive();web.onResume();if(failure)open();}
+    protected void onResume(){super.onResume();foreground=true;immersive();if(!resting){web.onResume();if(failure)open();}}
     protected void onPause(){foreground=false;h.removeCallbacks(retry);web.onPause();super.onPause();}
     protected void onNewIntent(Intent i){super.onNewIntent(i);accept(i);}
     protected void onDestroy(){h.removeCallbacksAndMessages(null);web.destroy();super.onDestroy();}

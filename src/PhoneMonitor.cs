@@ -1,0 +1,201 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+public class MonitorOptions {
+    public bool Enabled {get;set;}
+    public bool Wake {get;set;}
+    public bool ExitSleep {get;set;}
+    public bool Lock {get;set;}
+    public bool Suspend {get;set;}
+    public bool ResumePage {get;set;}
+    public int Day {get;set;}
+    public int Night {get;set;}
+    public int Disconnect {get;set;}
+    public MonitorOptions(){Wake=ExitSleep=Lock=Suspend=ResumePage=true;Day=80;Night=20;Disconnect=30;}
+    public void Validate(){
+        if(Day<5||Day>100||Night<5||Night>100||!new[]{15,30,60}.Contains(Disconnect))
+            throw new FormatException("Проверьте яркость и время ожидания.");
+    }
+    public int Brightness(int hour,bool warm){
+        int value=hour>=22||hour<7?Night:Day;
+        return warm?Math.Min(value,15):value;
+    }
+}
+// Keep explicit sleep independent of Windows lock and suspend. Unlock must not override a manual pause.
+internal class MonitorState {
+    internal bool Manual,Locked,Suspended;
+    internal bool Paused {get{return Manual||Locked||Suspended;}}
+    internal DateTime LockDue=DateTime.MaxValue;
+    internal void OnLock(DateTime now){LockDue=now.AddSeconds(15);}
+    internal bool Tick(DateTime now){
+        if(now<LockDue)return false;
+        LockDue=DateTime.MaxValue;Locked=true;return true;
+    }
+    internal void Unlock(){LockDue=DateTime.MaxValue;Locked=false;}
+}
+
+partial class DeckHost {
+    static readonly MonitorState power=new MonitorState();
+    static volatile bool paused,applied,canManage,forceWake,configPending;
+    static volatile bool warm;
+    static volatile string detail="Ожидание устройства",powerMessage="",model="";
+    static int pollBusy;
+    static MonitorOptions Options { get{return current==null?new MonitorOptions():current.Monitor;} }
+    static bool MonitorOn {get{return Options.Enabled&&canManage;}}
+    internal static string PhoneInfo {get{return mode!=1?"Ожидание устройства по USB":detail;}}
+    internal static string MonitorInfo {get{
+        if(mode!=1)return "Подключите один телефон по USB";
+        if(!canManage)return "Для управления экраном установите Android 2.4.0";
+        if(powerMessage!="")return powerMessage;
+        if(!Options.Enabled)return "Режим «Монитор» выключен";
+        if(!applied)return "Проверка настроек телефона…";
+        return paused?"Сон панели · подсветка гаснет по тайм-ауту Android":
+            "Монитор · яркость "+Options.Brightness(DateTime.Now.Hour,warm)+"%"+(warm?" · нагрев, яркость снижена":" · подключён по USB");
+    }}
+    static string PowerJson(){
+        var o=Options;
+        return new JavaScriptSerializer().Serialize(new{enabled=MonitorOn,asleep=paused,restore=o.ResumePage,
+            brightness=o.Brightness(DateTime.Now.Hour,warm),loss=o.Disconnect});
+    }
+    static string BackupName(){
+        return Path.Combine(Release.Root,"monitor-"+Download.Hash(Encoding.UTF8.GetBytes(serial)).Substring(0,24)+".txt");
+    }
+    static string Shell(string args){return (InstallCommand("shell "+args,3500)??"").Trim();}
+    static bool SetCharging(int value){
+        string option=value==0?"false":value==7?"true":value==1?"ac":value==2?"usb":value==4?"wireless":null;
+        if(option!=null)Shell("svc power stayon "+option);
+        else Shell("settings put global stay_on_while_plugged_in "+value);
+        return Shell("settings get global stay_on_while_plugged_in")==value.ToString(CultureInfo.InvariantCulture);
+    }
+    static void ConfigureMonitor(){
+        configPending=false;applied=false;powerMessage="";
+        if(!canManage||String.IsNullOrEmpty(serial))return;
+        try{
+            string backup=BackupName();
+            if(!Options.Enabled&&!File.Exists(backup))return;
+            int stay,idle;
+            if(!Int32.TryParse(Shell("settings get global stay_on_while_plugged_in"),out stay)||stay<0||stay>15||
+               !Int32.TryParse(Shell("settings get system screen_off_timeout"),out idle)||idle<=0)
+                throw new IOException();
+            if(Options.Enabled){
+                if(!File.Exists(backup)){
+                    Directory.CreateDirectory(Release.Root);
+                    File.WriteAllText(backup,stay+" "+idle);
+                }
+                if(stay!=0&&!SetCharging(0))throw new IOException();
+                if(idle!=10000)Shell("settings put system screen_off_timeout 10000");
+                if(Shell("settings get system screen_off_timeout")!="10000")throw new IOException();
+                applied=true;
+            }else{
+                var old=File.ReadAllText(backup).Split(' ');
+                int saved,savedTimeout;
+                if(old.Length!=2||!int.TryParse(old[0],out saved)||!int.TryParse(old[1],out savedTimeout)||saved<0||saved>15||savedTimeout<=0)
+                    throw new IOException();
+                if(idle==10000&&savedTimeout!=idle)Shell("settings put system screen_off_timeout "+savedTimeout);
+                if(stay==0&&saved!=stay&&!SetCharging(saved))throw new IOException();
+                if(idle==10000&&Shell("settings get system screen_off_timeout")!=old[1])throw new IOException();
+                File.Delete(backup);powerMessage="Исходные настройки сна восстановлены";
+            }
+        }catch{powerMessage="Не удалось настроить тайм-аут сна. Проверьте разрешения Android.";}
+    }
+    static void PulseWake(){
+        // MIUI may reject synthetic key events. A brief charging policy change uses the Android power service.
+        if(!applied||!MonitorOn||paused)return;
+        if(Shell("dumpsys power").Contains("mWakefulness=Awake"))return;
+        if(Shell("settings get global stay_on_while_plugged_in")!="0")return;
+        try{Shell("svc power stayon usb");}
+        finally{if(!SetCharging(0)){applied=false;powerMessage="Проверьте настройку «Не выключать экран при зарядке»";}}
+    }
+    static int BatteryValue(string text,string field){
+        var m=Regex.Match(text,@"(?m)^\s*"+field+@":\s*(-?\d+)\s*$");
+        int n;return m.Success&&int.TryParse(m.Groups[1].Value,out n)?n:Int32.MinValue;
+    }
+    static void ReadBattery(){
+        if(mode!=1||String.IsNullOrEmpty(serial)||Interlocked.Exchange(ref pollBusy,1)!=0)return;
+        ThreadPool.QueueUserWorkItem(x=>{
+            try{
+                if(model=="")model=Shell("getprop ro.product.model");
+                string dump=Shell("dumpsys battery");
+                int level=BatteryValue(dump,"level"),scale=BatteryValue(dump,"scale"),temp=BatteryValue(dump,"temperature"),status=BatteryValue(dump,"status");
+                string charge=level>=0&&scale>0?Math.Round(100.0*level/scale)+"%":"—";
+                bool temperature=temp>=-500&&temp<=1100;
+                bool hot=temperature&&(temp>=420||warm&&temp>=400);
+                if(!warm&&hot&&Options.Enabled&&tray!=null)tray.ShowBalloonTip(6000,"D×E · Нагрев батареи","Яркость панели снижена до 15% или ниже.",ToolTipIcon.Warning);
+                warm=hot;
+                detail=(model=="M2006C3LG"?"Redmi 9A":model)+"     ·     "+charge+"     ·     "+
+                    (temperature?(temp/10.0).ToString("0.#")+" °C":"—")+"     ·     "+
+                    (status==5?"Заряжен":status==2?"Заряжается":status==3?"От батареи":status==4?"Зарядка приостановлена":"USB");
+            }catch{detail="Нет данных батареи";}finally{Interlocked.Exchange(ref pollBusy,0);}
+        });
+    }
+    static void QueueConnect(){ThreadPool.QueueUserWorkItem(x=>Connect());}
+    static void Standby(bool sync){
+        if(!MonitorOn||mode!=1||String.IsNullOrEmpty(token))return;
+        paused=true;page="";
+        var id=token;
+        Action request=()=>{
+            try{
+                if(paused&&id==token&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<80000000)
+                    InstallCommand("shell am start -n "+pkg+"/.Panel --es session "+id+" --ez rest true",1800);
+            }catch{}
+        };
+        if(sync)request();else ThreadPool.QueueUserWorkItem(x=>request());
+    }
+    static void SyncPower(){
+        if(power.Paused){if(!paused)Standby(false);}
+        else if(paused)WakePanel();
+    }
+    internal static void WakePanel(){WakePanel(true);}
+    static void WakePanel(bool resetPage){
+        power.Manual=false;
+        if(power.Locked||power.Suspended)return;
+        paused=false;forceWake=true;activate=true;if(resetPage)page="";QueueConnect();
+    }
+    internal static void SleepPanel(){
+        if(!MonitorOn||mode!=1){powerMessage="Включите «Монитор» и сохраните настройки";return;}
+        power.Manual=true;SyncPower();
+    }
+    internal static void RebootPhone(){
+        if(mode!=1||serial=="")return;
+        if(MessageBox.Show("Перезагрузить подключённый телефон? Сохраните изменения в других приложениях.","D×E",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        ThreadPool.QueueUserWorkItem(x=>{try{InstallCommand("reboot",4000);}catch{}});
+    }
+    static void OnSettings(DeckConfig old,DeckConfig data){
+        if(old!=null&&old.Monitor.Lock&&!data.Monitor.Lock){power.Unlock();SyncPower();}
+        if(old==null||old.Monitor.Enabled!=data.Monitor.Enabled||data.Monitor.Enabled&&!applied){
+            configPending=true;
+            if(old!=null){
+                if(!data.Monitor.Enabled){power.Manual=power.Suspended=false;power.Unlock();paused=false;}
+                activate=true;forceWake=true;QueueConnect();
+            }
+        }
+    }
+    static void LockEvent(object sender,SessionSwitchEventArgs e){
+        if(!Options.Enabled)return;
+        if(e.Reason==SessionSwitchReason.SessionLock&&Options.Lock)power.OnLock(DateTime.UtcNow);
+        if(e.Reason==SessionSwitchReason.SessionUnlock){power.Unlock();SyncPower();}
+    }
+    static void PowerEvent(object sender,PowerModeChangedEventArgs e){
+        if(!Options.Enabled||!Options.Suspend)return;
+        if(e.Mode==PowerModes.Suspend){power.Suspended=true;Standby(true);}
+        else if(e.Mode==PowerModes.Resume){power.Suspended=false;if(!power.Paused)WakePanel();}
+    }
+    static void Ending(object sender,SessionEndingEventArgs e){
+        if(!e.Cancel&&Options.ExitSleep)Standby(true);
+    }
+    static void BindMonitor(){
+        SystemEvents.SessionSwitch+=LockEvent;SystemEvents.PowerModeChanged+=PowerEvent;SystemEvents.SessionEnding+=Ending;
+    }
+    static void UnbindMonitor(){
+        SystemEvents.SessionSwitch-=LockEvent;SystemEvents.PowerModeChanged-=PowerEvent;SystemEvents.SessionEnding-=Ending;
+        if(Environment.ExitCode!=42&&Options.ExitSleep&&!paused)Standby(true);
+    }
+}

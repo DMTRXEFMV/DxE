@@ -38,7 +38,9 @@ public class DeckConfig {
     public string Session {get;set;}
     public CodexPin[] Pins {get;set;}
     public bool FillRecent {get;set;}
-    public DeckConfig(){Pins=new CodexPin[4];FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public bool ShowTitles {get;set;}
+    public MonitorOptions Monitor {get;set;}
+    public DeckConfig(){Monitor=new MonitorOptions();Pins=new CodexPin[4];FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max"};
@@ -72,6 +74,8 @@ public class DeckConfig {
     public void Validate(){
         if(Accent<0||Accent>6||Face<0||Face>3||Clock<0||Clock>4||Scene<0||Scene>3)throw new FormatException("Проверьте оформление.");
         if(Active<0||Active>1||Profiles==null||Profiles.Length!=2)throw new FormatException("Неверный профиль.");
+        if(Monitor==null)Monitor=new MonitorOptions();
+        Monitor.Validate();
         if(Pins==null||Pins.Length!=4)throw new FormatException("Нужно четыре позиции Codex.");
         if(!String.IsNullOrEmpty(Session)&&Pins.All(p=>p==null)&&CodexStats.Allowed(Session)){
             Pins[0]=new CodexPin{File=Session};

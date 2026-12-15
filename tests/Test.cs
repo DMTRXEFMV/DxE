@@ -6,7 +6,7 @@ using System.Windows.Forms;
 using System.Linq;
 class Checks {
     class Board { public Card[] tasks; public Limit first,second; public long limitsAt; }
-    class Card { public string name,key; public long time; public int? used,capacity; public bool pinned; }
+    class Card { public string name,key; public long time; public int? used,capacity; public bool pinned;public bool? busy; }
     class Limit { public int minutes,used; }
     static void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("OK "+name);}
     [STAThread]static void Main(string[] args){
@@ -89,6 +89,45 @@ class Checks {
         prefs.Pins[1]=null;
         var unpinned=DeckConfig.Read(prefs.Json());unpinned.Pins=new CodexPin[4];
         Check(board(unpinned).tasks.Length==0,"unpin all does not revive legacy pin");
+        var split=Path.Combine(logs,"rollout-2026-12-01T10-30-15-"+8.ToString("D36")+"_"+9.ToString("D36")+".jsonl");
+        File.AppendAllText(Path.Combine(home,"session_index.jsonl"),js.Serialize(new{id=8.ToString("D36"),thread_name="Split session"})+"\n");
+        Func<string,string> turn=name=>js.Serialize(new{timestamp=now.ToString("o"),ordinal=500,type="event_msg",payload=new{type=name}})+"\n";
+        File.WriteAllText(split,js.Serialize(new{type="session_meta",payload=new{id=8.ToString("D36")}})+"\n"+turn("task_started")+new string('x',650000)+"\n"+metric(-1,500,0));
+        var settings=DeckConfig.Initial(0);
+        settings.Pins[0]=new CodexPin{File=split};
+        Check(board(settings).tasks[0].busy==true&&!CodexStats.Read(settings).Contains("Split session"),"working status past large output with default title privacy");
+        settings.ShowTitles=true;
+        Check(board(settings).tasks[0].name=="Split session","two IDs use metadata ID instead of trailing ID");
+        File.AppendAllText(split,turn("task_complete"));
+        Check(board(settings).tasks[0].busy==false,"a completed turn is waiting");
+        File.AppendAllText(split,turn("task_started")+turn("turn_aborted"));
+        Check(board(settings).tasks[0].busy==false,"cancelled turn stops activity");
+        File.AppendAllText(split,turn("task_started"));
+        settings.Pins[0].Label="Alias";
+        Check(board(settings).tasks[0].busy==true&&board(settings).tasks[0].name=="Alias","resumed task and label override");
+        for(int i=10;i<42;i++)File.WriteAllText(log(i),metric(-i,100+i,0));
+        Check(CodexStats.Sessions(settings).Length>32,"picker includes more than 24 tasks and excludes workers");
+        var weekPath=Path.Combine(dir,"week.jsonl");
+        Func<int,int,string> cumulative=(dt,total)=>js.Serialize(new{timestamp=now.AddSeconds(dt).ToString("o"),type="event_msg",
+            payload=new{type="token_count",info=new{total_token_usage=new{total_tokens=total}}}})+"\n";
+        long unix=now.ToUnixTimeSeconds();int errors;
+        File.WriteAllText(weekPath,cumulative(-12*86400,1000)+cumulative(-7200,1300)+cumulative(-650,1300)+cumulative(-30,1320));
+        Check(WeekIndex.Compute(new[]{weekPath},unix,out errors)[weekPath]==320&&errors==0,"seven days use cumulative deltas and skip repeated totals");
+        string partial=cumulative(-2,1400);
+        File.AppendAllText(weekPath,partial.Substring(0,40));
+        Check(WeekIndex.Compute(new[]{weekPath},unix,out errors)[weekPath]==320,"incomplete analytics line deferred");
+        File.AppendAllText(weekPath,partial.Substring(40));
+        Check(WeekIndex.Compute(new[]{weekPath},unix,out errors)[weekPath]==400,"append counted only once");
+        Check(WeekIndex.Compute(new[]{weekPath},unix+8*86400,out errors).Count==0,"rolling window evicts old hours");
+        var options=settings.Monitor;
+        Check(!options.Enabled&&options.Brightness(21,false)==80&&options.Brightness(22,false)==20&&options.Brightness(6,false)==20&&options.Brightness(7,false)==80,"monitor opt-in and night boundaries");
+        Check(options.Brightness(12,true)==15&&new MonitorOptions{Night=5}.Brightness(1,true)==5,"temperature cap never raises brightness");
+        var power=new MonitorState();var mark=DateTime.UtcNow;
+        power.OnLock(mark);Check(!power.Tick(mark.AddSeconds(14)),"short Windows lock does not sleep");
+        power.Unlock();Check(!power.Tick(mark.AddSeconds(16)),"unlock cancels pending timer");
+        power.OnLock(mark);Check(power.Tick(mark.AddSeconds(15))&&power.Paused,"screen sleeps after Windows lock delay");
+        power.Suspended=true;power.Unlock();Check(power.Paused,"unlock cannot wake a suspended machine");
+        power.Manual=true;power.Suspended=false;Check(power.Paused,"manual sleep persists on resume");
         var window=new ExistingWindow.Window{Class="V8TopLevelFrameSDI",Path=@"C:\Program Files\1cv8\8.3\bin\1cv8c.exe",AppId="",WebId="",ProcessId=""};
         Check(ExistingWindow.Matches(window,"exe",@"C:\Program Files\1cv8\common\1cestart.exe",""),"1C thin client matches 1C starter");
         window.Path=@"C:\Apps\msedge.exe";window.Class="Chrome_WidgetWin_1";window.AppId=ExistingWindow.Telegram;
@@ -120,7 +159,7 @@ class Checks {
                 }
                 Check(primary.Region==null&&center!=corner&&soft,"rounded button corners contain antialiased edge pixels");
             }
-            for(int i=0;i<6;i++){
+            for(int i=0;i<7;i++){
                 ui.Navigate(i);Application.DoEvents();
                 using(var bmp=new Bitmap(ui.Width,ui.Height)){
                     ui.DrawToBitmap(bmp,new Rectangle(Point.Empty,ui.Size));bmp.Save(Path.Combine(dir,"settings"+i+".png"));

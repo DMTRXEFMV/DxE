@@ -126,6 +126,9 @@ internal sealed partial class StudioWindow {
             case 5:
                 g.DrawLine(p,3,7,8,7);g.DrawEllipse(p,8,4,6,6);g.DrawLine(p,14,7,21,7);
                 g.DrawLine(p,3,17,12,17);g.DrawEllipse(p,12,14,6,6);g.DrawLine(p,18,17,21,17);break;
+            case 10:
+                using(var bezel=Outline(new RectangleF(2,5,20,14),3))g.DrawPath(p,bezel);
+                g.DrawLine(p,18,11,18,13);break;
             case 6:g.DrawLines(p,new[]{new Point(6,10),new Point(12,16),new Point(18,10)});break;
             case 7:p.Width=2.5f;g.DrawLines(p,new[]{new Point(5,12),new Point(10,17),new Point(19,7)});break;
             case 8:g.DrawEllipse(p,7,7,10,10);for(int i=0;i<8;i++){double a=i*Math.PI/4;float x=(float)Math.Sin(a),y=(float)Math.Cos(a);g.DrawLine(p,12+8*x,12+8*y,12+10*x,12+10*y);}break;
@@ -184,7 +187,7 @@ internal sealed partial class StudioWindow {
             float u=Unit;bool focus=Focused&&ShowFocusCues;
             var rect=new RectangleF(0,0,Width,Height);
             Color fill=BackColor;
-            bool nav=Glyph>=0&&Glyph<=5;
+            bool nav=Glyph>=0&&Glyph<=5||Glyph==10;
             if(IsSwitch){
                 float h=22*u,w=40*u;
                 var r=new RectangleF((Width-w)/2,(Height-h)/2,w,h);

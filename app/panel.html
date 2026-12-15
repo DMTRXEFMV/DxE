@@ -227,6 +227,42 @@ body[data-font="3"] .idle.side .day{font-size:calc(var(--dial)*.059)}
 body[data-font="3"] .workbench .task .reading span{font-size:1vw}
 body[data-font="3"] .workbench .linehead,body[data-font="3"] .workbench .stats .quota{font-size:1.26vw}
 body[data-font="3"] .workbench .linehead small,body[data-font="3"] .task .when{font-size:1.04vw}
+.screen .chrome .pn button{font-size:1.19vw;padding:0 1.04vw;gap:.45vw}
+.screen .chrome .pcname{min-width:0;max-width:16vw;font-size:1.2vw}
+.screen .taskheading{display:flex;align-items:center;justify-content:space-between;gap:.42vw}
+.taskheading .name{flex:1}
+.activity{display:inline-flex;align-items:center;gap:.32vw;font-size:1.05vw;color:var(--s);font-weight:600;white-space:nowrap;flex-shrink:0}
+.activity:before{content:'';display:inline-block;width:.46vw;height:.46vw;border-radius:50%;background:#68707b}
+.activity.active{color:var(--x)}
+.activity.active:before{background:var(--x);box-shadow:0 0 .58vw var(--aux)}
+.tasks .big .activity{font-size:1.18vw}
+.tasks .big .ring{width:12vw;height:12vw}
+.toplist{display:flex;flex-direction:column;min-height:0;flex:1;gap:.54vw}
+.toplist .linehead strong{font-size:1.32vw;letter-spacing:0}
+.toplist .linehead .row{gap:.65vw}
+.toplist .linehead .ic{color:var(--x)}
+.toplist .linehead em{padding:.5vw .86vw;font-size:1.12vw;font-weight:600;color:var(--s)}
+.toplist .leader{display:grid;grid-template-columns:2.55vw minmax(0,1.7fr) minmax(0,1fr) 7.3vw 11.5vw;gap:.74vw;align-items:center;text-align:left;width:100%;padding:0 1.15vw}
+.toplist .leader>span:last-child,.toplist .leader>strong,.toplist .leader>span:nth-last-child(2){text-align:right}
+.toplist .summary{font-size:1.15vw;color:var(--s);min-height:2.12vw}
+.toplist .leaders{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:.5vw;flex:1;min-height:0}
+.toplist .entry{border-radius:1vw;background:var(--c);border:1px solid var(--l);font-size:1.3vw;overflow:hidden}
+.toplist .entry.selected{border-color:var(--x)}
+.toplist .entry .number{font-size:1.03vw;color:var(--s);font-family:JetBrainsMono,monospace}
+.toplist .entry:first-child .number,.toplist .entry strong{color:var(--x)}
+.toplist .entry .rail{margin:0;height:.64vw}
+.toplist .entry .chat{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.34vw}
+.toplist .entry .amount{font-size:1.28vw}
+.toplist .statfoot{min-height:3vw;font-size:1.16vw}
+.toplist .statfoot button{border:1px solid var(--l);padding:.52vw 1.14vw;border-radius:.72vw;background:var(--c);color:var(--x);font-weight:600;min-width:6vw}
+.toplist .statfoot .row{flex-shrink:0}
+.toplist .empty{flex:1;min-height:0}
+.toplist .breakdown{flex:1;gap:1.22vw;padding:1.8vw;text-align:center}
+.toplist .breakdown b{font-size:1.72vw;overflow-wrap:anywhere;line-height:1.25}
+.toplist .breakdown strong{font-size:4vw;color:var(--x)}
+.toplist .breakdown .rail{width:72%}
+body[data-font="3"] .toplist .entry .amount{font-size:1.16vw}
+body[data-font="3"] .toplist .summary{font-size:1.05vw}
 </style></head>
 <body><main id="root"></main><div id="toast" hidden></div>
 <script>
@@ -235,10 +271,11 @@ const $=id=>document.getElementById(id),build='__VERSION__',token=location.hash.
 sessionStorage.session=token;history.replaceState(null,'','/');
 const uiFaces=['Manrope','Exo2','RobotoCondensed','JetBrainsMono'],clockFaces=['JetBrainsMono','Manrope','Orbitron','JetBrainsMono','Exo2'];
 const pal=['#a6f1d8','#c7acff','#ffb260','#d1fb62','#89caff','#ff98b2','#ececf3'];
-const modes=['deck','ai','game','art'],labels=['Пульт','Codex','Игры','Фон'],mi=['box','code','game','land'],keys=['map','bag','list','camera','car','menu'];
+const modes=['deck','ai','game','art','analytics'],labels=['Пульт','Codex','Игры','Фон','Аналитика'],mi=['box','code','game','land','chart'],keys=['map','bag','list','camera','car','menu'];
 const st={clock:0};
 const pad=n=>String(n).padStart(2,'0');
 const paths={
+ chart:'M3 4v16h18 M8 15v-4 M13 15V5 M18 15V8',
  calc:'M5 2h14v20H5z M8 6h8v3H8z M9 13h.12M12 13h.12M15 13h.12M9 17h.12M12 17h.12M15 17h.12',
  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2z M7 3v4M17 3v4M3 10H21M7 14h2M12 14h2M7 17h2',
  downloads:'M3 6V5q0-1 1-1h5l2 2h9q1 0 1 1v12q0 1-1 1H4q-1 0-1-1z M12 9v7M9 13l3 3 3-3',
@@ -329,6 +366,58 @@ function until(ts){
 }
 const count=n=>Number(n).toLocaleString('ru-RU');
 let expanded='';
+let usage=null,usagePending=false,usageNext=0,offset=0,picked='',offlineSleep=false,beat=0;
+function activity(t){
+ const working=t.busy===true;
+ return '<span class="activity '+(working?'active':'')+'">'+(working?'Работает':t.busy===false?'Ожидает':'Нет данных')+'</span>'
+}
+function rankings(){
+ const a=online?usage:null,rows=a&&a.rows||[],total=a&&a.total||0;
+ const share=n=>(100*n/total).toLocaleString('ru-RU',{maximumFractionDigits:2})+'%';
+ if(offset>=rows.length)offset=0;
+ const detail=rows.find(t=>t.key===picked);
+ const stampText=a&&a.at?' · '+stamp(a.at,true):'';
+ const head=`<div class="linehead"><span class="row">${ic('chart')} Топ чатов <em>7 дней · этот ПК</em></span>${detail?btn('ranking:back','‹ К списку'):total?'<strong>'+count(total)+' токенов</strong>':''}</div>`;
+ const warning=a&&a.errors?' · неполные данные':'';
+ if(!rows.length||!total)return '<div class="toplist">'+head+'<div class="glass empty">'+(!online?'Нет связи с ПК':!a||a.loading?'Подсчитываем токены…':a.errors?'Не удалось прочитать журналы':'За неделю нет замеров')+'</div></div>';
+ if(detail)return `<div class="toplist">${head}<div class="glass breakdown"><b>${esc(detail.name)}</b>${activity(detail)}<strong>${share(detail.tokens)}</strong>${rail(100*detail.tokens/total)}<span>${count(detail.tokens)} из ${count(total)} токенов</span></div><div class="statfoot dim">Доля токенов локальных чатов${warning}${stampText}</div></div>`;
+ let list=rows.slice(offset,offset+5).map((t,i)=>btn('ranking:'+t.key,
+  `<span class="number">${pad(i+1+offset)}</span><b class="chat">${esc(t.name)}</b>${rail(100*t.tokens/total)}<strong>${share(t.tokens)}</strong><span class="amount">${count(t.tokens)}</span>`,
+  'leader entry',t.name)).join('');
+ const pager=(offset>0?btn('ranking:prev','‹ Назад'):'')+(offset+5<rows.length?btn('ranking:more','Ещё ›'):'');
+ return `<div class="toplist">${head}
+ <div class="leader summary"><span>№</span><span>Чат</span><span></span><span>Доля</span><span>Токены</span></div>
+ <div class="leaders">${list}</div>
+ <div class="statfoot"><span class="dim">Доля токенов локальных чатов${warning}${stampText}</span>
+ <div class="row"><span>${offset+1}–${Math.min(offset+5,rows.length)} из ${a.count}</span>${pager}</div></div></div>`
+}
+async function refreshRanking(){
+ if(usagePending||!online||page!=='analytics'||Date.now()<usageNext)return;
+ const revision=d.rev;usagePending=true;
+ try{
+  const fresh=JSON.parse(await api('analytics'));
+  if(online&&d.rev===revision)usage=fresh||{errors:1}
+ }catch{usage={errors:1}}finally{
+  usagePending=false;usageNext=Date.now()+(usage&&usage.loading?1000:5100);
+  if(page==='analytics'&&$('content'))$('content').innerHTML=rankings()
+ }
+}
+function remember(name){
+ if(!info||!info.power||!info.power.enabled||!info.power.restore)return;
+ try{localStorage.setItem('dxeMode.'+info.host,name)}catch{}
+}
+function restored(){
+ if(info.power&&info.power.enabled&&info.power.restore)try{
+  const saved=localStorage.getItem('dxeMode.'+info.host);
+  if(modes.includes(saved))return saved
+ }catch{}
+ return 'deck'
+}
+window.dxeStandby=()=>{
+ offlineSleep=true;online=false;clearTimeout(hide);
+ const v=document.querySelector('video');if(v){v.onerror=null;v.pause();v.removeAttribute('src');v.load()}
+ $('root').innerHTML='';document.title='DxE Standby'
+};
 function stats(){
  const a=online?ai:null,tasks=a&&a.tasks||[];
  const selected=tasks.find(t=>t.key===expanded);
@@ -350,10 +439,10 @@ function stats(){
   const pc=valid?Math.max(0,Math.round(t.used*100/t.capacity)):0;
   const warn=d.alerts&&pc>=80;
   const number=valid?pc+'%':'—',tokens=valid?count(t.used)+' / '+count(t.capacity):'Нет данных';
-  if(detail)return `<div class="glass big"><span class="${warn?'critical':''}">${warn?'Контекст заполнен на '+pc+'%':'Контекст · оценка'}</span>
+  if(detail)return `<div class="glass big">${activity(t)}<span class="${warn?'critical':''}">${warn?'Контекст заполнен на '+pc+'%':'Контекст · оценка'}</span>
    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--l)" stroke-width="9" fill="none"/><circle cx="60" cy="60" r="52" stroke="${warn?'#ffb160':'var(--x)'}" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="${Math.min(pc,100)*3.267},400"/></svg><strong>${number}</strong></div>
    <b>${tokens}</b><span class="statline">${valid?'Осталось ≈ '+count(Math.max(0,t.capacity-t.used))+' токенов':'Ждём данные задачи'}</span></div>`;
-  return btn('task:'+t.key,`<span class="name">${name(t)}</span>
+  return btn('task:'+t.key,`<span class="taskheading"><span class="name">${name(t)}</span>${activity(t)}</span>
    <span class="reading"><strong class="${warn?'critical':''}">${number}</strong><span>${tokens}</span></span>
    ${rail(pc)}<span class="when ${stale(t.time)?'warning':'dim'}"><span>${when(t)}</span><span>›</span></span>`,'glass task'+(warn?' warn':''),'Подробнее · '+t.name)
  }
@@ -369,9 +458,10 @@ function stats(){
  <div class="statfoot"><span class="${focus&&stale(focus.time)?'warning':'dim'}">${hint}</span><span class="hi">${online&&d.check&&checked&&a?'Проверено '+stamp(checked,true):online?'USB':''}</span></div></div>`
 }
 async function refreshAI(){
+ if(page==='analytics')return refreshRanking();
  if(aiBusy||!online||page!=='ai'||Date.now()<nextAI)return;
  const revision=d.rev;aiBusy=true;nextAI=Date.now()+5100;
- try{const a=JSON.parse(await api('codex'));if(d.rev===revision){ai=a;checked=Math.floor(Date.now()/1000)}}
+ try{const a=JSON.parse(await api('codex'));if(online&&d.rev===revision){ai=a;checked=a&&a.checkedAt||Math.floor(Date.now()/1000)}}
  catch{ai=null;checked=0}finally{aiBusy=false;if(page==='ai'&&$('content'))$('content').innerHTML=stats()}
 }
 
@@ -485,11 +575,12 @@ function render(){
  document.body.dataset.font=d.font;document.body.dataset.clock=d.clock;
  document.body.style.setProperty('--ui',uiFaces[d.font]);document.body.style.setProperty('--digits',clockFaces[d.clock]);
  if(page==='art'){
+  if(!online){$('root').innerHTML='<div class="screen idle mid">Ожидание USB…</div>';return}
   $('root').innerHTML=artView();layoutAmbient();showArt();media();return
  }
- const contents=page==='deck'?tiles():page==='game'?game():stats();
+ const contents=page==='deck'?tiles():page==='game'?game():page==='analytics'?rankings():stats();
  $('root').innerHTML=`<div class="screen t3 soft ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
- ${left()}<div class="main"><div class="chrome"><nav class="pn">${modes.map((k,i)=>btn('mode:'+i,ic(mi[i])+labels[i],k===page?'active':'')).join('')}</nav>
+ ${left()}<div class="main"><div class="chrome"><nav class="pn">${[0,1,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page?'active':'')).join('')}</nav>
  <div class="pcname">${ic('pc')}<span>${esc(info.host)}</span></div></div><div style="display:contents" id="content">${contents}</div></div></div>`;
  clock();metrics();refreshAI()
 }
@@ -500,13 +591,19 @@ function metrics(){
 }
 function change(name){
  if(!d||!modes.includes(name))return;
- page=name;nextAI=0;render()
+ page=name;remember(name);nextAI=usageNext=0;render()
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');
  if(page==='art')showArt();
  if(!b||!d)return;
  const action=b.dataset.a,[type,id]=action.split(':');
+ if(type==='ranking'&&page==='analytics'){
+  if(id==='prev')offset=Math.max(0,offset-5);
+  else if(id==='more')offset+=5;
+  else picked=id==='back'?'':id;
+  $('content').innerHTML=rankings();return
+ }
  if((type==='task'||type==='all')&&page==='ai'){
   expanded=type==='task'?id:'';$('content').innerHTML=stats();return
  }
@@ -526,35 +623,41 @@ async function fetchIcons(rev){
  catch{}
 }
 async function tick(){
- if(document.hidden||busy)return;busy=true;
+ if(document.hidden||busy||offlineSleep)return;busy=true;
  try{
   const fresh=JSON.parse(await api('state'));
   if(fresh.build!==build){location.reload();return}
-  const was=online,changed=!d||fresh.deck.rev!==d.rev;
+  if(fresh.power&&fresh.power.asleep){window.dxeStandby();return}
+  const first=!d,was=online,changed=!d||fresh.deck.rev!==d.rev;
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
+  if(first)page=restored();
   if(changed){
+   usage=null;offset=usageNext=0;picked='';
    icons=[];checked=0;ai=null;nextAI=0;expanded='';
    const nextScene=String(d.scene)+'-'+(g&&g.video?'video':'still');
    if(sceneKey!==nextScene){scene=d.scene;sceneKey=nextScene;noClock=scene===3&&g&&g.video?null:false}
   }
-  if(changed||!was)document.title='TactDeck Online '+d.accent+d.font+d.clock;
+  const power=info.power;
+  if(power&&power.enabled){
+   beat=1-beat;document.title='TactDeck Online '+d.accent+d.font+d.clock+' '+power.brightness+' '+power.loss+' '+beat
+  }else if(changed||!was)document.title='TactDeck Online '+d.accent+d.font+d.clock;
   if(iconRev!==d.rev)fetchIcons(d.rev);
   if(info.page&&lastCmd!==info.page){lastCmd=info.page;change(info.page.split('-')[0])}
   else if(changed||!was)render();
   else{
    metrics();clock();
    if(page==='game')$('content').innerHTML=game();
-   if(page==='ai')refreshAI()
+   if(page==='ai'||page==='analytics')refreshAI()
   }
  }catch(err){
-  if(online){online=false;ai=null;checked=0;nextAI=0;document.title='D×E';if(d)render()}
+  if(online){online=false;usage=null;ai=null;checked=0;nextAI=0;if(!info.power||!info.power.enabled)document.title='D×E';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}
 }
 document.addEventListener('visibilitychange',()=>{
  const v=document.querySelector('video');if(document.hidden){if(v)v.pause();return}
- if(v&&d.motion)v.play().catch(()=>{});tick()
+ if(v&&d.motion&&online&&!offlineSleep)v.play().catch(()=>{});tick()
 });
 setInterval(tick,1050);tick();
 </script></body></html>

@@ -28,12 +28,17 @@ api = async (path, method='GET') => {
     return JSON.stringify(sample);
   }
   if (path === 'icons/demo') return JSON.stringify(sampleIcons);
+  if (path === 'analytics') {
+    const rows=['D×E · Сенсорная панель','Дизайн магазина','Новый сайт','Переезд проекта','Документация API','Тесты приложения','Настройка среды']
+      .map((name,i)=>({name,key:'c'+i,tokens:[2841650,1550228,720920,486020,308930,201428,85654][i],busy:i===0}));
+    return JSON.stringify({rows,total:rows.reduce((n,x)=>n+x.tokens,0),count:rows.length,at:ts-12})
+  }
   if (path === 'codex') return JSON.stringify({
     tasks:[
-      {key:'one',name:'D×E · Панель',pinned:true,time:ts-41,used:160000,capacity:250000},
-      {key:'two',name:'Сайт',pinned:true,time:ts-12,used:47500,capacity:250000},
-      {key:'three',name:'Тесты API',pinned:true,time:ts-146,used:210000,capacity:250000},
-      {key:'four',name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000}
+      {key:'one',busy:true,name:'D×E · Панель',pinned:true,time:ts-41,used:160000,capacity:250000},
+      {key:'two',busy:false,name:'Сайт',pinned:true,time:ts-12,used:47500,capacity:250000},
+      {key:'three',busy:false,name:'Тесты API',pinned:true,time:ts-146,used:210000,capacity:250000},
+      {key:'four',busy:true,name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000}
     ],auto:true,limitsAt:ts-12,
     first:{minutes:300,used:27,reset:ts+6480},
     second:{minutes:10080,used:44,reset:ts+302400}
