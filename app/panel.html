@@ -167,7 +167,20 @@ body[data-font="3"] .tile .desc{font-size:1.06vw}
 .standby span,.artnote{font-size:1.36vw;color:var(--s)}
 .screen.idle{--x:white;font-family:var(--ui)}
 .scenery{top:0;bottom:0;left:0;right:0}
-.scenery video{width:100%;height:100%;object-fit:contain;background:black}
+.scenery video{display:block;width:100%;height:100%;object-fit:contain;background:black}
+.idle.side #media{left:var(--side)}
+.idle.side .clocktext{position:absolute;left:0;top:0;bottom:0;width:var(--side);justify-content:center;overflow:hidden;
+ background:#101216 radial-gradient(#ffffff15 .07vw,transparent .08vw) 0 0/1.1vw 1.1vw;
+ border-right:1px solid #ffffff26;color:#f6fafb;text-shadow:none}
+.idle.side .dategroup{width:var(--dial);flex:none;margin:0;white-space:nowrap;transform:rotate(var(--turn))}
+.idle.side .clockface{font-size:calc(var(--dial)*.297)}
+body[data-clock="2"] .idle.side .clockface{font-size:calc(var(--dial)*.237)}
+.idle.side .day{font-size:calc(var(--dial)*.069);margin-top:calc(var(--dial)*.043)}
+body[data-font="3"] .idle.side .day{font-size:calc(var(--dial)*.059)}
+.idle.side.strip .dategroup{flex-direction:row;gap:calc(var(--dial)*.062)}
+.idle.side.strip .dategroup .clockface{font-size:calc(var(--dial)*.093);width:auto}
+.idle.side.strip .dategroup .day{font-size:calc(var(--dial)*.047);width:auto;margin:0}
+.idle.side.last .clockface .led{color:#ff4050}
 .clocktext{transform:none;text-shadow:0 .2vw 1.2vw #080b12cc}
 .clocktext .huge{font-family:var(--digits);font-weight:500;line-height:1.15}
 .idle .artbuttons{align-items:center}.artbuttons button,.artback{font-size:1.47vw;padding:1.1vw 1.58vw}
@@ -246,10 +259,13 @@ function btn(action,inside,cl='',label=''){
 }
 function rail(v){return `<div class="rail"><i style="width:${Math.min(100,Math.max(0,v))}%"></i></div>`}
 function meter(n,v){return `<div class="meter"><div class="between"><span class="dim">${n}</span><b>${v}%</b></div>${rail(v)}</div>`}
+function dateGroup(){
+ return '<div class="dategroup"><div class="clockface" id="clock"></div><div class="day" id="date"></div></div>'
+}
 function left(){
  const row=(items,cl='')=>`<div class="aud ${cl}">${items.map(([a,i,name])=>btn('aux/'+d.rev+'/'+a,ic(i),'',name)).join('')}</div>`;
  return `<aside class="mast"><div class="between"><div class="row brand">${logo}<b>D×E</b></div><span class="connected" id="link">USB</span></div>
- <div class="dategroup"><div class="clockface" id="clock"></div><div class="day" id="date"></div></div>
+ ${dateGroup()}
  <div class="meterpair" id="metrics"></div>
  <div class="tools">${row([['down','down','Тише'],['mute','mute','Без звука'],['up','vol','Громче']])}
  ${row([['calc','calc','Калькулятор'],['calendar','calendar','Календарь'],['downloads','downloads','Загрузки']],'aux')}</div></aside>`
@@ -319,12 +335,46 @@ function artView(){
  <div class="arttimer">${btn('time:0','Часы','artback')+btn('time:600','10 мин','artback')+btn('time:1500','25 мин','artback')+btn('hide',noClock?'Показать часы':'Без часов','artback')}</div>
  <div class="artbuttons">${choices.map((n,i)=>btn('scene:'+i,n,i===scene?'active':'')).join('')}</div></div>`
 }
+// With "contain", unused horizontal space is split between two bars.
+// Collect it on the left. Ignore sub-pixel rounding at matching aspect ratios.
+function videoSpace(width,height,vw,vh){
+ if(!(width>0&&height>0&&vw>0&&vh>0))return 0;
+ const spare=width-height*vw/vh;
+ return spare>=2?spare:0
+}
+function layoutAmbient(){
+ const a=$('ambient');if(!a)return;
+ const v=a.querySelector('video'),box=a.querySelector('.clocktext');
+ const width=a.clientWidth,height=a.clientHeight;
+ const free=v?videoSpace(width,height,v.videoWidth,v.videoHeight):0;
+ const side=free>0&&noClock!==true;
+ // null follows the video format. Explicit clock/timer choices win until a scene change.
+ box.hidden=noClock===null?!side:noClock;
+ a.classList.toggle('side',side);
+ box.classList.toggle('t3',side);
+ const upright=free>=height*.2;
+ a.classList.toggle('strip',side&&!upright);
+ if(side){
+  const dial=upright?Math.min(free,height*.92):Math.min(height*.65,free*6);
+  a.style.setProperty('--side',free+'px');
+  a.style.setProperty('--dial',dial+'px');
+  a.style.setProperty('--turn',upright?'0deg':'-90deg');
+  box.style.setProperty('--x',pal[d.accent])
+ }else box.style.removeProperty('--x');
+ if(side!==!!box.querySelector('.dategroup')){
+  box.innerHTML=side?dateGroup():'<div class="huge" id="clock"></div><span id="date"></span>'
+ }
+ a.querySelector('[data-a="hide"]').textContent=box.hidden?'Показать часы':'Без часов';
+ lastClock='';clock()
+}
+window.addEventListener('resize',layoutAmbient);
 async function media(){
  const el=$('media');if(!el)return;
  try{
   if(g.video){
    const rev=g.rev,ticket=await api('movie');if(!/^[a-f0-9]{48}$/.test(ticket)||el!==$('media'))return;
    const v=document.createElement('video');v.loop=true;v.muted=true;v.playsInline=true;v.preload='auto';
+   v.onloadedmetadata=v.onresize=()=>{if(v.parentNode===el&&el===$('media'))layoutAmbient()};
    v.onerror=()=>{if(el===$('media'))toast('Не удалось воспроизвести видео')};
    v.src='/media/'+ticket+'/'+rev;el.append(v);if(d.motion)await v.play()
   }else{
@@ -337,7 +387,7 @@ function clock(){
  if(!$('clock'))return;
  const now=new Date(),artMode=page==='art',counting=artMode&&timer>0,remain=Math.max(0,Math.ceil((timer-Date.now())/1000)),last=counting&&remain<=10;
  const time=counting?(last?String(remain):pad(Math.floor(remain/60))+':'+pad(remain%60)):online&&info?info.time:pad(now.getHours())+':'+pad(now.getMinutes());
- const date=counting?(remain?'До окончания':'Время вышло'):now.toLocaleDateString('ru-RU',{weekday:artMode?'long':'short',day:'numeric',month:'long'});
+ const date=counting?(remain?'До окончания':'Время вышло'):now.toLocaleDateString('ru-RU',{weekday:artMode&&!$('ambient').classList.contains('side')?'long':'short',day:'numeric',month:'long'});
  const key=time+date;if(lastClock===key)return;lastClock=key;
  $('clock').innerHTML=digits(time,last?3:d.clock);$('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);
  if(artMode){$('ambient').classList.toggle('last',!!last);$('ambient').classList.toggle('dimmed',d.night&&(now.getHours()>=22||now.getHours()<7))}
@@ -348,7 +398,7 @@ function render(){
  document.body.dataset.font=d.font;document.body.dataset.clock=d.clock;
  document.body.style.setProperty('--ui',uiFaces[d.font]);document.body.style.setProperty('--digits',clockFaces[d.clock]);
  if(page==='art'){
-  $('root').innerHTML=artView();clock();showArt();media();return
+  $('root').innerHTML=artView();layoutAmbient();showArt();media();return
  }
  const contents=page==='deck'?tiles():page==='game'?game():stats();
  $('root').innerHTML=`<div class="screen t3 soft ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
@@ -371,12 +421,11 @@ document.addEventListener('click',async e=>{
  if(!b||!d)return;
  const action=b.dataset.a,[type,id]=action.split(':');
  if(type==='mode')return change(modes[+id]);
- if(type==='scene'){scene=+id;noClock=!!(scene===3&&g&&g.video);render();return}
+ if(type==='scene'){scene=+id;noClock=scene===3&&g&&g.video?null:false;render();return}
  if(type==='time'||type==='hide'){
-  if(type==='hide')noClock=!noClock;
+  if(type==='hide')noClock=!$('ambient').querySelector('.clocktext').hidden;
   else{timer=+id?Date.now()+1000*Number(id):0;noClock=false}
-  b.closest('#ambient').querySelector('.clocktext').hidden=noClock;
-  document.querySelector('[data-a="hide"]').textContent=noClock?'Показать часы':'Без часов';lastClock='';clock();return
+  layoutAmbient();return
  }
  if(action==='empty')return;
  if(!online||Date.now()-good>3300)return toast('Проверьте подключение USB');
@@ -395,7 +444,8 @@ async function tick(){
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
   if(changed){
    icons=[];checked=0;ai=null;nextAI=0;
-   if(sceneKey!==String(d.scene)){scene=d.scene;sceneKey=String(d.scene);noClock=!!(scene===3&&g&&g.video)}
+   const nextScene=String(d.scene)+'-'+(g&&g.video?'video':'still');
+   if(sceneKey!==nextScene){scene=d.scene;sceneKey=nextScene;noClock=scene===3&&g&&g.video?null:false}
   }
   if(changed||!was)document.title='TactDeck Online '+d.accent+d.font+d.clock;
   if(iconRev!==d.rev)fetchIcons(d.rev);

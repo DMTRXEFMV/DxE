@@ -17,7 +17,7 @@
 
 </div>
 
-> Screenshots show the **2.2.0 development build** with sample data. The current stable download is [2.1.1](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.1.1). [Preview the new UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> Screenshots show **D×E 2.2.0** with sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
@@ -45,7 +45,9 @@ Double-click the tray icon to edit the active layout. Drag a tile to move it, ch
 
 [![Synthwave clock](docs/images/ambient.png)](docs/images/ambient.png)
 
-[Choose a scene](docs/images/art.png), a local image or a video. Hide the clock, set a 10- or 25-minute timer or dim the scene at night. When unplugged, the phone can use the optional [D×E landscape home screen](docs/HOME.md).
+[Choose a scene](docs/images/art.png), a local image or a video. Hide the clock, set a 10- or 25-minute timer or dim the scene at night. Videos that would have empty bars on both sides move to the right, with a clock and date on the left. Matching videos stay full-screen. The original framing is preserved.
+
+When unplugged, the phone can use the optional [D×E landscape home screen](docs/HOME.md).
 
 ## Install the stable release
 

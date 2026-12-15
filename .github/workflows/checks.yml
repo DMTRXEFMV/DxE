@@ -30,6 +30,8 @@ jobs:
           if (!$code.Success) { throw 'Missing panel script' }
           $code.Groups[1].Value | Set-Content tests/artifacts/panel.js
           node --check tests/artifacts/panel.js
+          if ($LASTEXITCODE) { throw 'Panel syntax check failed' }
+          node tests/video-layout.cjs
       - name: Build Android without signing keys
         shell: pwsh
         run: |

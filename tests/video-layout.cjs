@@ -1,0 +1,24 @@
+// Run the actual panel script with the polling loop disabled. No device or network.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const panel = fs.readFileSync(require.resolve('../app/panel.html'), 'utf8');
+const script = panel.match(/<script>([\s\S]+?)<\/script>/)[1];
+const sandbox = {
+  window: { addEventListener() {} }, document: { hidden: true, addEventListener() {} },
+  location: { hash: '' }, sessionStorage: {}, history: { replaceState() {} }, setInterval() {}
+};
+vm.runInNewContext(script, sandbox, { timeout: 1000 });
+const space = sandbox.videoSpace;
+for (const [w, h] of [[640,360], [1920,1080], [3840,2160]]) {
+  assert.equal(space(1600,720,w,h), 320);
+}
+assert.equal(space(1600,720,360,640), 1195);
+assert.equal(space(1600,720,768,360), 64);
+assert.equal(space(1600,720,800,360), 0);
+assert.equal(space(1600,720,1000,360), 0);
+assert.equal(space(1280,720,1920,1080), 0);
+assert.equal(space(1600,720,1599,720), 0);
+assert.equal(space(1600,720,0,0), 0);
+assert.equal(space(0,0,640,360), 0);
+console.log('OK video aspect ratios, resolution changes, rounding and missing metadata');
