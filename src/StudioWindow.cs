@@ -12,6 +12,7 @@ internal sealed partial class StudioWindow : Form {
     readonly Action<DeckConfig,GameData> apply;
     int tab,slot,game;
     Panel page,bar,clockPreview;
+    Button checkRelease;
     int lastMinute=-1;
     Caption feedback,connection,updates,android,deviceSummary,deviceStatus;
     Color back,nav,surface,ink,muted,accent;
@@ -51,7 +52,10 @@ internal sealed partial class StudioWindow : Form {
         if(tab==5&&lastMinute!=DateTime.Now.Minute&&clockPreview!=null){lastMinute=DateTime.Now.Minute;clockPreview.Invalidate();}
         if(tab==6){deviceSummary.Text=DeckHost.PhoneInfo;deviceStatus.Text=DeckHost.MonitorInfo;}
         if(tab==7)RefreshEnergyPage();
-        if(tab==4){updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;}
+        if(tab==4){
+            updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;
+            checkRelease.Text=GitHubUpdates.Restart?"Сохранить и закрыть":"Проверить обновления";
+        }
     }
     void Draw(){
         SuspendLayout();ResetControls(this);
@@ -81,9 +85,10 @@ internal sealed partial class StudioWindow : Form {
         RefreshState();ResumeLayout(true);
         Invalidate(true);
     }
-    void Save(){
-        try{apply(DeckConfig.Read(d.Json()),new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<GameData>(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(games)));Say("Настройки сохранены. Панель обновится по USB.");}
-        catch(Exception ex){MessageBox.Show(this,ex.Message,"D×E",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+    void Save(){SaveChanges();}
+    bool SaveChanges(){
+        try{apply(DeckConfig.Read(d.Json()),new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<GameData>(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(games)));Say("Настройки сохранены. Панель обновится по USB.");return true;}
+        catch(Exception ex){MessageBox.Show(this,ex.Message,"D×E",MessageBoxButtons.OK,MessageBoxIcon.Information);return false;}
     }
     void StyleChangedNow(){
         try{DeckHost.SaveAppearance(d);Draw();Say("Оформление сохранено и передано панели.");}
@@ -335,10 +340,21 @@ internal sealed partial class StudioWindow : Form {
     }
     void UpdateView(){
         L(page,"Windows   /   "+DeckHost.Version()+"    ·    GitHub Releases    ·    Стабильный канал",5,0,696,41,12);
-        updates=L(page,"",5,46,692,34,10,true);B(page,"Проверить обновления",5,90,313,40,DeckHost.CheckUpdate);
+        updates=L(page,"",5,46,692,34,10,true);
+        checkRelease=B(page,"Проверить обновления",5,90,313,40,()=>{
+            if(!GitHubUpdates.Restart){DeckHost.CheckUpdate();return;}
+            if(checkRelease.Text=="Сохранить и закрыть"&&SaveChanges())Close();
+        });
+        B(page,"Журнал обновлений",330,90,273,40,()=>{
+            var path=GitHubUpdates.LogPath;
+            if(!File.Exists(path)){Say("Записи появятся после первой проверки GitHub.");return;}
+            try{
+                Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"notepad.exe"),"\""+path+"\""){UseShellExecute=false});
+            }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
+        });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.5.0",5,269,690,37,12);
-        L(page,"В Codex видны темп расхода и доступный остаток на день. В разделе «Питание» появились история заряда, отчёт за ночь и экономия при простое. При нагреве видео встаёт на паузу.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.5.1",5,269,690,37,12);
+        L(page,"Если загрузка прервётся, D×E автоматически повторит её. Здесь видны время следующей попытки и причина отложенного перезапуска. Клиент Android 2.5.0 остаётся актуальным.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

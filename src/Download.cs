@@ -16,7 +16,8 @@ internal static class Download {
         if(google)return host=="dl.google.com"||host.EndsWith(".gvt1.com",StringComparison.Ordinal);
         return host=="github.com"||host=="release-assets.githubusercontent.com"||host=="objects.githubusercontent.com";
     }
-    internal static byte[] Fetch(bool google){
+    internal static byte[] Fetch(bool google){return Fetch(google,null);}
+    internal static byte[] Fetch(bool google,Action<string> trace){
         ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12;
         Uri uri=new Uri(google?Sdk:Latest);
         var clock=Stopwatch.StartNew();
@@ -26,8 +27,11 @@ internal static class Download {
             req.AllowAutoRedirect=false;
             req.Timeout=20000; req.ReadWriteTimeout=20000; req.UserAgent="DxE-Updater/2.1";
             req.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+            // Only record the allow-listed host. Redirect query strings contain temporary credentials.
+            if(trace!=null)trace("GET "+uri.IdnHost);
             using(var res=(HttpWebResponse)req.GetResponse()){
                 int code=(int)res.StatusCode;
+                if(trace!=null)trace("HTTP "+code+" after "+clock.ElapsedMilliseconds+"ms");
                 if(code==301||code==302||code==303||code==307||code==308){
                     uri=new Uri(uri,res.Headers["Location"]);continue;
                 }
@@ -36,10 +40,12 @@ internal static class Download {
                 using(var output=new MemoryStream()){
                     byte[] buf=new byte[32768];int n;
                     while((n=stream.Read(buf,0,buf.Length))>0){
-                        if(output.Length+n>Release.Limit||clock.Elapsed.TotalSeconds>120)throw new InvalidDataException("Размер или время загрузки");
+                        if(output.Length+n>Release.Limit)throw new InvalidDataException("Размер пакета");
+                        if(clock.Elapsed.TotalSeconds>120)throw new TimeoutException();
                         output.Write(buf,0,n);
                     }
                     if(res.ContentLength>=0&&res.ContentLength!=output.Length)throw new EndOfStreamException();
+                    if(trace!=null)trace("Received "+output.Length+" bytes in "+clock.ElapsedMilliseconds+"ms");
                     return output.ToArray();
                 }
             }

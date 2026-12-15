@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.5.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.5.1":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -355,13 +355,20 @@ partial class DeckHost {
                     }
                     if(GitHubUpdates.Restart&&!pending){
                         pending=true;
-                        tray.ShowBalloonTip(8000,"D×E · Обновление","Новая версия готова. Перезапуск через минуту после закрытия редактора и выхода из игры.",ToolTipIcon.Info);
+                        tray.ShowBalloonTip(8000,"D×E · Обновление","Обновление готово. Перезапуск через минуту, если настройки закрыты и игра не запущена.",ToolTipIcon.Info);
                         restartAfter=DateTime.UtcNow.AddMinutes(1);
                     }
                 }
                 if(managed&&update.WaitOne(0))pending=true;
-                if(pending&&!paused&&(!github||(!GitHubUpdates.Deferred&&(!current.WaitGame||!Games.InFocus)&&DateTime.UtcNow>=restartAfter))&&Application.OpenForms.Count==0&&Interlocked.CompareExchange(ref busy,0,0)==0){
-                    Environment.ExitCode=42;timer.Stop();Application.Exit();return;
+                if(pending){
+                    string block=GitHubUpdates.Block(github&&GitHubUpdates.Deferred,paused,
+                        github&&current.WaitGame&&Games.InFocus,Application.OpenForms.Count!=0,
+                        Interlocked.CompareExchange(ref busy,0,0)!=0,DateTime.UtcNow,restartAfter);
+                    if(github)GitHubUpdates.Pending(block);
+                    if(block.Length==0){
+                        if(github)GitHubUpdates.Record("Restarting through installed launcher");
+                        Environment.ExitCode=42;timer.Stop();Application.Exit();return;
+                    }
                 }
                 Sample();if(++tick%2==0){RefreshHtml();CheckConfig();}if(tick%4==0&&(activate||configPending||DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000))ThreadPool.QueueUserWorkItem(x=>Connect());
                 status.Text=tray.Text="D×E · "+Status();
