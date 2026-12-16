@@ -5,7 +5,7 @@
 **Turn an Android phone into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.7.0](https://img.shields.io/badge/D%C3%97E-2.7.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.7.0)
+[![Release 2.7.1](https://img.shields.io/badge/D%C3%97E-2.7.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.7.1)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,13 +18,13 @@
 
 </div>
 
-> **Windows 2.7.0 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.7.1 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-## Windows 2.7.0 · Live backgrounds
+## Windows 2.7.1 · Live backgrounds
 
 Choose from five silent 30-second loops or assign two of your own photos or videos in [Windows settings](docs/images/art.png). Switch from the phone or the Windows tray.
 
@@ -137,7 +137,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.7.0 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.7.1 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

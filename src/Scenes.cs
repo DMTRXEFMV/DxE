@@ -74,7 +74,7 @@ internal static class Scenes {
         Directory.CreateDirectory(folder);
         string file=Path.Combine(folder,name+"-"+digest.Substring(0,12)+".mp4");
         if(File.Exists(file)&&new FileInfo(file).Length<=Release.Limit&&Download.Hash(File.ReadAllBytes(file))==digest)return file;
-        byte[] bytes=fetch("https://github.com/DMTRXEFMV/DxE/releases/download/v2.7.0/"+name+".mp4");
+        byte[] bytes=fetch("https://github.com/DMTRXEFMV/DxE/releases/download/v2.7.1/"+name+".mp4");
         if(bytes.Length>Release.Limit||Download.Hash(bytes)!=digest)throw new InvalidDataException("Проверка фона");
         string tmp=file+"."+Guid.NewGuid().ToString("N")+".part";
         try{

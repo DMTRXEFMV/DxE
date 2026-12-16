@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.7.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.7.1":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -355,47 +355,64 @@ partial class DeckHost {
         return DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000?"Панель подключена":"Ожидание панели";
     }
     [STAThread]static void Main(string[] args){
+        bool verify=args.Length==1&&args[0]=="--startup-check";
+        string ns=verify?@"Local\DXE.Probe."+Guid.NewGuid().ToString("N")+".":@"Local\DXE.";
         StudioWindow.EnableDpi();
         Application.EnableVisualStyles();
         github=args.Length>=2&&args[0]=="--github"&&int.TryParse(args[1],out version)&&version>0;
+        if(verify)github=true;
         if(github){
             string root=Directory.GetParent(folder.TrimEnd('\\')).FullName;
             adb=Path.Combine(root,"platform-tools","adb.exe");
             cache=Path.Combine(root,"packages");
         }
         RefreshHtml();
+        if(verify&&html==""){Environment.ExitCode=10;return;}
         if(html==""){MessageBox.Show("Рядом с DeckApp.exe нужен файл panel.html.");return;}
         bool first;
-        using(var sleepSignal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Screen.Sleep"))
-        using(var wakeSignal=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Screen.Wake"))
-        using(var edit=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Edit.v2"))
-        using(Mutex mutex=new Mutex(true,@"Local\DXE.Window.v2",out first)){
+        using(var sleepSignal=new EventWaitHandle(false,EventResetMode.AutoReset,ns+"Screen.Sleep"))
+        using(var wakeSignal=new EventWaitHandle(false,EventResetMode.AutoReset,ns+"Screen.Wake"))
+        using(var edit=new EventWaitHandle(false,EventResetMode.AutoReset,ns+"Edit.v2"))
+        using(Mutex mutex=new Mutex(true,ns+"Window.v2",out first)){
             if(!first){edit.Set();return;}
+            if(verify){
+                Publish(DeckConfig.Initial(0));
+                Games.Set(new GameData(),false);
+            }else{
             if(!File.Exists(adb)){MessageBox.Show("Оставьте adb.exe и обе DLL рядом с DeckApp.exe.");return;}
             try{Publish(DeckConfig.Load(Array.IndexOf(args,"--work")>=0?0:1));}
             catch(Exception e){MessageBox.Show("Ошибка чтения профилей. "+e.Message);return;}
             Games.Load();
+            }
             bool managed=args.Length>=2&&args[0]=="--managed";
-            var update=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Upgrade.v2");
-            string[] modes={"deck","ai","game","art","analytics","tracker","scene0","scene1","scene2","scene3","scene4","scene5","scene6"};
-            var switches=Array.ConvertAll(modes,n=>new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Page."+n));
+            var update=new EventWaitHandle(false,EventResetMode.AutoReset,ns+"Upgrade.v2");
+            var tabs=new[]{
+                new{Id="deck",Label="Пульт"},new{Id="ai",Label="Codex"},new{Id="game",Label="Game"},
+                new{Id="art",Label="Заставка"},new{Id="analytics",Label="Аналитика"},new{Id="tracker",Label="Задачи"}
+            };
+            var modes=new System.Collections.Generic.List<string>();
+            foreach(var tab in tabs)modes.Add(tab.Id);
+            for(int i=0;i<7;i++)modes.Add("scene"+i);
+            var switches=Array.ConvertAll(modes.ToArray(),n=>new EventWaitHandle(false,EventResetMode.AutoReset,ns+"Page."+n));
             settingsContext=new WindowsFormsSynchronizationContext();
             srv=new TcpListener(IPAddress.Loopback,0);srv.Start();
             port=((IPEndPoint)srv.LocalEndpoint).Port;
             Sample();new Thread(Listen){IsBackground=true}.Start();
-            tray=new NotifyIcon{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="D×E · USB",Visible=true};
+            tray=new NotifyIcon{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath),Text="D×E · USB",Visible=!verify};
             var menu=new ContextMenuStrip();
             var status=menu.Items.Add("D×E");status.Enabled=false;menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Настройки D×E…",null,(s,e)=>ShowEditor());
             menu.Items.Add("Игры и фон…",null,(s,e)=>ShowEditor(1));
             menu.Items.Add("Оформление…",null,(s,e)=>ShowEditor(5));
             var pages=new ToolStripMenuItem("Режим на телефоне");
-            string[] captions={"Пульт","Codex","Game","Заставка","Аналитика","Задачи"};
-            for(int i=0;i<modes.Length;i++){int j=i;pages.DropDownItems.Add(captions[j],null,(s,e)=>Page(modes[j]));}
+            foreach(var tab in tabs){
+                string id=tab.Id;
+                pages.DropDownItems.Add(tab.Label,null,(s,e)=>Page(id));
+            }
             menu.Items.Add(pages);
             var backgrounds=new ToolStripMenuItem("Быстрый выбор фона");
-            backgrounds.DropDownOpening+=(s,e)=>{
-                backgrounds.DropDownItems.Clear();
+            Action fillScenes=()=>{
+                while(backgrounds.DropDownItems.Count>0)backgrounds.DropDownItems[0].Dispose();
                 for(int i=0;i<Scenes.Ids.Length;i++){
                     int id=Scenes.Ids[i];
                     backgrounds.DropDownItems.Add(Scenes.Names[i],null,(o,a)=>Page("scene"+id));
@@ -406,6 +423,7 @@ partial class DeckHost {
                     backgrounds.DropDownItems.Add(cfg.Label(id).Replace("&","&&"),null,(o,a)=>Page("scene"+id));
                 }
             };
+            backgrounds.DropDownOpening+=(s,e)=>fillScenes();
             backgrounds.DropDownItems.Add("…");
             menu.Items.Add(backgrounds);
             if(github){
@@ -449,10 +467,15 @@ partial class DeckHost {
             DateTime restartAfter=DateTime.MinValue;
             var timer=new System.Windows.Forms.Timer{Interval=1000};
             timer.Tick+=(s,e)=>{
+                if(verify){
+                    timer.Stop();fillScenes();fillScenes();
+                    Environment.ExitCode=pages.DropDownItems.Count==6&&backgrounds.DropDownItems.Count==5&&switches.Length==13?0:11;
+                    Application.Exit();return;
+                }
                 if(edit.WaitOne(0))ShowEditor();
                 if(sleepSignal.WaitOne(0))SleepPanel();
                 if(wakeSignal.WaitOne(0))WakePanel();
-                for(int i=0;i<modes.Length;i++)if(switches[i].WaitOne(0))Page(modes[i]);
+                for(int i=0;i<switches.Length;i++)if(switches[i].WaitOne(0))Page(modes[i]);
                 if(power.Tick(DateTime.UtcNow))SyncPower();
                 if(tick%30==0&&!paused)ReadBattery();
                 if(tick%300==10&&!paused)RefreshEnergy(0);
@@ -483,9 +506,13 @@ partial class DeckHost {
                 Sample();if(++tick%2==0){RefreshHtml();CheckConfig();}if(tick%4==0&&(activate||configPending||DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000))ThreadPool.QueueUserWorkItem(x=>Connect());
                 status.Text=tray.Text="D×E · "+Status();
             };
-            BindMonitor();timer.Start();Usb("Запуск D×E "+Version());QueueConnect();
+            if(verify){Environment.ExitCode=12;timer.Interval=50;}
+            else{BindMonitor();Usb("Запуск D×E "+Version());QueueConnect();}
+            timer.Start();
             if(Array.IndexOf(args,"--settings")>=0)ShowEditor();
-            try{Application.Run();}finally{Exit();update.Dispose();foreach(var sw in switches)sw.Dispose();}
+            try{Application.Run();}finally{
+                if(verify){done=true;srv.Stop();tray.Dispose();menu.Dispose();}else Exit();
+                update.Dispose();foreach(var sw in switches)sw.Dispose();}
         }
     }
 }

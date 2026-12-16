@@ -5,7 +5,7 @@
 **Сенсорный USB-пульт для Windows из Android-телефона**
 
 [![Сборка и тесты](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Версия 2.7.0](https://img.shields.io/badge/D%C3%97E-2.7.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.7.0)
+[![Версия 2.7.1](https://img.shields.io/badge/D%C3%97E-2.7.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.7.1)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,13 +18,13 @@
 
 </div>
 
-> **Windows 2.7.0 · Android 2.5.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
+> **Windows 2.7.1 · Android 2.5.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
 
 Подключите телефон к ноутбуку, чтобы одним касанием открыть проект, проверить загрузку ПК или выключить звук. Переставьте кабель в домашний компьютер, и телефон получит его раскладку. На экране видно имя подключённого ПК.
 
 Панель работает на весь экран через USB. Для неё достаточно штатной прошивки, root и Wi-Fi не нужны. У D×E собственные экраны управления. Перетаскивать на телефон окна Windows нельзя.
 
-## Windows 2.7.0 · Живые фоны
+## Windows 2.7.1 · Живые фоны
 
 Выберите «Берег», «Неон», «Орбиту», «Север» или «Пульс». Каждая анимация длится 30 секунд и повторяется без звука. В [настройках Windows](docs/images/art.png) есть ещё два места для своих фото или видео. Переключайтесь с телефона или через **Быстрый выбор фона** у значка D×E в Windows.
 
