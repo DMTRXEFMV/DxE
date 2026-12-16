@@ -38,9 +38,10 @@ try {
         }
         $motion='true'
     }
+    $art=ConvertTo-Json -InputObject $posters -Compress
     foreach ($page in 'deck','ai','game','art','analytics','tracker') {
-        $art=if($page -eq 'art'){ConvertTo-Json -InputObject $posters -Compress}else{'{}'}
-        $demo=$mock.Replace('DEMO_ART',$art).Replace('DEMO_MOTION',$motion)
+        $play=if($page -eq 'art'){$motion}else{'false'}
+        $demo=$mock.Replace('DEMO_ART',$art).Replace('DEMO_MOTION',$play)
         $p = $panel.Replace($init, $demo.Replace('DEMO_PAGE',$page) + [Environment]::NewLine + $init)
         $p | Set-Content (Join-Path $dest "$page.html") -Encoding utf8NoBOM
     }

@@ -21,7 +21,7 @@ if(!demoMotion)sample.deck.motion=false;
 if(demoMotion&&sample.page==='art-preview'){
  const slugs=['coast','neon','north','','orbit','pulse'];
  sample.game.media=[{scene:3,video:true,id:'demo1',label:'Видео 16∶9'},{scene:6,video:false,id:'demo2',label:'Фото 4∶3'}];
- sample.deck.art={fill:0};
+ sample.deck.art={fill:0,start:1};
  sample.game.active=-1;
  window.gallery={
   select(id){if(page!=='art')change('art');chooseScene(id);render()},
