@@ -223,7 +223,7 @@ internal sealed partial class StudioWindow {
             }else rect.Inflate(-5*u,-2*u);
             if(Image!=null){
                 bool thumb=TextImageRelation==TextImageRelation.ImageAboveText&&Image.Width>Image.Height*1.4;
-                int w=(int)Math.Round((thumb?150:34)*u),h=(int)Math.Round((thumb?72:34)*u);
+                int w=thumb?Math.Min(Width-(int)(14*u),(int)(150*u)):(int)Math.Round(34*u),h=thumb?(int)Math.Round(w*.45):w;
                 int y=(int)Math.Round((Height-h-27*u)/2f);
                 ArtImage(g,Image,new Rectangle((Width-w)/2,y,w,h));
                 rect.Y=y+h+4*u;rect.Height=23*u;

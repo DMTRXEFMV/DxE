@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.6.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.7.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -115,11 +115,14 @@ partial class DeckHost {
     static string Adb(string args,int ms){
         using(Process p=new Process()){
             p.StartInfo=new ProcessStartInfo(adb,args){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
-            p.Start();if(!p.WaitForExit(ms)){try{p.Kill();}catch{}return "";}
-            return p.ExitCode==0?p.StandardOutput.ReadToEnd().Trim():"";
+            p.Start();
+            var output=p.StandardOutput.ReadToEndAsync();
+            p.BeginErrorReadLine();
+            if(!p.WaitForExit(ms)){try{p.Kill();}catch{}return null;}
+            return p.ExitCode==0&&output.Wait(1500)?output.Result.Trim():null;
         }
     }
-    static string Device(string args){return Adb("-s "+serial+" "+args,6000);}
+    static string Device(string args){return Adb("-s "+serial+" "+args,6000)??"";}
     static string InstallCommand(string args,int timeout){
         using(var p=new Process()){
             p.StartInfo=new ProcessStartInfo(adb,"-s "+serial+" "+args){
@@ -140,18 +143,35 @@ partial class DeckHost {
     static void Connect(){
         if(done||Interlocked.Exchange(ref busy,1)!=0)return;
         try{
-            var match=Regex.Matches(Adb("devices",5000),@"(?m)^([a-zA-Z0-9_-]+)\s+device\s*$");
+            // Cold USB enumeration after hibernation can outlast a normal device query.
+            if(!adbReady){
+                Usb("Запуск ADB");
+                if(Adb("start-server",25000)==null){mode=0;activate=true;Usb("ADB не запустился · повтор");return;}
+                adbReady=true;
+            }
+            var devices=Adb("devices",12000);
+            if(devices==null){adbReady=false;mode=0;activate=true;Usb("ADB не ответил · повтор");return;}
+            var match=Regex.Matches(devices,@"(?m)^([a-zA-Z0-9_-]+)\s+device\s*$");
             if(match.Count!=1||(serial!=""&&match[0].Groups[1].Value!=serial)){
-                mode=match.Count>1?4:0;activate=true;applied=false;return;
+                mode=match.Count>1?4:0;activate=true;applied=false;handshake.Reset();
+                Usb(mode==4?"Несколько устройств":devices.Contains("unauthorized")?"Ожидание разрешения USB":
+                    devices.Contains("offline")?"Устройство не готово":match.Count==1?"Другое устройство":"Ожидание USB");
+                return;
             }
             if(serial=="")serial=match[0].Groups[1].Value;
             string line=Device("reverse --list");
             string pair=endpoint+" tcp:"+port;
-            if(!line.Contains(pair)){
-                if(line.Contains(endpoint+" ")){mode=3;return;}
+            if(!MatchesBinding(line,pair)){
+                if(line.Contains(endpoint+" ")&&!ReclaimBinding(line)){mode=3;Usb("Порт занят");return;}
                 activate=true;
                 Device("reverse --no-rebind "+pair);
-                if(!Device("reverse --list").Contains(pair)){mode=3;return;}
+                if(!MatchesBinding(Device("reverse --list"),pair)){mode=3;Usb("Не удалось открыть туннель USB");return;}
+                try{File.WriteAllText(BindingRecord(),port.ToString(CultureInfo.InvariantCulture));}catch{}
+                handshake.Reset();Usb("Туннель USB готов");
+            }
+            long beat=Interlocked.Read(ref last);
+            if(handshake.Retry(DateTime.UtcNow.Ticks,beat>0,!activate&&!paused&&MonitorOn&&Options.Wake&&mode==1)){
+                activate=true;Usb("Нет ответа панели · повтор запуска");
             }
             if(!paused&&MonitorOn&&Options.Wake&&!activate&&mode==1&&Interlocked.Read(ref last)>0&&
                DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>(Options.Disconnect+5)*TimeSpan.TicksPerSecond){
@@ -165,22 +185,25 @@ partial class DeckHost {
                     bool manual=AndroidUpdate.Requested;AndroidUpdate.Requested=false;
                     installed=AndroidUpdate.Ensure(folder,serial,installed,manual,Release.Root,InstallCommand);
                 }
-                if(!installed){mode=2;configPending=false;canManage=false;return;}
+                if(!installed){mode=2;configPending=false;canManage=false;activate=true;Usb("Ожидание доступности APK");return;}
                 int code=AndroidUpdate.InstalledCode(InstallCommand("shell dumpsys package "+pkg,6500));
                 canManage=code>=6;canReport=code>=7;
                 if(configPending||!applied&&Options.Enabled)ConfigureMonitor();
                 mode=1;ReadBattery();
-                if(paused||power.Locked||power.Suspended)return;
+                if(paused||power.Paused){paused=true;Usb("Ожидание пробуждения");return;}
                 bool wake=MonitorOn&&(Options.Wake||forceWake);forceWake=false;
                 if(wake)PulseWake();
                 if(paused||done)return;
                 token=Secret();videoTicket=Secret();
                 Interlocked.Exchange(ref last,0);
+                Usb("Запуск панели");
                 string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token+(wake?" --ez monitor_wake true":""));
-                mode=r.Contains("Starting:")?1:2;if(mode==2)activate=true;
+                mode=r.Contains("Starting:")?1:2;
+                if(mode==2){activate=true;Usb("Не удалось запустить панель");}
+                else handshake.Sent(DateTime.UtcNow.Ticks);
                 if(mode==1&&canReport)RefreshEnergy(3500);
             }
-        }catch{mode=0;}finally{Interlocked.Exchange(ref busy,0);}
+        }catch{mode=0;adbReady=false;activate=true;Usb("Ошибка связи · повтор");}finally{Interlocked.Exchange(ref busy,0);}
     }
     internal static Tile Resolve(string id){
         var parts=id.Split('/');
@@ -265,12 +288,12 @@ partial class DeckHost {
                 var match=Regex.Match(request,@"^GET /media/[0-9a-f]{48}/([0-9a-f]{32}) HTTP/");
                 // WebView can pause reading for many seconds when its video buffer fills.
                 c.SendTimeout=60000;
-                if(match.Success&&Looks.StreamVideo(Games.Video(match.Groups[1].Value),range,stream))return;
+                if(match.Success&&Looks.StreamVideo(Games.Video(match.Groups[1].Value)??Scenes.Video(match.Groups[1].Value),range,stream))return;
             }
             else if(!done&&auth.Length==48&&auth==token){
                 var path=request.Split(' ');
                 if(path.Length==3&&path[0]=="GET"&&path[1]=="/state"){
-                    body=state.TrimEnd('}')+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks);
+                    body=state.TrimEnd('}')+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)Usb("Панель ответила");
                 }else if(paused){status=403;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/analytics"){
                     body=CodexStats.Analytics(current);status=200;
@@ -293,8 +316,12 @@ partial class DeckHost {
                         try{status=Launch.Run(DeckConfig.Builtin(action))?200:409;}catch{status=409;}
                         body=status==200?"ok":"failed";
                     }
-                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/picture"){
-                    body=Games.Picture();status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&Regex.IsMatch(path[1],@"\A/picture/[a-f0-9]{32}\z")){
+                    body=Games.Picture(path[1].Substring(9));status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&Regex.IsMatch(path[1],@"\A/poster/[01245]\z")){
+                    body=Scenes.Poster(path[1][8]-'0');status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&Regex.IsMatch(path[1],@"\A/ambient/[01245]/(wide|pad|mini)\z")){
+                    body=Scenes.Request(path[1][9]-'0',path[1].Substring(11));status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&path[1].StartsWith("/game/")&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000){
                     try{status=Games.Press(path[1].Substring(6))?200:409;}catch{status=409;}
                     body=status==200?"ok":"failed";
@@ -316,7 +343,7 @@ partial class DeckHost {
     }
     static void Exit(){
         UnbindMonitor();done=true;tray.Visible=false;token="";srv.Stop();
-        try{if(serial!=""&&Device("reverse --list").Contains(endpoint+" tcp:"+port))Device("reverse --remove "+endpoint);}catch{}
+        try{if(serial!=""&&MatchesBinding(Device("reverse --list"),endpoint+" tcp:"+port))Device("reverse --remove "+endpoint);}catch{}
         tray.Dispose();
     }
     static string Status(){
@@ -350,7 +377,7 @@ partial class DeckHost {
             Games.Load();
             bool managed=args.Length>=2&&args[0]=="--managed";
             var update=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Upgrade.v2");
-            string[] modes={"deck","ai","game","art","analytics","tracker"};
+            string[] modes={"deck","ai","game","art","analytics","tracker","scene0","scene1","scene2","scene3","scene4","scene5","scene6"};
             var switches=Array.ConvertAll(modes,n=>new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Page."+n));
             settingsContext=new WindowsFormsSynchronizationContext();
             srv=new TcpListener(IPAddress.Loopback,0);srv.Start();
@@ -366,6 +393,21 @@ partial class DeckHost {
             string[] captions={"Пульт","Codex","Game","Заставка","Аналитика","Задачи"};
             for(int i=0;i<modes.Length;i++){int j=i;pages.DropDownItems.Add(captions[j],null,(s,e)=>Page(modes[j]));}
             menu.Items.Add(pages);
+            var backgrounds=new ToolStripMenuItem("Быстрый выбор фона");
+            backgrounds.DropDownOpening+=(s,e)=>{
+                backgrounds.DropDownItems.Clear();
+                for(int i=0;i<Scenes.Ids.Length;i++){
+                    int id=Scenes.Ids[i];
+                    backgrounds.DropDownItems.Add(Scenes.Names[i],null,(o,a)=>Page("scene"+id));
+                }
+                var cfg=Games.Copy();
+                foreach(int n in new[]{3,6})if(!String.IsNullOrEmpty(cfg.FileFor(n))){
+                    int id=n;
+                    backgrounds.DropDownItems.Add(cfg.Label(id).Replace("&","&&"),null,(o,a)=>Page("scene"+id));
+                }
+            };
+            backgrounds.DropDownItems.Add("…");
+            menu.Items.Add(backgrounds);
             if(github){
                 var releases=new ToolStripMenuItem("GitHub · D×E "+GitHubUpdates.Version(version));
                 var stateInfo=releases.DropDownItems.Add("");stateInfo.Enabled=false;
@@ -395,6 +437,9 @@ partial class DeckHost {
                 menu.Items.Add(updates);
             }
             menu.Items.Add("Устройство…",null,(s,e)=>ShowEditor(6));
+            menu.Items.Add("Журнал USB…",null,(s,e)=>{
+                try{Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"notepad.exe"),"\""+UsbLog+"\""){UseShellExecute=false});}catch{}
+            });
             menu.Items.Add("Разбудить панель",null,(s,e)=>WakePanel());
             menu.Items.Add("Погасить экран",null,(s,e)=>SleepPanel());
             menu.Items.Add("Выход",null,(s,e)=>Application.Exit());
@@ -438,7 +483,7 @@ partial class DeckHost {
                 Sample();if(++tick%2==0){RefreshHtml();CheckConfig();}if(tick%4==0&&(activate||configPending||DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>40000000))ThreadPool.QueueUserWorkItem(x=>Connect());
                 status.Text=tray.Text="D×E · "+Status();
             };
-            BindMonitor();timer.Start();QueueConnect();
+            BindMonitor();timer.Start();Usb("Запуск D×E "+Version());QueueConnect();
             if(Array.IndexOf(args,"--settings")>=0)ShowEditor();
             try{Application.Run();}finally{Exit();update.Dispose();foreach(var sw in switches)sw.Dispose();}
         }

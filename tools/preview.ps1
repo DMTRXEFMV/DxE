@@ -1,4 +1,5 @@
 # PowerShell 7. Self-contained HTML previews using only sample data and bundled artwork.
+param([string]$ScenesDirectory)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot)
 try {
@@ -22,9 +23,30 @@ try {
     $panel = $panel.Replace('/*FONTS*/', ($fonts -join [Environment]::NewLine)).Replace($start, "token='';").Replace($session,'')
     $panel = $panel.Replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="connect-src ''none''; img-src data:; font-src data:; media-src ''none''">')
     $mock = $mock.Replace('DEMO_ICONS', (ConvertTo-Json -InputObject $icons -Compress))
+    $posters=@{}
+    foreach($n in 0,1,2,4,5){
+        $posters["$n"]='data:image/png;base64,'+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "src/assets/scene$n.png")))
+    }
+    $motion='false'
+    if($ScenesDirectory){
+        foreach($slug in 'coast','neon','orbit','north','pulse'){
+            foreach($size in 'wide','pad','mini'){Copy-Item -LiteralPath (Join-Path $ScenesDirectory "$slug-$size.mp4") -Destination $dest.FullName -Force}
+        }
+        $panel=$panel.Replace("media-src 'none'","media-src 'self' file: blob:").Replace("img-src data:","img-src data: blob: file:")
+        foreach($sample in 'studio.png','demo.mp4','demo.png','sample0.jpg','sample1.jpg','sample2.jpg','sample3.jpg','sample4.jpg','sample5.jpg','sample6.jpg'){
+            Copy-Item -LiteralPath (Join-Path $ScenesDirectory $sample) -Destination $dest.FullName -Force
+        }
+        $motion='true'
+    }
     foreach ($page in 'deck','ai','game','art','analytics','tracker') {
-        $p = $panel.Replace($init, $mock.Replace('DEMO_PAGE',$page) + [Environment]::NewLine + $init)
+        $art=if($page -eq 'art'){ConvertTo-Json -InputObject $posters -Compress}else{'{}'}
+        $demo=$mock.Replace('DEMO_ART',$art).Replace('DEMO_MOTION',$motion)
+        $p = $panel.Replace($init, $demo.Replace('DEMO_PAGE',$page) + [Environment]::NewLine + $init)
         $p | Set-Content (Join-Path $dest "$page.html") -Encoding utf8NoBOM
+    }
+    if($ScenesDirectory){
+        $content=[Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $dest 'art.html')))
+        (Get-Content tools/showcase.html -Raw).Replace('PANEL_CONTENT',$content) | Set-Content (Join-Path $dest 'showcase.html') -Encoding utf8NoBOM
     }
     Write-Output $dest.FullName
 } finally { Pop-Location }

@@ -5,26 +5,36 @@
 **Turn an Android phone into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.6.0](https://img.shields.io/badge/D%C3%97E-2.6.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.6.0)
+[![Release 2.7.0](https://img.shields.io/badge/D%C3%97E-2.7.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.7.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
 
 [Русский](README.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-[![Ten recent Codex chats with status, unread dots and context rings](docs/images/tracker.png)](docs/images/tracker.png)
+[![D×E ambient mode with five scenes and two custom files](docs/images/ambient.png)](docs/images/ambient.png)
 
 **[Download for Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/DxE/releases)
 
 </div>
 
-> **Windows 2.6.0 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.7.0 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
+## Windows 2.7.0 · Live backgrounds
+
+Choose from five silent 30-second loops or assign two of your own photos or videos in [Windows settings](docs/images/art.png). Switch from the phone or the Windows tray.
+
+[![Five D×E scenes in a short time-lapse](docs/images/scenes.webp)](docs/images/scenes.webp)
+
+The clock moves to the left or top when there is room. Hiding it centres the frame without restarting playback. You can schedule a night scene, rotate scenes and return from idle mode with a tap. Windows fetches the selected clip from GitHub on demand, verifies its SHA-256 digest and caches it locally. The tray menu also includes a USB log for startup and reconnection.
+
 ## Windows 2.6.0 · Task tracker
+
+[![Ten recent Codex chats with status, unread dots and context rings](docs/images/tracker.png)](docs/images/tracker.png)
 
 Open **Задачи** to see your ten most recent local Codex chats. Priority sorting puts questions first, followed by errors, unread replies and active tasks. The **Новые** filter also finds unread replies in older chats.
 
@@ -89,9 +99,9 @@ Double-click the tray icon to edit the active layout. Drag a tile to move it, ch
 
 ## Ambient mode
 
-[![Synthwave clock](docs/images/ambient.png)](docs/images/ambient.png)
+[![Ambient settings](docs/images/art.png)](docs/images/art.png)
 
-[Choose a scene](docs/images/art.png), a local image or a video. Hide the clock, set a 10- or 25-minute timer or dim the scene at night. Videos that would have empty bars on both sides move to the right, with a clock and date on the left. Matching videos stay full-screen. The original framing is preserved.
+Pick a start scene, night dimming or a 10- or 25-minute timer. For personal media choose black, blurred or patterned margins.
 
 When unplugged, the phone can use the optional [D×E landscape home screen](docs/HOME.md).
 
@@ -127,7 +137,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.6.0 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.7.0 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

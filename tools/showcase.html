@@ -1,0 +1,47 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D×E 2.7.0 · Живые фоны</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0f12;color:#f5f6fa;font:15px "Segoe UI",sans-serif}main{max-width:1512px;margin:auto;padding:2.1vw 3.6vw}header,.row,.pick,section,footer{display:flex;align-items:center;gap:10px}header{justify-content:space-between;margin-bottom:1.55vw;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.7px}.brand i{border-radius:8px;display:grid;place-items:center;background:#d3fb64;color:#15161b;width:33px;height:33px;font:900 28px Arial}small{color:#acb4c1;font-size:13px;font-weight:500;letter-spacing:0}button,select,.file{font:600 14px "Segoe UI";color:inherit;background:#1d2128;border:1px solid #313741;border-radius:10px;cursor:pointer;padding:11px 16px}
+button:hover,.file:hover{border-color:#d3fb64}button.sel{background:#d3fb64;color:#161914;border-color:#d3fb64}
+#stage{margin:auto;position:relative;overflow:hidden;border-radius:22px;box-shadow:0 10px 38px #0007;border:1px solid #333842;background:#08090b}
+iframe{position:absolute;inset:0;border:0;transform-origin:top left}
+#scenes{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin:20px auto}
+#scenes button{display:flex;align-items:center;gap:10px;padding:8px;text-align:left}#scenes img{width:47%;aspect-ratio:1.8;object-fit:cover;border-radius:5px}
+footer{justify-content:space-between;flex-wrap:wrap;border-top:1px solid #2c3037;padding-top:18px}a{color:#d3fb64}input{display:none}.row,.pick{flex-wrap:wrap}.label{margin-top:20px;color:#a6aeb9;line-height:1.5}
+@media(max-width:1050px){#scenes{grid-template-columns:repeat(4,1fr)}header{gap:16px}}@media(max-width:650px){#scenes{grid-template-columns:repeat(2,1fr)}}
+</style><main><header><div class="brand row"><i>Х</i>D×E <small>2.7.0</small> &nbsp; Живые фоны</div>
+<div class="pick" id="sizes"><button class="sel">Redmi 9A</button><button>Планшет 16∶10</button><button>Планшет 4∶3</button><small id="size"></small></div></header>
+<div id="stage"><iframe title="Панель D×E" allow="autoplay"></iframe></div>
+<section id="scenes"></section><footer>
+<div class="row"><button id="clock">Часы вкл / выкл</button>
+<select aria-label="Поля" id="fill"><option>Чёрные поля</option><option>Размытие</option><option>Графит D×E</option></select></div>
+<div class="row"><label class="file">Выбрать файл 1<input type="file" accept="image/jpeg,image/png,video/mp4,video/webm"></label>
+<label class="file">Выбрать файл 2<input type="file" accept="image/jpeg,image/png,video/mp4,video/webm"></label>
+<a href="studio.png" target="_blank">Настройки Windows ↗</a></div></footer>
+<p class="label">Для проверки расположения часов выберите «Видео» или «Фото» и смените формат экрана. Нажмите на фон, чтобы вернуть меню. Выбранные файлы доступны только в этом окне.</p>
+</main><script>
+const el=s=>document.querySelector(s),frame=el('iframe'),stage=el('#stage'),sizes=[[1600,720],[1280,800],[1024,768]],buttons=[...document.querySelectorAll('#sizes button')];
+let index=0,active,urls=[];
+const deck=()=>frame.contentWindow.gallery;
+function resize(i){
+ index=i;const [w,h]=sizes[i],scale=Math.min((el('main').clientWidth-innerWidth*.072)/w,Math.max(300,innerHeight*.62)/h);
+ stage.style.width=w*scale+2+'px';stage.style.height=h*scale+2+'px';
+ frame.width=w;frame.height=h;frame.style.transform='scale('+scale+')';el('#size').textContent=w+' × '+h;
+ buttons.forEach((b,j)=>b.classList.toggle('sel',i===j))
+}
+buttons.forEach((b,i)=>b.onclick=()=>{resize(i);if(deck())deck().select(Math.max(0,deck().current()))});
+window.onresize=()=>resize(index);resize(0);
+const names=[[0,'Берег'],[1,'Неон'],[4,'Орбита'],[2,'Север'],[5,'Пульс'],[3,'Видео'],[6,'Фото']];
+for(const [id,name] of names){
+ const b=document.createElement('button');b.innerHTML='<img alt="" src="sample'+id+'.jpg">'+name;b.onclick=()=>deck().select(id);el('#scenes').append(b)
+}
+el('#clock').onclick=()=>deck().clock();el('#fill').onchange=e=>deck().fill(e.target.selectedIndex);
+document.querySelectorAll('input').forEach((input,i)=>input.onchange=()=>{
+ const f=input.files[0];if(!f)return;
+ if(urls[i])URL.revokeObjectURL(urls[i]);urls[i]=URL.createObjectURL(f);deck().file(i,urls[i],f.type.startsWith('video/'));
+ el('#scenes').children[i+5].textContent='Свой '+(i+1)
+});
+setInterval(()=>{if(!deck())return;const id=deck().current();if(active===id)return;active=id;names.forEach(([n],i)=>el('#scenes').children[i].classList.toggle('sel',id===n))},180);
+frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob('PANEL_CONTENT'),x=>x.charCodeAt(0)));
+</script></html>

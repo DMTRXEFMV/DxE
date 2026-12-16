@@ -206,26 +206,51 @@ internal sealed partial class StudioWindow : Form {
         L(page,"Если RTSS не передаёт FPS активной игры, панель показывает прочерк.",5,412,698,38,9,true);
     }
     void Art(){
-        string[] names={"Берег","Синтвейв","Север","Свой файл"};
-        for(int i=0;i<4;i++){int j=i;
-            var b=B(page,names[i],5+i*176,12,168,122,()=>{
-                if(j==3&&String.IsNullOrEmpty(games.Image)){PickMedia();return;}
-                d.Scene=j;Draw();
-            },j==d.Scene);
-            var raw=Looks.Thumb("scene"+i);
-            if(raw!=null){b.Image=raw;b.TextImageRelation=TextImageRelation.ImageAboveText;}
+        for(int i=0;i<Scenes.Ids.Length;i++){
+            int id=Scenes.Ids[i];
+            var b=B(page,Scenes.Names[i],5+i*141,0,134,103,()=>{d.Scene=id;Draw();},d.Scene==id);
+            b.Image=Looks.Thumb("scene"+id);b.TextImageRelation=TextImageRelation.ImageAboveText;
         }
-        L(page,"Файл заставки",5,151,692,30,10);
-        L(page,String.IsNullOrEmpty(games.Image)?"Файл не выбран":games.Image,5,186,692,34,9,true);
-        B(page,"Выбрать фото или видео",5,232,330,42,PickMedia);
-        B(page,"Убрать файл",350,232,202,42,()=>{games.Image="";d.Scene=0;Draw();});
-        Toggle("Движение и воспроизведение видео",302,d.Animate,x=>d.Animate=x);
-        Toggle("Ночной режим с 22 до 7 часов",354,d.Night,x=>d.Night=x);
-        L(page,"Видео MP4 или WebM передаётся по USB без звука. Фото PNG или JPEG до 5 МБ.",5,409,696,47,9,true);
+        for(int i=0;i<2;i++){
+            int id=i==0?3:6,y=115+i*44;
+            string file=games.FileFor(id);
+            B(page,"Свой "+(i+1),5,y,88,35,()=>{if(String.IsNullOrEmpty(file))PickMedia(id);else{d.Scene=id;Draw();}},d.Scene==id);
+            Input(games.Label(id),101,y,147,14,v=>{if(id==3)games.Label1=v;else games.Label2=v;});
+            L(page,String.IsNullOrEmpty(file)?"Фото или видео":Path.GetFileName(file),260,y,224,35,9,true);
+            B(page,"Выбрать",488,y,109,35,()=>PickMedia(id));
+            B(page,"Убрать",606,y,98,35,()=>{
+                if(id==3)games.Image="";else games.Image2="";
+                if(d.Scene==id)d.Scene=0;
+                if(d.ArtNight==id)d.ArtNight=-1;
+                Draw();
+            }).Enabled=!String.IsNullOrEmpty(file);
+        }
+        int[] all=Scenes.Ids.Concat(new[]{3,6}.Where(i=>!String.IsNullOrEmpty(games.FileFor(i)))).ToArray();
+        int[] night=new[]{-1}.Concat(all).ToArray();
+        string[] labels=new[]{"Без смены"}.Concat(Scenes.Names).Concat(all.Skip(5).Select(i=>games.Label(i))).ToArray();
+        int[] slides={0,5,15,30,60},idle={0,1,5,10,15,30};
+        Func<int,string> minutes=n=>n==0?"Выкл":n+" мин";
+        L(page,"При открытии",5,210,165,34,10,true);
+        Select(new[]{"Последний фон","Выбранный фон","Случайный фон"},d.ArtStart,158,210,182,i=>d.ArtStart=i);
+        L(page,"Ночью · 22–7",369,210,145,34,10,true);
+        Select(labels,Math.Max(0,Array.IndexOf(night,d.ArtNight)),521,210,183,i=>d.ArtNight=night[i]);
+        L(page,"Смена фона",5,251,150,34,10,true);
+        Select(slides.Select(minutes).ToArray(),Array.IndexOf(slides,d.ArtSlide),158,251,182,i=>d.ArtSlide=slides[i]);
+        L(page,"При простое",369,251,150,34,10,true);
+        Select(idle.Select(minutes).ToArray(),Array.IndexOf(idle,d.ArtDelay),521,251,183,i=>d.ArtDelay=idle[i]);
+        L(page,"Поля без часов",5,292,150,34,10,true);
+        Select(new[]{"Чёрные","Размытие","Графит D×E"},d.ArtFill,158,292,182,i=>d.ArtFill=i);
+        SmallSwitch("Экономичный режим",369,292,d.ArtEco,x=>d.ArtEco=x);
+        SmallSwitch("Движение и видео",5,335,d.Animate,x=>d.Animate=x);
+        SmallSwitch("Затемнять ночью",369,335,d.Night,x=>d.Night=x);
+        L(page,"Тап по заставке после простоя возвращает прошлую вкладку. Ночью выбранная сцена имеет приоритет над автоматической сменой.",5,373,697,47,9,true);
+        L(page,"Анимации загружаются с GitHub один раз. Свои файлы остаются на ПК.",5,422,697,31,9,true);
     }
-    void PickMedia(){
+    void PickMedia(int id){
         string file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.mp4;*.webm");
-        if(file==null)return;games.Image=file;d.Scene=3;Draw();
+        if(file==null)return;
+        if(id==3)games.Image=file;else games.Image2=file;
+        d.Scene=id;Draw();
     }
     string search="",section="";
     bool editingSchedule;
@@ -358,8 +383,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.6.0",5,269,690,37,12);
-        L(page,"На вкладке «Задачи» видны десять недавних чатов. Свайп вправо закрепляет чат, влево скрывает. В Codex теперь шесть мест рядом с общими лимитами.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.7.0",5,269,690,37,12);
+        L(page,"Пять живых фонов и два своих файла. Часы занимают свободное место слева или сверху. Без часов кадр в центре. При запуске Windows панель проверяет USB и повторяет подключение.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

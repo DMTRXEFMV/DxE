@@ -33,6 +33,12 @@ public class DeckConfig {
     public int Face {get;set;}
     public int Clock {get;set;}
     public int Scene {get;set;}
+    public int ArtStart {get;set;}
+    public int ArtNight {get;set;}
+    public int ArtDelay {get;set;}
+    public int ArtSlide {get;set;}
+    public int ArtFill {get;set;}
+    public bool ArtEco {get;set;}
     public bool Night {get;set;}
     public bool Animate {get;set;}
     public bool Alerts {get;set;}
@@ -48,7 +54,7 @@ public class DeckConfig {
     public bool ShowTitles {get;set;}
     public WorkSchedule Schedule {get;set;}
     public MonitorOptions Monitor {get;set;}
-    public DeckConfig(){Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public DeckConfig(){ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app"};
@@ -82,7 +88,8 @@ public class DeckConfig {
         return null;
     }
     public void Validate(){
-        if(Accent<0||Accent>6||Face<0||Face>3||Clock<0||Clock>4||Scene<0||Scene>3)throw new FormatException("Проверьте оформление.");
+        if(Accent<0||Accent>6||Face<0||Face>3||Clock<0||Clock>4||Scene<0||Scene>6||ArtStart<0||ArtStart>2||ArtNight< -1||ArtNight>6||ArtFill<0||ArtFill>2||
+            !new[]{0,1,5,10,15,30}.Contains(ArtDelay)||!new[]{0,5,15,30,60}.Contains(ArtSlide))throw new FormatException("Проверьте оформление.");
         if(Active<0||Active>1||Profiles==null||Profiles.Length!=2)throw new FormatException("Неверный профиль.");
         if(Monitor==null)Monitor=new MonitorOptions();
         Monitor.Validate();
@@ -131,7 +138,7 @@ public class DeckConfig {
     }
     public string PublicState(string revision){
         return new JavaScriptSerializer().Serialize(new{rev=revision,active=Active,profile=Environment.MachineName,
-            accent=Accent,font=Face,clock=Clock,scene=Scene,night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,labels=Labels,arrows=Arrows,
+            accent=Accent,font=Face,clock=Clock,scene=Scene,art=new{start=ArtStart,night=ArtNight,idle=ArtDelay,slide=ArtSlide,fill=ArtFill,eco=ArtEco},night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,labels=Labels,arrows=Arrows,
             tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind,site=t.Kind=="url"?new Uri(t.Target).Host:""}).ToArray()});
     }
 }

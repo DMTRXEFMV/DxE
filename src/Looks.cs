@@ -198,9 +198,9 @@ internal static class Looks {
             long left=end-start+1;
             string type=Path.GetExtension(path).ToLowerInvariant()==".mp4"?"video/mp4":"video/webm";
             var hdr=Encoding.ASCII.GetBytes("HTTP/1.1 "+(m.Success?"206 Partial Content":"200 OK")+"\r\nContent-Type: "+type+"\r\nAccept-Ranges: bytes\r\nContent-Length: "+left+(m.Success?"\r\nContent-Range: bytes "+start+"-"+end+"/"+f.Length:"")+"\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
-            output.Write(hdr,0,hdr.Length);f.Position=start;
-            var b=new byte[65536];int n;
-            while(left>0&&(n=f.Read(b,0,(int)Math.Min(b.Length,left)))>0){output.Write(b,0,n);left-=n;}
+            var movie=new FastMovie(f,type=="video/mp4");
+            output.Write(hdr,0,hdr.Length);
+            movie.Write(output,start,left);
             return true;
         }
     }

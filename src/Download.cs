@@ -17,9 +17,11 @@ internal static class Download {
         return host=="github.com"||host=="release-assets.githubusercontent.com"||host=="objects.githubusercontent.com";
     }
     internal static byte[] Fetch(bool google){return Fetch(google,null);}
-    internal static byte[] Fetch(bool google,Action<string> trace){
+    internal static byte[] Fetch(bool google,Action<string> trace){return Read(google?Sdk:Latest,google,trace);}
+    internal static byte[] Scene(string url){return Read(url,false,null);}
+    static byte[] Read(string url,bool google,Action<string> trace){
         ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12;
-        Uri uri=new Uri(google?Sdk:Latest);
+        Uri uri=new Uri(url);
         var clock=Stopwatch.StartNew();
         for(int i=0;i<6;i++){
             if(!Allowed(uri,google))throw new InvalidDataException("Недопустимый адрес загрузки");

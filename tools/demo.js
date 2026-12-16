@@ -16,7 +16,38 @@ const sample = {
     name: 'Автосимулятор', mb: 6150, seconds: 737, fps: 96
   }
 };
-const sampleIcons = DEMO_ICONS;
+const sampleIcons = DEMO_ICONS, demoArt=DEMO_ART, demoMotion=DEMO_MOTION;
+if(!demoMotion)sample.deck.motion=false;
+if(demoMotion&&sample.page==='art-preview'){
+ const slugs=['coast','neon','north','','orbit','pulse'];
+ sample.game.media=[{scene:3,video:true,id:'demo1',label:'Видео 16∶9'},{scene:6,video:false,id:'demo2',label:'Фото 4∶3'}];
+ sample.deck.art={fill:0};
+ sample.game.active=-1;
+ window.gallery={
+  select(id){if(page!=='art')change('art');chooseScene(id);render()},
+  clock(){document.querySelector('[data-a="hide"]')?.click()},
+  fill(i){sample.deck.art.fill=i;layoutAmbient()},
+  current(){return page==='art'?scene:-1},
+  file(i,url,video){
+    const value=sample.game.media[i];
+    value.label='Свой '+(i+1);value.url=url;value.video=video;
+    this.select(value.scene)
+  }
+ };
+ const show=media;
+ media=async function(){
+  const item=files().find(x=>x.scene===scene);
+  if(!own(scene))return show();
+  const el=$('media'),m=document.createElement(item.video?'video':'img');
+  m.onloadedmetadata=m.onload=layoutAmbient;m.muted=m.loop=m.playsInline=true;
+  m.src=item.url||(scene===3?'demo.mp4':'demo.png');
+  el.append(m);if(item.video)m.play().catch(()=>{})
+ };
+ playBuiltIn=async function(el,variant){
+  const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;
+  v.src=slugs[scene]+'-'+variant+'.mp4';el.append(v);v.play().catch(()=>{})
+ }
+}
 api = async (path, method='GET') => {
   if (method !== 'GET') {
     if(path.startsWith('thread/')||path.startsWith('tracker/'))return 'demo';
@@ -24,6 +55,7 @@ api = async (path, method='GET') => {
     return 'ok';
   }
   const now=new Date(), ts=Math.floor(now.getTime()/1000);
+  if(path.startsWith('poster/'))return demoArt[path.split('/')[1]]||'';
   if (path === 'state') {
     sample.time=pad(now.getHours())+':'+pad(now.getMinutes());
     return JSON.stringify(sample);

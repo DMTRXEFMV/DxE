@@ -22,7 +22,7 @@ try {
     $shared = @('src\Release.cs','src\ReleaseKey.cs')
     New-Item -ItemType Directory -Force $Destination | Out-Null
     $public = $shared + @('src\Download.cs','src\GitHubUpdates.cs')
-    Build-Executable 'app\DeckApp.exe' winexe ($public + @('src\AndroidUpdate.cs','src\DeckHost.cs','src\Looks.cs','src\FrameRate.cs','src\StudioWindow.cs','src\StudioControls.cs','src\ExistingWindow.cs','src\RunningApps.cs','src\Editor.cs','src\Profiles.cs','src\Games.cs','src\CodexCatalog.cs','src\WeekIndex.cs','src\PhoneMonitor.cs','src\WorkSchedule.cs','src\EnergyHistory.cs','src\EnergyPage.cs','src\CodexStats.cs'))
+    Build-Executable 'app\DeckApp.exe' winexe ($public + @('src\AndroidUpdate.cs','src\DeckHost.cs','src\Scenes.cs','src\Looks.cs','src\FrameRate.cs','src\StudioWindow.cs','src\StudioControls.cs','src\ExistingWindow.cs','src\RunningApps.cs','src\Editor.cs','src\Profiles.cs','src\Games.cs','src\CodexCatalog.cs','src\WeekIndex.cs','src\PhoneMonitor.cs','src\WorkSchedule.cs','src\EnergyHistory.cs','src\EnergyPage.cs','src\CodexStats.cs'))
     Build-Executable "$Destination\WindowsStart.exe" winexe ($public + @('src\WindowsStart.cs'))
     Build-Executable "$Destination\DxE.exe" winexe ($shared + @('src\Starter.cs'))
     Build-Executable "$Destination\Pack.exe" exe ($shared + @('src\Pack.cs'))

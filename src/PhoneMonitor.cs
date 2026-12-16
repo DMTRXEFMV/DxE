@@ -44,7 +44,56 @@ internal class MonitorState {
     internal void Unlock(){LockDue=DateTime.MaxValue;Locked=false;}
 }
 
+// Launching the Activity does not prove that the WebView has loaded the panel.
+internal sealed class PanelHandshake {
+    long due;
+    int attempts;
+    internal void Reset(){attempts=0;due=0;}
+    internal void Sent(long now){due=now+(12+attempts*8)*TimeSpan.TicksPerSecond;}
+    internal bool Retry(long now,bool connected,bool mayWake){
+        if(connected){Reset();return false;}
+        if(!mayWake||due==0||now<due||attempts>=2)return false;
+        attempts++;due=0;return true;
+    }
+}
+
 partial class DeckHost {
+    static readonly PanelHandshake handshake=new PanelHandshake();
+    static bool adbReady;
+    static readonly object logGate=new object();
+    static string usbState="";
+    internal static readonly string UsbLog=Path.Combine(Release.Root,"usb.log");
+    // Record state changes only. Never log command lines, device IDs or session keys.
+    static void Usb(string state){
+        lock(logGate){
+            if(state==usbState)return;
+            usbState=state;
+            try{
+                Directory.CreateDirectory(Release.Root);
+                if(File.Exists(UsbLog)&&new FileInfo(UsbLog).Length>128*1024)File.Copy(UsbLog,UsbLog+".previous",true);
+                string msg=DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz")+"  "+state+Environment.NewLine;
+                if(File.Exists(UsbLog)&&new FileInfo(UsbLog).Length>128*1024)File.WriteAllText(UsbLog,msg);
+                else File.AppendAllText(UsbLog,msg);
+            }catch{}
+        }
+    }
+    static string BindingRecord(){
+        return Path.Combine(Release.Root,"link-"+Download.Hash(Encoding.UTF8.GetBytes(serial)).Substring(0,24)+".txt");
+    }
+    internal static bool MatchesBinding(string list,string pair){
+        return Regex.IsMatch(list,@"(?m)(?:^|[ \t])"+Regex.Escape(pair)+@"[ \t]*\r?$");
+    }
+    static bool ReclaimBinding(string list){
+        // Reclaim only a tunnel previously created on this PC for this device after an unclean exit.
+        try{
+            int old;
+            if(!Int32.TryParse(File.ReadAllText(BindingRecord()),out old)||old<1024||old>65535||
+               !MatchesBinding(list,endpoint+" tcp:"+old))return false;
+            if(System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(x=>x.Port==old))return false;
+            if(!MatchesBinding(Device("reverse --list"),endpoint+" tcp:"+old))return false;
+            Device("reverse --remove "+endpoint);Usb("Снят старый туннель D×E");return true;
+        }catch{return false;}
+    }
     static readonly MonitorState power=new MonitorState();
     static volatile bool paused,applied,canManage,forceWake,configPending;
     static volatile bool warm,canReport;
@@ -62,9 +111,10 @@ partial class DeckHost {
     static int readingHistory;
     [StructLayout(LayoutKind.Sequential)]struct InputTime {public uint Size,Time;}
     [DllImport("user32.dll")]static extern bool GetLastInputInfo(ref InputTime time);
-    static bool PcIdle(){
+    static bool PcIdle(){return PcIdleSeconds()>=300;}
+    static uint PcIdleSeconds(){
         var e=new InputTime{Size=8};
-        return GetLastInputInfo(ref e)&&unchecked((uint)Environment.TickCount-e.Time)>=300000U;
+        return GetLastInputInfo(ref e)?unchecked((uint)Environment.TickCount-e.Time)/1000U:0U;
     }
     internal static string EnergyStatus {get{
         if(mode!=1)return "Нет связи с телефоном";
@@ -105,7 +155,7 @@ partial class DeckHost {
         var o=Options;
         return new JavaScriptSerializer().Serialize(new{enabled=MonitorOn,asleep=paused,restore=o.ResumePage,
             brightness=o.Brightness(DateTime.Now.Hour,warm),loss=o.Disconnect,hot=warm,
-            idle=o.DimIdle&&MonitorOn&&PcIdle()});
+            idle=o.DimIdle&&MonitorOn&&PcIdle(),idleFor=PcIdleSeconds()});
     }
     static string BackupName(){
         return Path.Combine(Release.Root,"monitor-"+Download.Hash(Encoding.UTF8.GetBytes(serial)).Substring(0,24)+".txt");
@@ -205,7 +255,7 @@ partial class DeckHost {
     static void WakePanel(bool resetPage){
         power.Manual=false;
         if(power.Locked||power.Suspended)return;
-        paused=false;forceWake=true;activate=true;if(resetPage)page="";QueueConnect();
+        paused=false;forceWake=true;activate=true;Usb("Пробуждение");if(resetPage)page="";QueueConnect();
     }
     internal static void SleepPanel(){
         if(!MonitorOn||mode!=1){powerMessage="Включите «Монитор» и сохраните настройки";return;}
@@ -233,8 +283,8 @@ partial class DeckHost {
     }
     static void PowerEvent(object sender,PowerModeChangedEventArgs e){
         if(!Options.Enabled||!Options.Suspend)return;
-        if(e.Mode==PowerModes.Suspend){power.Suspended=true;Standby(true);}
-        else if(e.Mode==PowerModes.Resume){power.Suspended=false;if(!power.Paused)WakePanel();}
+        if(e.Mode==PowerModes.Suspend){Usb("Сон Windows");power.Suspended=true;Standby(true);}
+        else if(e.Mode==PowerModes.Resume){adbReady=false;Usb("Возобновление Windows");power.Suspended=false;if(!power.Paused)WakePanel();}
     }
     static void Ending(object sender,SessionEndingEventArgs e){
         if(!e.Cancel&&Options.ExitSleep)Standby(true);

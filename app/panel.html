@@ -165,26 +165,39 @@ body[data-font="3"] .tile .desc{font-size:1.06vw}
 .standby{flex:1;gap:1.2vw;font-size:1.8vw}
 .standby .ic{font-size:3.4vw;color:var(--x)}
 .standby span,.artnote{font-size:1.36vw;color:var(--s)}
-.screen.idle{--x:white;font-family:var(--ui)}
+.screen.idle{isolation:isolate;--x:white;font-family:var(--ui);background:#000}
+.screen.idle.pattern,.idle.topClock .clocktext,.idle.side .clocktext{
+ background:#101216 radial-gradient(#ffffff15 .07vw,transparent .08vw) 0 0/1.1vw 1.1vw}
+#bleed{position:absolute;inset:-9%;width:118%;height:118%;filter:blur(2.2vw) brightness(.53);z-index:-2}
 .scenery{top:0;bottom:0;left:0;right:0}
 body.saving #ambient *{animation-play-state:paused!important}
-#movieStatus{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#191d24ed;padding:1.35vw 2vw;border-radius:1vw;display:flex;gap:1vw;align-items:center;z-index:2}
+#movieStatus{position:absolute;top:66%;left:50%;transform:translate(-50%,-50%);background:#191d24ed;padding:1.04vw 1.6vw;border-radius:1vw;display:flex;gap:1vw;align-items:center;font-size:1.5vw;z-index:2}
 #movieStatus:before{content:'';border-radius:100%;width:.75vw;height:.75vw;background:var(--aux,#d1fb62)}
 #movieStatus button{padding:.7vw 1.15vw;border-radius:.75vw;color:#12150e;background:#d1fb62}
-.scenery video{display:block;width:100%;height:100%;object-fit:contain;background:black}
-.idle.side #media{left:var(--side)}
-.idle.side .clocktext{position:absolute;left:0;top:0;bottom:0;width:var(--side);justify-content:center;overflow:hidden;
- background:#101216 radial-gradient(#ffffff15 .07vw,transparent .08vw) 0 0/1.1vw 1.1vw;
- border-right:1px solid #ffffff26;color:#f6fafb;text-shadow:none}
-.idle.side .dategroup{width:var(--dial);flex:none;margin:0;white-space:nowrap;transform:rotate(var(--turn))}
+.scenery video,.scenery img{position:absolute;inset:0;display:block;width:100%;height:100%;object-position:center;object-fit:contain}
+.fullScene .scenery video,.fullScene .scenery img{object-fit:cover}
+.fullScene .scenery:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#0507145c,transparent 58%);opacity:0}
+.fullScene:has(.clocktext:not([hidden])) .scenery:after{opacity:1}
+.idle.side .clocktext,.idle.topClock .clocktext{position:absolute;left:0;top:0;justify-content:center;overflow:hidden;color:#f6fafb;text-shadow:none}
+.idle.side .clocktext{bottom:0;width:var(--side);border-right:1px solid #ffffff26}
+.idle.topClock .clocktext{right:0;height:var(--bar);border-bottom:1px solid #ffffff26}
+.idle .dategroup{flex:none;margin:0;white-space:nowrap}
+.idle.side .dategroup{width:var(--dial)}
 .idle.side .clockface{font-size:calc(var(--dial)*.297)}
 body[data-clock="2"] .idle.side .clockface{font-size:calc(var(--dial)*.237)}
 .idle.side .day{font-size:calc(var(--dial)*.069);margin-top:calc(var(--dial)*.043)}
 body[data-font="3"] .idle.side .day{font-size:calc(var(--dial)*.059)}
-.idle.side.strip .dategroup{flex-direction:row;gap:calc(var(--dial)*.062)}
-.idle.side.strip .dategroup .clockface{font-size:calc(var(--dial)*.093);width:auto}
-.idle.side.strip .dategroup .day{font-size:calc(var(--dial)*.047);width:auto;margin:0}
-.idle.side.last .clockface .led{color:#ff4050}
+.idle.topClock .dategroup{width:auto;flex-direction:row;align-items:center;gap:calc(var(--dial)*.33)}
+.idle.topClock .dategroup .clockface{font-size:calc(var(--dial)*.56);width:auto}
+.idle.topClock .dategroup .day{font-size:calc(var(--dial)*.22);width:auto;margin:0}
+.idle.topClock:not(.hideui) .arttimer,.idle.topClock:not(.hideui)>.artback{top:calc(var(--bar) + 1.1vw)}
+.idle .arttimer button.artback{top:auto}
+.idle.last .clockface .led{color:#ff4050}
+.idle .artbuttons{max-width:96vw;z-index:3}
+.idle .artbuttons button{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.idle .artback,.idle .arttimer{z-index:3}
+.idle .arttimer{align-items:center}
+.idle .arttimer button{white-space:nowrap}
 .clocktext{transform:none;text-shadow:0 .2vw 1.2vw #080b12cc}
 .clocktext .huge{font-family:var(--digits);font-weight:500;line-height:1.15}
 .idle .artbuttons{align-items:center}.artbuttons button,.artback{font-size:1.47vw;padding:1.1vw 1.58vw}
@@ -370,27 +383,13 @@ function digits(txt,kind=st.clock,large=false){
  }
  return `<svg aria-label="${esc(txt)}" role="img" class="led" viewBox="0 0 ${width-5} 54" style="width:${(width-5)/54*.82}em;height:.82em;fill:currentColor">${body}</svg>`;
 }
-function art(n,mini=false){
- const id='g'+(++art.id),id2=id+'a',north=n===2,retro=n===1;
- const palette=north?['#091626','#125b64','#9ae7ba','#2e696e','#174557','#0a283c','#041824']:retro?['#150d3a','#733676','#fe9681','#613873','#42255b','#201433','#0b0925']:['#162449','#7163a6','#f5a4a0','#7761aa','#514781','#2a335e','#182744'];
- const [a,b,c,d,e,f,g]=palette;
- const lines=Array.from({length:7},(_,i)=>`<rect x="393" y="${203+i*8}" width="214" height="${1+i*.7}" fill="${b}"/>`).join('');
- const stars=Array.from({length:mini?10:84},(_,i)=>`<circle cx="${(i*179+11)%1000}" cy="${(i*i*928+59*i+4)%178}" r="${i%4*.38+.36}" fill="#ffffff" opacity="${.16+i%7*.1}"/>`).join('');
- const water=retro?Array.from({length:23},(_,i)=>`<path d="M${500+(i-11)*24} 317L${500+(i-11)*108} 453M0 ${317+Math.pow(i/22,3)*135}H1000" stroke="#dc75fc" opacity=".46" stroke-width="1.25"/>`).join(''):Array.from({length:30},(_,i)=>`<path d="M${(i*113)%900} ${315+(i*313)%122} h${(i*17)%134}" stroke="${c}" opacity=".21" stroke-width="1.3"/>`).join('');
- return `<div class="scenery"><svg viewBox="0 0 1000 450" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".44" stop-color="${b}"/><stop offset=".69" stop-color="${c}"/><stop offset="1" stop-color="${e}"/></linearGradient><linearGradient id="${id2}" x2="0" y2="1"><stop stop-color="${north?'#61f4ad':'#ffde8a'}"/><stop offset="1" stop-color="${north?'#267090':'#fb5a91'}"/></linearGradient></defs><rect width="1000" height="450" fill="url(#${id})"/>${stars}<g class="moving">${north?'<path fill="url(#'+id2+')" d="M-55 130C220 250 380 20 618 89Q828 160 1100 -100V0C700 299 644 45 329 171S40 220-55 210Z" opacity=".64"/><path d="M-80 51C174 240 476 -10 691 59S900 -66 1088 16" stroke="#5bdac3" stroke-width="24" fill="none" opacity=".18"/>':'<circle cx="'+(retro?500:710)+'" cy="'+(retro?211:168)+'" r="'+(retro?90:50)+'" fill="url(#'+id2+')"/>'+(retro?lines:'')}</g>
- <path d="M0 217L101 173L175 230L236 204L338 273L396 244L478 284L672 209L731 239L897 177L1000 217V346H0Z" fill="${d}"/>
- <path d="M0 183L108 249L136 240L260 291L318 269L492 302L618 275L672 267L747 211L805 256L923 216L1000 171V320H0Z" fill="${e}"/>
- <path d="M0 219L194 299L288 282L451 316L559 315L798 274L833 252L864 261L1000 215V323H0Z" fill="${f}"/>
- <path d="M0 317H1000V450H0Z" fill="${retro?g:f}"/>${water}
- ${retro?'':'<path d="M0 264L248 338L382 352L160 385L517 450H0ZM1000 252L896 303L778 347L690 354L945 378L657 450H1000Z" fill="'+g+'"/>'}</svg></div>`
-}
-art.id=0;
+
 
 let info=null,d=null,g=null,page='deck',online=false,good=0,lastCmd='',scene=0,sceneKey='',timer=0,noClock=false,hide,notifyId,view=0,busy=false,aiBusy=false,nextAI=0,icons=[],iconRev='',ai=null,checked=0;
 const logo='<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#d7ff42"/><path fill="#111414" d="M15 20H34L49 40L38 53ZM85 80H66L51 60L62 47ZM65 20H85L35 80H15ZM47 20H55L51 25ZM45 80L49 75L53 80Z"/></svg>';
 function toast(t){clearTimeout(notifyId);$('toast').hidden=false;$('toast').textContent=t;notifyId=setTimeout(()=>$('toast').hidden=true,2500)}
 async function api(path,method='GET'){
- const c=new AbortController(),t=setTimeout(()=>c.abort(),path==='picture'?14000:2900);
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),path.startsWith('picture/')?14000:2900);
  try{
   const r=await fetch('/'+path,{method,headers:{'X-Panel':token},cache:'no-store',signal:c.signal});
   if(!r.ok)throw Error('offline');return await r.text()
@@ -712,44 +711,108 @@ function showArt(){
  const a=$('ambient');if(!a)return;
  a.classList.remove('hideui');clearTimeout(hide);hide=setTimeout(()=>a.classList.add('hideui'),5000)
 }
+const builtIns=[[0,'Берег'],[1,'Неон'],[4,'Орбита'],[2,'Север'],[5,'Пульс']];
+let idleFrom='',slideDue=0,nightId=-1,previousScene=0,ecoPause=false;
+const own=id=>id===3||id===6;
+function files(){return g&&g.media||[]}
+function choices(){return builtIns.concat(files().map(m=>[m.scene,m.label]))}
+function available(id){return choices().some(x=>x[0]===id)}
+function options(){return d&&d.art||{}}
+function nightChoice(hour){
+ const id=options().night;
+ return (hour>=22||hour<7)&&available(id)?id:-1
+}
+function rememberScene(){
+ try{localStorage.setItem('dxeArt.'+info.host,JSON.stringify({id:scene,favorite:d.scene,hidden:noClock===true}))}catch{}
+}
+function chooseScene(id,save=false){
+ scene=available(id)?id:0;
+ noClock=timer?false:own(scene)?null:false;
+ slideDue=Date.now()+(options().slide||0)*60000;
+ if(save)rememberScene()
+}
+function startScene(restore){
+ const art=options(),list=choices();
+ let saved;
+ if(restore&&(!art.start))try{saved=JSON.parse(localStorage.getItem('dxeArt.'+info.host))}catch{}
+ if(!saved||saved.favorite!==d.scene||!available(saved.id))saved=null;
+ chooseScene(art.start===2?list[Math.floor(Math.random()*list.length)][0]:saved?saved.id:d.scene);
+ if(saved&&saved.hidden&&!timer)noClock=true;
+ nightId=nightChoice(new Date().getHours());
+ if(nightId>=0){previousScene=scene;chooseScene(nightId)}
+}
+function canIdle(power,at){
+ const delay=options().idle||0;
+ return delay>0&&power&&power.idleFor>=delay*60&&at-touchedAt>=delay*60000&&page!=='game'&&page!=='art'&&
+   !(g&&g.active>=0)&&!pendingTask&&!finger&&!dialogTask&&!waitingEdit
+}
+function ambientTick(power,at){
+ if(canIdle(power,at)){
+  idleFrom=page;clearTracking();page='art';startScene(true);render();return true
+ }
+ if(page!=='art')return false;
+ if(idleFrom&&(g&&g.active>=0||!options().idle)){change(idleFrom);return true}
+ const wanted=nightChoice(new Date(at).getHours());
+ if(wanted!==nightId){
+  if(wanted>=0)previousScene=scene;
+  chooseScene(wanted<0?previousScene:wanted);nightId=wanted;render();return true
+ }
+ if(options().slide&&slideDue&&at>=slideDue&&timer===0&&nightId<0){
+  const list=choices();chooseScene(list[(list.findIndex(x=>x[0]===scene)+1)%list.length][0],!idleFrom);
+  render();return true
+ }
+ return false
+}
 function artView(){
- const choices=['Берег','Синтвейв','Север'];if(g&&(g.photo||g.video))choices.push(g.video?'Видео':'Фото');
- if(scene>=choices.length)scene=d.scene<3?d.scene:0;
+ const entries=choices();
+ if(!available(scene))chooseScene(0);
  return `<div class="screen idle ${d.motion?'':'still'}" id="ambient">
- ${scene===3?'<div class="scenery" id="media"></div><div id="movieStatus" role="status" hidden></div>':art(scene)}
+ <canvas id="bleed" width="72" height="44" hidden></canvas>
+ <div class="scenery" id="media"></div><div id="movieStatus" role="status" hidden></div>
  <div class="clocktext" ${noClock?'hidden':''}><div class="huge" id="clock"></div><span id="date"></span></div>
  ${btn('mode:0','‹  Пульт','artback')}
  <div class="arttimer">${btn('time:0','Часы','artback')+btn('time:600','10 мин','artback')+btn('time:1500','25 мин','artback')+btn('hide',noClock?'Показать часы':'Без часов','artback')}</div>
- <div class="artbuttons">${choices.map((n,i)=>btn('scene:'+i,n,i===scene?'active':'')).join('')}</div></div>`
+ <div class="artbuttons">${entries.map(([i,n])=>btn('scene:'+i,esc(n),i===scene?'active':'',n)).join('')}</div></div>`
 }
-// With "contain", unused horizontal space is split between two bars.
-// Collect it on the left. Ignore sub-pixel rounding at matching aspect ratios.
-function videoSpace(width,height,vw,vh){
- if(!(width>0&&height>0&&vw>0&&vh>0))return 0;
- const spare=width-height*vw/vh;
- return spare>=2?spare:0
+// Reserve only the real unused strip. Position the frame independently of the clock.
+function frameFor(w,h,vw,vh,hidden){
+ if(!(w>0&&h>0&&vw>0&&vh>0))return {mode:'center',x:0,y:0,w,h};
+ const k=Math.min(w/vw,h/vh),fw=vw*k,fh=vh*k;
+ const dx=Math.max(0,w-fw),dy=Math.max(0,h-fh);
+ const mode=hidden?'center':dx>=h*.16?'side':dy>=h*.081?'top':'center';
+ return {mode,x:mode==='side'?dx:dx/2,y:mode==='top'?dy:dy/2,w:fw,h:fh}
+}
+
+function backdrop(){
+ const canvas=$('bleed'),a=$('ambient');
+ if(!a||!canvas||canvas.hidden||document.hidden||heatPaused)return;
+ const media=a.querySelector('#media video,#media img');
+ if(media&&(!media.videoWidth?media.naturalWidth:media.readyState>=2)){
+  try{canvas.getContext('2d').drawImage(media,0,0,72,44)}catch{}
+ }
 }
 function layoutAmbient(){
  const a=$('ambient');if(!a)return;
- const v=a.querySelector('video'),box=a.querySelector('.clocktext');
- const width=a.clientWidth,height=a.clientHeight;
- const free=v?videoSpace(width,height,v.videoWidth,v.videoHeight):0;
- const side=free>0&&noClock!==true;
- // null follows the video format. Explicit clock/timer choices win until a scene change.
- box.hidden=noClock===null?!side:noClock;
- a.classList.toggle('side',side);
- box.classList.toggle('t3',side);
- const upright=free>=height*.2;
- a.classList.toggle('strip',side&&!upright);
- if(side){
-  const dial=upright?Math.min(free,height*.92):Math.min(height*.65,free*6);
-  a.style.setProperty('--side',free+'px');
-  a.style.setProperty('--dial',dial+'px');
-  a.style.setProperty('--turn',upright?'0deg':'-90deg');
-  box.style.setProperty('--x',pal[d.accent])
+ const media=$('media'),el=media.querySelector('video,img'),box=a.querySelector('.clocktext');
+ const w=a.clientWidth,h=a.clientHeight;
+ const f=frameFor(w,h,own(scene)&&el&&(el.videoWidth||el.naturalWidth),own(scene)&&el&&(el.videoHeight||el.naturalHeight),noClock===true);
+ const side=f.mode==='side',top=f.mode==='top',dock=side||top;
+ // Explicitly write all four dimensions when undocking, including photo load and orientation changes.
+ Object.assign(media.style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px',right:'auto',bottom:'auto'});
+ a.classList.toggle('fullScene',!own(scene));
+ a.classList.toggle('side',side);a.classList.toggle('topClock',top);
+ box.hidden=noClock===null?!dock:noClock;
+ box.classList.toggle('t3',dock);
+ const fill=own(scene)&&!dock&&(w-f.w>1||h-f.h>1)?options().fill:0;
+ a.classList.toggle('pattern',fill===2);
+ $('bleed').hidden=fill!==1;backdrop();
+ if(dock){
+  const size=side?Math.min(f.x,h*.93):Math.min(f.y,w*.18);
+  a.style.setProperty('--side',f.x+'px');a.style.setProperty('--bar',f.y+'px');
+  a.style.setProperty('--dial',size+'px');box.style.setProperty('--x',pal[d.accent])
  }else box.style.removeProperty('--x');
- if(side!==!!box.querySelector('.dategroup')){
-  box.innerHTML=side?dateGroup():'<div class="huge" id="clock"></div><span id="date"></span>'
+ if(dock!==!!box.querySelector('.dategroup')){
+  box.innerHTML=dock?dateGroup():'<div class="huge" id="clock"></div><span id="date"></span>'
  }
  a.querySelector('[data-a="hide"]').textContent=box.hidden?'Показать часы':'Без часов';
  lastClock='';clock()
@@ -758,7 +821,7 @@ window.addEventListener('resize',layoutAmbient);
 let touchedAt=Date.now(),idleFrame=0,nativeHot=false,heatPaused=false;
 function shouldDim(p,at){
  return !!(p&&p.enabled&&p.idle&&at-touchedAt>=300000&&page!=='game'&&!(g&&g.active>=0)&&
-    !(page==='art'&&scene===3&&g&&g.video)&&!(page==='art'&&timer>at))
+    !(page==='art'&&own(scene)&&g&&(g.video||files().some(m=>m.scene===scene&&m.video))&&!options().eco)&&!(page==='art'&&timer>at))
 }
 function powerBeat(p,dim){
  beat=1-beat;
@@ -775,22 +838,34 @@ function checkHeat(){
  heatPaused=stop;
  const v=document.querySelector('video'),status=$('movieStatus');
  if(v&&stop){v.pause();heatMessage(status)}
- else if(v&&!document.hidden&&online&&d&&d.motion&&!offlineSleep)v.play().catch(()=>{});
+ else if(v&&playable())v.play().catch(()=>{});
  else if(v&&status)status.hidden=true
 }
 window.dxeThermal=hot=>{nativeHot=!!hot;checkHeat()};
 document.addEventListener('pointerdown',()=>{
- touchedAt=Date.now();
+ touchedAt=Date.now();setEconomy(false);
  if(!document.body.classList.contains('saving'))return;
  document.body.classList.remove('saving');idleFrame=nextAI=usageNext=0;
  if(online&&info&&info.power&&info.power.enabled&&Date.now()-good<3000)powerBeat(info.power,false)
 },{passive:true});
-async function playMovie(el,attempt=0){
+function mediaKey(){return files().map(x=>x.id).join('-')||g&&g.mediaRev||''}
+function sceneVariant(width,height){
+ return width/height>1.91?'wide':width<=1366||options().eco?'mini':'pad'
+}
+function playable(){return d&&d.motion&&!document.hidden&&online&&!heatPaused&&!offlineSleep&&!ecoPause}
+function setEconomy(dim){
+ const pause=!!(dim&&options().eco&&page==='art'&&!timer);
+ if(pause===ecoPause)return;
+ ecoPause=pause;
+ const v=document.querySelector('video');
+ if(v&&pause)v.pause();else if(v&&playable())v.play().catch(()=>{})
+}
+async function playMovie(el,attempt=0,source=null){
  const status=$('movieStatus');
  if(!status||el!==$('media'))return;
- const rev=g.mediaRev,v=document.createElement('video');
+ const rev=mediaKey(),v=document.createElement('video');
  let failed=false,stall=0;
- const current=()=>el===$('media')&&g&&rev===g.mediaRev&&!failed;
+ const current=()=>el===$('media')&&rev===mediaKey()&&!failed;
  const message=text=>{status.hidden=false;status.textContent=text};
  const ready=()=>{clearTimeout(stall);if(!current())return;
   if(heatPaused){v.pause();heatMessage(status)}else status.hidden=true
@@ -799,19 +874,20 @@ async function playMovie(el,attempt=0){
   if(!current())return;
   failed=true;clearTimeout(stall);
   v.onerror=null;v.pause();v.removeAttribute('src');v.load();v.remove();
+  if(source&&source.pad)return playBuiltIn(el,'mini');
   if(attempt<2){
    message('Повторное подключение · '+(attempt+1)+' из 2');
-   setTimeout(()=>{if(el===$('media')&&g&&rev===g.mediaRev)playMovie(el,attempt+1)},1200*(attempt+1))
+   setTimeout(()=>{if(el===$('media')&&rev===mediaKey())playMovie(el,attempt+1,source)},1200*(attempt+1))
   }else{
    message('Не удалось открыть видео');
-   status.insertAdjacentHTML('beforeend',btn('scene:3','Повторить'))
+   status.insertAdjacentHTML('beforeend',btn('scene:'+scene,'Повторить'))
   }
  };
  function waiting(){
   if(!current()||document.hidden)return;
   if(heatPaused){heatMessage(status);return}
   message('Загрузка видео…');clearTimeout(stall);
-  stall=setTimeout(()=>{if(!document.hidden&&!heatPaused)fail()},35000)
+  stall=setTimeout(()=>{if(current()&&!document.hidden&&!heatPaused&&!ecoPause)fail()},35000)
  }
  waiting();
  try{
@@ -820,27 +896,52 @@ async function playMovie(el,attempt=0){
   if(!/^[a-f0-9]{48}$/.test(ticket))return fail();
   v.loop=true;v.muted=true;v.playsInline=true;v.preload='auto';
   v.onloadedmetadata=v.onresize=()=>{if(current())layoutAmbient()};
-  v.onloadeddata=()=>{if(!d.motion)ready()};
-  // Some Android WebViews emit a transient error before metadata without setting MediaError.
+  v.onloadeddata=()=>{if(current()){layoutAmbient();if(!playable())ready()}};
   v.onplaying=ready;v.onwaiting=waiting;v.onerror=()=>{if(v.error)fail()};
-  v.src='/media/'+ticket+'/'+rev;el.append(v);
+  v.src='/media/'+ticket+'/'+(source?source.id:g.mediaRev);el.append(v);
   if(heatPaused){clearTimeout(stall);heatMessage(status)}
-  else if(d.motion&&!document.hidden)await v.play()
+  else if(playable())await v.play()
  }catch(e){if(!document.hidden&&e.name!=='AbortError')fail()}
+}
+async function playBuiltIn(el,variant){
+ const status=$('movieStatus'),selected=scene;
+ if(!status||el!==$('media'))return;
+ const current=()=>el===$('media')&&scene===selected;
+ try{
+  const id=await api('ambient/'+selected+'/'+variant);
+  if(!current())return;
+  if(/^[a-f0-9]{32}$/.test(id))return playMovie(el,0,{id,pad:variant==='pad'});
+  if(id==='wait'){
+   status.textContent='Загрузка анимации…';status.hidden=false;
+   setTimeout(()=>{if(current())playBuiltIn(el,variant)},1250);return
+  }
+  throw Error()
+ }catch{
+  if(!current())return;
+  toast('Анимация недоступна · повтор через минуту');status.hidden=true;
+  setTimeout(()=>{if(current())playBuiltIn(el,variant)},60000)
+ }
 }
 async function media(){
  const el=$('media');if(!el)return;
+ const custom=files().find(x=>x.scene===scene);
  try{
-  if(g.video)return playMovie(el);
-  const src=await api('picture');if(!/^data:image\/(jpeg|png);base64,/.test(src)||el!==$('media'))return;
-  const img=new Image();img.src=src;el.append(img)
+  if(custom&&custom.video)return playMovie(el,0,custom);
+  const src=await api(custom?'picture/'+custom.id:'poster/'+scene);
+  if(el!==$('media'))return;
+  if(!/^data:image\/(jpeg|png);base64,/.test(src))throw Error();
+  const img=new Image();
+  img.onload=()=>{if(el===$('media'))layoutAmbient()};
+  img.onerror=()=>{if(el===$('media'))toast('Изображение не открылось')};
+  el.append(img);img.src=src;
+  if(!custom&&d.motion)playBuiltIn(el,sceneVariant(innerWidth*devicePixelRatio,innerHeight*devicePixelRatio))
  }catch{if(el===$('media'))toast('Файл недоступен. Проверьте соединение.')}
 }
 function clock(){
  if(!$('clock'))return;
  const now=new Date(),artMode=page==='art',counting=artMode&&timer>0,remain=Math.max(0,Math.ceil((timer-Date.now())/1000)),last=counting&&remain<=10;
  const time=counting?(last?String(remain):pad(Math.floor(remain/60))+':'+pad(remain%60)):online&&info?info.time:pad(now.getHours())+':'+pad(now.getMinutes());
- const date=counting?(remain?'До окончания':'Время вышло'):now.toLocaleDateString('ru-RU',{weekday:artMode&&!$('ambient').classList.contains('side')?'long':'short',day:'numeric',month:'long'});
+ const date=counting?(remain?'До окончания':'Время вышло'):now.toLocaleDateString('ru-RU',{weekday:artMode&&!$('ambient').matches('.side,.topClock')?'long':'short',day:'numeric',month:'long'});
  const key=time+date;if(lastClock===key)return;lastClock=key;
  $('clock').innerHTML=digits(time,last?3:d.clock);$('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);
  if(artMode){$('ambient').classList.toggle('last',!!last);$('ambient').classList.toggle('dimmed',d.night&&(now.getHours()>=22||now.getHours()<7))}
@@ -852,7 +953,7 @@ function render(){
  document.body.style.setProperty('--ui',uiFaces[d.font]);document.body.style.setProperty('--digits',clockFaces[d.clock]);
  if(page==='art'){
   if(!online){$('root').innerHTML='<div class="screen idle mid">Ожидание USB…</div>';return}
-  $('root').innerHTML=artView();layoutAmbient();showArt();media();return
+  $('root').innerHTML=artView();layoutAmbient();if(idleFrom)$('ambient').classList.add('hideui');else showArt();media();return
  }
  const wide=page==='ai'||page==='tracker';
  const contents=page==='tracker'?tracker():page==='deck'?tiles():page==='game'?game():page==='analytics'?rankings():stats();
@@ -906,11 +1007,17 @@ function taskTap(id,e){
 }
 function change(name){
  clearTracking();
+ const selected=/^scene[0-6]$/.test(name)?Number(name.slice(-1)):-1;
+ if(selected>=0)name='art';
  if(!d||!modes.includes(name))return;
+ idleFrom='';ecoPause=false;
+ if(name==='art'&&page!=='art')startScene(true);
+ if(selected>=0&&available(selected))chooseScene(selected,true);
  paceDetails=false;page=name;remember(name);nextAI=usageNext=0;render()
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');
+ if(page==='art'&&idleFrom){change(idleFrom);return}
  if(page==='art')showArt();
  if(!b||!d)return;
  const action=b.dataset.a,[type,id]=action.split(':');
@@ -934,11 +1041,11 @@ document.addEventListener('click',async e=>{
  if(type==='task'&&page==='ai'){taskTap(id,e);return}
  if(type==='all'&&page==='ai'){expanded='';$('content').innerHTML=stats();return}
  if(type==='mode')return change(modes[+id]);
- if(type==='scene'){scene=+id;noClock=scene===3&&g&&g.video?null:false;render();return}
+ if(type==='scene'){chooseScene(+id,true);render();return}
  if(type==='time'||type==='hide'){
   if(type==='hide')noClock=!$('ambient').querySelector('.clocktext').hidden;
   else{timer=+id?Date.now()+1000*Number(id):0;noClock=false}
-  layoutAmbient();return
+  rememberScene();layoutAmbient();return
  }
  if(action==='empty')return;
  if(!online||Date.now()-good>3300)return toast('Проверьте подключение USB');
@@ -960,11 +1067,11 @@ async function tick(){
   if(changed){
    clearTracking();usage=null;offset=usageNext=0;picked='';
    icons=[];checked=0;ai=null;nextAI=0;expanded='';
-   const nextScene=String(d.scene)+'-'+(g&&g.video?'video':'still');
-   if(sceneKey!==nextScene){scene=d.scene;sceneKey=nextScene;noClock=scene===3&&g&&g.video?null:false}
+   const nextScene=[d.scene,options().night,options().start,options().slide,files().map(x=>x.scene).join()].join(':');
+   if(sceneKey!==nextScene){startScene(first);sceneKey=nextScene}
   }
   const power=info.power,dim=shouldDim(power,Date.now());
-  checkHeat();
+  checkHeat();setEconomy(dim);
   if(document.body.classList.contains('saving')!==dim){
    document.body.classList.toggle('saving',dim);idleFrame=nextAI=usageNext=0
   }
@@ -974,7 +1081,8 @@ async function tick(){
   if(iconRev!==d.rev)fetchIcons(d.rev);
   if(info.page&&lastCmd!==info.page){lastCmd=info.page;change(info.page.split('-')[0])}
   else if(changed||!was)render();
-  else{
+  else if(!ambientTick(power,Date.now())){
+   if(page==='art'&&!dim)backdrop();
    if(dim&&Date.now()<idleFrame)return;
    idleFrame=Date.now()+10000;metrics();clock();
    if(page==='game')$('content').innerHTML=game();
@@ -988,7 +1096,7 @@ async function tick(){
 }
 document.addEventListener('visibilitychange',()=>{
  const v=document.querySelector('video');if(document.hidden){cancelTaskTap();if(v)v.pause();return}
- if(v&&d.motion&&online&&!offlineSleep&&!heatPaused)v.play().catch(()=>{});tick()
+ if(v&&playable())v.play().catch(()=>{});tick()
 });
 setInterval(tick,1050);tick();
 </script></body></html>

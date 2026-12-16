@@ -25,8 +25,18 @@ public class GameMap {
 public class GameData {
     public List<GameMap> Maps {get;set;}
     public string Image {get;set;}
-    public GameData(){Maps=new List<GameMap>();Image="";}
+    // Image stays slot one so existing MP4 and photo selections survive upgrades.
+    public string Image2 {get;set;}
+    public string Label1 {get;set;}
+    public string Label2 {get;set;}
+    public GameData(){Maps=new List<GameMap>();Image=Image2=Label1=Label2="";}
+    public string Label(int i){
+        var value=i==3?Label1:Label2;
+        return String.IsNullOrWhiteSpace(value)?"Свой "+(i==3?"1":"2"):value.Trim();
+    }
+    public string FileFor(int i){return i==3?Image:Image2;}
     public void Validate(){
+        if(new[]{Label1,Label2}.Any(x=>x!=null&&(x.Length>14||x.Any(Char.IsControl))))throw new Exception("Сократите подпись заставки до 14 символов.");
         if(Maps==null||Maps.Any(m=>m==null||!m.Valid())||Maps.Select(m=>Games.Normal(m.Exe)).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Maps.Count)
             throw new Exception("Проверьте название, EXE, подписи и отсутствие повторов.");
     }
@@ -45,10 +55,16 @@ static class Games {
     static uint pid;
     static DateTime start;
     public static volatile string Snapshot="null";
-    static string image=null,video=null;
-    // A foreground game change invalidates key bindings, but not requests for the next video range.
-    static string mediaRev=Guid.NewGuid().ToString("N");
-    public static string Video(string request){lock(gate){return request==mediaRev?video:null;}}
+    sealed class Slot {
+        public int number;
+        public string id=Guid.NewGuid().ToString("N"),video,photo,label;
+        public bool Available {get{return photo!=null||video!=null;}}
+    }
+    static Slot[] media=new Slot[0];
+    public static string Video(string request){lock(gate){
+        var slot=media.FirstOrDefault(x=>x.id==request);
+        return slot==null?null:slot.video;
+    }}
     static byte[] LoadPicture(string path){
         if(String.IsNullOrEmpty(path))return null;
         if(!Path.IsPathRooted(path)||path.StartsWith("\\")||!File.Exists(path))throw new Exception("Выберите локальный файл.");
@@ -63,17 +79,30 @@ static class Games {
         }
         return bytes;
     }
-    public static string Picture(){lock(gate){return image??"";}}
+    public static string Picture(string id){lock(gate){
+        var slot=media.FirstOrDefault(x=>x.id==id);
+        return slot==null?"":slot.photo??"";
+    }}
+    static Slot ReadMedia(GameData d,int index,bool save){
+        var slot=new Slot{number=index,label=d.Label(index)};
+        string path=d.FileFor(index);
+        if(String.IsNullOrEmpty(path))return slot;
+        try{
+            if(!Looks.LocalPath(path)||!File.Exists(path))throw new Exception("Выберите локальный файл.");
+            if(new[]{".mp4",".webm"}.Contains(Path.GetExtension(path).ToLowerInvariant()))slot.video=path;
+            else{
+                var b=LoadPicture(path);
+                slot.photo="data:image/"+(b[0]==137?"png":"jpeg")+";base64,"+Convert.ToBase64String(b);
+            }
+        }catch{
+            if(save&&path!=data.FileFor(index))throw;
+        }
+        return slot;
+    }
     public static GameData Copy(){lock(gate){var js=new JavaScriptSerializer();return js.Deserialize<GameData>(js.Serialize(data));}}
     public static void Set(GameData d,bool save){
-        d.Validate();byte[] b=null;
-        string movie=null;
-        try{
-            if(!String.IsNullOrEmpty(d.Image)&&new[]{".mp4",".webm"}.Contains(Path.GetExtension(d.Image).ToLowerInvariant())){
-                if(!Looks.LocalPath(d.Image)||!File.Exists(d.Image))throw new Exception("Выберите локальное видео.");
-                movie=d.Image;
-            }else b=LoadPicture(d.Image);
-        }catch{if(save)throw;}
+        d.Validate();
+        var prepared=new[]{ReadMedia(d,3,save),ReadMedia(d,6,save)};
         if(save){
             Directory.CreateDirectory(Release.Root);
             string tmp=FileName+".tmp";
@@ -81,8 +110,7 @@ static class Games {
             if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak");else File.Move(tmp,FileName);
         }
         lock(gate){
-            data=d;video=movie;mediaRev=Guid.NewGuid().ToString("N");rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
-            image=b==null?null:("data:image/"+(b[0]==137?"png":"jpeg")+";base64,"+Convert.ToBase64String(b));
+            data=d;media=prepared;rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
         }
     }
     public static void Load(){
@@ -109,7 +137,7 @@ static class Games {
             }catch{active=-1;}
             if(active!=index||id!=pid){if(active>=0||index>=0)rev=Guid.NewGuid().ToString("N");index=active;pid=id;start=DateTime.UtcNow;}
             GameMap g=index<0?null:data.Maps[index];
-            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,photo=image!=null,video=video!=null,mediaRev=mediaRev,fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
+            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
     }

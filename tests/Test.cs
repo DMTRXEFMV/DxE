@@ -144,10 +144,64 @@ class Checks {
             Check(FindButton(form,"Проверить обновления")!=null&&FindButton(form,"Отмена")==null,"late scan cannot replace another tab");
         }
     }
+    static void CheckAmbient(string dir){
+        var watch=new PanelHandshake();long second=TimeSpan.TicksPerSecond;
+        watch.Sent(0);
+        Check(!watch.Retry(second*11,false,true)&&!watch.Retry(second*15,false,false),"allow cold WebView start and respect manual sleep");
+        Check(watch.Retry(second*16,false,true)&&!watch.Retry(second*17,false,true),"single retry per missing heartbeat");
+        watch.Sent(second*17);
+        Check(!watch.Retry(second*33,false,true)&&watch.Retry(second*38,false,true),"second retry has longer grace period");
+        watch.Sent(second*39);
+        Check(!watch.Retry(second*90,false,true),"bounded retry");
+        watch.Retry(second*91,true,true);watch.Sent(second*100);
+        Check(watch.Retry(second*114,false,true),"success resets retry budget");
+        Check(DeckHost.MatchesBinding("UsbFfs tcp:39165 tcp:61820\r\n","tcp:39165 tcp:61820")&&
+            !DeckHost.MatchesBinding("UsbFfs tcp:39165 tcp:61820","tcp:39165 tcp:6182"),"tunnel ports must match exactly");
+        var old=DeckConfig.Initial(0);old.Scene=3;
+        var cfg=DeckConfig.Read(old.Json());Check(cfg.Scene==3&&cfg.ArtNight==-1&&cfg.ArtDelay==0,"legacy background slot and safe startup defaults");
+        cfg.Scene=6;cfg.ArtDelay=5;cfg.ArtNight=2;cfg.ArtSlide=15;cfg.ArtStart=2;cfg.ArtFill=1;
+        Check(DeckConfig.Read(cfg.Json()).ArtNight==2&&cfg.PublicState("0").Contains("\"slide\":15"),"ambient preferences persist");
+        bool reject=false;
+        try{cfg.ArtSlide=7;cfg.Validate();}catch(FormatException){reject=true;}
+        Check(reject,"only known intervals are accepted");
+        Check(Scenes.Ids.Length==5&&Scenes.Ids.All(id=>Scenes.Poster(id).StartsWith("data:image/png;base64,")&&
+            new[]{"wide","pad","mini"}.All(x=>Scenes.Hashes[Scenes.Name(id,x)].Length==64)),"five posters with fifteen pinned video digests");
+        Check(Scenes.Request(3,"wide")=="invalid"&&Scenes.Request(1,"../file")=="invalid","reject arbitrary asset names");
+        reject=false;
+        try{Scenes.Get("coast-mini",dir,u=>new byte[]{1,2,3});}catch(InvalidDataException){reject=true;}
+        Check(reject,"reject incorrect scene digest before caching");
+        var js=new System.Web.Script.Serialization.JavaScriptSerializer();
+        var legacy=js.Deserialize<GameData>("{\"Maps\":[],\"Image\":\"old.mp4\"}");
+        Check(legacy.Image=="old.mp4"&&legacy.Image2==""&&legacy.Label(3)=="Свой 1","keep previous custom file in slot one");
+        string path=Path.Combine(dir,"clip-private.mp4");File.WriteAllBytes(path,new byte[20]);
+        var pair=new GameData{Image=path,Image2=Path.GetFullPath("src/assets/scene2.png"),Label1="Первый",Label2="Второй"};
+        Games.Set(pair,false);Games.Sample();
+        var snapshot=js.Deserialize<MediaFixture>(Games.Snapshot);
+        Check(!Games.Snapshot.Contains("clip-private")&&snapshot.media.Length==2&&Games.Video(snapshot.media[0].id)==path&&
+            Games.Picture(snapshot.media[1].id).StartsWith("data:image/png"),"two opaque personal media references without file paths");
+        pair.Image="";Games.Set(pair,false);Games.Sample();
+        Check(Games.Video(snapshot.media[0].id)==null&&js.Deserialize<MediaFixture>(Games.Snapshot).media[0].scene==6,"independent second slot and stale media key rejection");
+        var bytes=new byte[]{0,0,0,16,109,100,97,116,1,2,3,4,5,6,7,8};
+        byte[] atom={0,0,0,20,115,116,99,111,0,0,0,0,0,0,0,1,0,0,0,8};
+        foreach(string kind in new[]{"stbl","minf","mdia","trak","moov"}){
+            atom=new byte[]{0,0,0,(byte)(atom.Length+8)}.Concat(System.Text.Encoding.ASCII.GetBytes(kind)).Concat(atom).ToArray();
+        }
+        var original=bytes.Concat(atom).ToArray();
+        var movie=new FastMovie(new MemoryStream(original),true);
+        var target=new MemoryStream();movie.Write(target,0,original.Length);
+        atom[atom.Length-1]+=(byte)atom.Length;
+        Check(movie.Optimized&&target.ToArray().SequenceEqual(atom.Concat(bytes)),"virtual MP4 fast start adjusts sample offsets");
+        target=new MemoryStream();movie.Write(target,58,8);
+        Check(target.ToArray().SequenceEqual(atom.Concat(bytes).Skip(58).Take(8)),"MP4 range across virtual boundary");
+        Check(!new FastMovie(new MemoryStream(original),false).Optimized&&!new FastMovie(new MemoryStream(new byte[16]),true).Optimized,"WebM and unknown files stream without rewriting");
+    }
+    class MediaFixture {public MediaRow[] media;}
+    class MediaRow {public string id;public int scene;}
     [STAThread]static void Main(string[] args){
         StudioWindow.EnableDpi();
         Application.EnableVisualStyles();
         string dir=Path.GetFullPath(args[0]);
+        CheckAmbient(dir);
         DeckConfig.Config=Path.Combine(dir,"test.json");
         var c=DeckConfig.Initial(0);
         c.Save();
