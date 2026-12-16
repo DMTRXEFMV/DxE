@@ -34,6 +34,9 @@ jobs:
           node tests/video-layout.cjs
           if ($LASTEXITCODE) { throw 'Video checks failed' }
           node tests/codex-panel.cjs
+          if ($LASTEXITCODE) { throw 'Codex checks failed' }
+          node tests/modes.cjs
+          if ($LASTEXITCODE) { throw 'Mode checks failed' }
       - name: Build Android without signing keys
         shell: pwsh
         run: |

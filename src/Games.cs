@@ -24,18 +24,21 @@ public class GameMap {
 }
 public class GameData {
     public List<GameMap> Maps {get;set;}
+    public bool Follow {get;set;}
+    public List<ModeRule> Rules {get;set;}
     public string Image {get;set;}
     // Image stays slot one so existing MP4 and photo selections survive upgrades.
     public string Image2 {get;set;}
     public string Label1 {get;set;}
     public string Label2 {get;set;}
-    public GameData(){Maps=new List<GameMap>();Image=Image2=Label1=Label2="";}
+    public GameData(){Follow=true;Rules=new List<ModeRule>{new ModeRule{Exe="Codex",Page="ai"}};Maps=new List<GameMap>();Image=Image2=Label1=Label2="";}
     public string Label(int i){
         var value=i==3?Label1:Label2;
         return String.IsNullOrWhiteSpace(value)?"Свой "+(i==3?"1":"2"):value.Trim();
     }
     public string FileFor(int i){return i==3?Image:Image2;}
     public void Validate(){
+        ModeRule.Validate(Rules);
         if(new[]{Label1,Label2}.Any(x=>x!=null&&(x.Length>14||x.Any(Char.IsControl))))throw new Exception("Сократите подпись заставки до 14 символов.");
         if(Maps==null||Maps.Any(m=>m==null||!m.Valid())||Maps.Select(m=>Games.Normal(m.Exe)).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Maps.Count)
             throw new Exception("Проверьте название, EXE, подписи и отсутствие повторов.");
@@ -53,6 +56,7 @@ static class Games {
     static string rev=Guid.NewGuid().ToString("N");
     static int index=-1;
     static uint pid;
+    static FocusDelay focus=new FocusDelay();
     static DateTime start;
     public static volatile string Snapshot="null";
     sealed class Slot {
@@ -110,7 +114,7 @@ static class Games {
             if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak");else File.Move(tmp,FileName);
         }
         lock(gate){
-            data=d;media=prepared;rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
+            data=d;media=prepared;focus=new FocusDelay();rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
         }
     }
     public static void Load(){
@@ -129,19 +133,23 @@ static class Games {
     public static void Sample(){
         lock(gate){
             uint id=0;int active=-1;long mem=0;
-            if(data.Maps.Count!=0)try{
+            string process="";
+            if(data.Maps.Count!=0||data.Follow)try{
                 id=Foreground();
                 using(var p=Process.GetProcessById((int)id)){
-                    active=Match(data,p.ProcessName);if(active>=0)mem=p.WorkingSet64/1048576;
+                    process=p.ProcessName;active=Match(data,process);if(active>=0)mem=p.WorkingSet64/1048576;
                 }
             }catch{active=-1;}
             if(active!=index||id!=pid){if(active>=0||index>=0)rev=Guid.NewGuid().ToString("N");index=active;pid=id;start=DateTime.UtcNow;}
+            string target=ModeRule.Target(data,process,index>=0);
+            focus.Update(target==""?"":process.ToUpperInvariant(),target,DateTime.UtcNow.Ticks);
             GameMap g=index<0?null:data.Maps[index];
-            Snapshot=new JavaScriptSerializer().Serialize(new{rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
+            Snapshot=new JavaScriptSerializer().Serialize(new{follow=data.Follow,target=focus.Target,ticket=focus.Ticket,rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
     }
     internal static bool InFocus { get { lock(gate)return index>=0; } }
+    internal static bool LiveGame(string key){lock(gate)return index>=0&&rev==key&&pid!=0&&pid==Foreground();}
     public static bool Press(string path){
         lock(gate){
             string[] parts=path.Split('/');int slot;

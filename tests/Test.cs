@@ -164,11 +164,39 @@ class Checks {
         bool reject=false;
         try{cfg.ArtSlide=7;cfg.Validate();}catch(FormatException){reject=true;}
         Check(reject,"only known intervals are accepted");
-        Check(Scenes.Ids.Length==5&&Scenes.Ids.All(id=>Scenes.Poster(id).StartsWith("data:image/png;base64,")&&
-            new[]{"wide","pad","mini"}.All(x=>Scenes.Hashes[Scenes.Name(id,x)].Length==64)),"five posters with fifteen pinned video digests");
+        Check(Scenes.Ids.Length==4&&Scenes.Hashes.Count==12&&Scenes.Name(0,"wide")==null&&Scenes.Ids.All(id=>Scenes.Poster(id).StartsWith("data:image/png;base64,")&&
+            new[]{"wide","pad","mini"}.All(x=>Scenes.Hashes[Scenes.Name(id,x)].Length==64)),"four posters with twelve pinned video digests");
+        var from271=DeckConfig.Read(old.Json().Replace("\"Scene\":3","\"Scene\":0").Replace("\"ArtNight\":-1","\"ArtNight\":0"));
+        Check(from271.Scene==1&&from271.ArtNight==1,"migrate both removed coast references");
+        Check(DeckHost.Playback("play",100,1).Contains("1 %")&&DeckHost.Playback("play",1,3)=="Нет данных","playback diagnostics reject impossible samples");
+        var rules=new GameData();rules.Validate();
+        Check(ModeRule.Target(rules,"codex",false)=="ai"&&ModeRule.Target(rules,"codex",true)=="game","games override window rules");
+        rules.Follow=false;
+        Check(ModeRule.Target(rules,"codex",true)=="","manual selection disables rules");
+        rules.Rules.Add(new ModeRule{Exe="codex.EXE",Page="game"});bool badRule=false;
+        try{rules.Validate();}catch(FormatException){badRule=true;}
+        Check(badRule&&!new ModeRule{Exe="Test",Page="unknown"}.Valid(),"reject duplicate processes and unknown modes");
+        var delay=new FocusDelay();long unitTicks=TimeSpan.TicksPerSecond;
+        delay.Update("A","game",0);delay.Update("A","game",unitTicks*3-1);
+        Check(delay.Ticket=="","no early change");
+        delay.Update("A","game",unitTicks*3);var focusId=delay.Ticket;
+        delay.Update("","",unitTicks*4);delay.Update("A","game",unitTicks*5);delay.Update("A","game",unitTicks*11);
+        Check(delay.Ticket==focusId&&delay.Target=="game","ignore short Alt+Tab");
+        delay.Update("","",unitTicks*12);delay.Update("","",unitTicks*15);
+        Check(delay.Ticket!=focusId&&delay.Target=="","restore on exit");
+        var engines=new System.Collections.Generic.Dictionary<string,double>();
+        Check(!GpuMeter.Peak(engines).HasValue,"no fake GPU zero");
+        GpuMeter.AddEngine(engines,"pid_9_luid_a_phys_0_eng_0_engtype_3D",19);
+        GpuMeter.AddEngine(engines,"pid_61_luid_a_phys_0_eng_0_engtype_3D",40);
+        GpuMeter.AddEngine(engines,"pid_9_luid_a_phys_0_eng_1_engtype_Video",51);
+        GpuMeter.AddEngine(engines,"pid_9_luid_a_phys_0_eng_1_engtype_Video",Double.NaN);
+        Check(GpuMeter.Peak(engines)==59,"GPU sums sessions per engine and selects the busiest");
+        var levels=new System.Collections.Generic.List<string>{"Game","Chat","Music","Browser"};
+        Check(!SessionMixer.Toggle(levels,"Foo")&&SessionMixer.Toggle(levels,"music")&&SessionMixer.Toggle(levels,"Foo")&&levels.Count==4,"four pins and removal by process");
+        Check(SessionMixer.Apply(new string('f',32),"100")=="expired","stale mixer token never changes audio");
         Check(Scenes.Request(3,"wide")=="invalid"&&Scenes.Request(1,"../file")=="invalid","reject arbitrary asset names");
         reject=false;
-        try{Scenes.Get("coast-mini",dir,u=>new byte[]{1,2,3});}catch(InvalidDataException){reject=true;}
+        try{Scenes.Get("neon-mini",dir,u=>new byte[]{1,2,3});}catch(InvalidDataException){reject=true;}
         Check(reject,"reject incorrect scene digest before caching");
         var js=new System.Web.Script.Serialization.JavaScriptSerializer();
         var legacy=js.Deserialize<GameData>("{\"Maps\":[],\"Image\":\"old.mp4\"}");
@@ -421,7 +449,7 @@ class Checks {
                 }
                 Check(primary.Region==null&&center!=corner&&soft,"rounded button corners contain antialiased edge pixels");
             }
-            for(int i=0;i<8;i++){
+            for(int i=0;i<9;i++){
                 ui.Navigate(i);Application.DoEvents();
                 using(var bmp=new Bitmap(ui.Width,ui.Height)){
                     ui.DrawToBitmap(bmp,new Rectangle(Point.Empty,ui.Size));bmp.Save(Path.Combine(dir,"settings"+i+".png"));

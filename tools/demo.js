@@ -3,7 +3,7 @@ const sample = {
   build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
     active: 0, rev: 'demo', labels: true, arrows: true, accent: 3, font: 0, clock: 0,
-    scene: 0, motion: true, night: false, fps: true, alerts: true, check: true, pinned: true,
+    scene: 1, gpu:true, quiet:true, motion: true, night: false, fps: true, alerts: true, check: true, pinned: true,
     tiles: [
       ['Codex','codex'], ['VS Code','exe'], ['Chrome','exe'],
       ['Проводник','files'], ['GitHub','url','github.com'], ['Telegram','telegram'],
@@ -19,7 +19,7 @@ const sample = {
 const sampleIcons = DEMO_ICONS, demoArt=DEMO_ART, demoMotion=DEMO_MOTION;
 if(!demoMotion)sample.deck.motion=false;
 if(demoMotion&&sample.page==='art-preview'){
- const slugs=['coast','neon','north','','orbit','pulse'];
+ const slugs=['','neon','relay','','leo','foundry'];
  sample.game.media=[{scene:3,video:true,id:'demo1',label:'Видео 16∶9'},{scene:6,video:false,id:'demo2',label:'Фото 4∶3'}];
  sample.deck.art={fill:0,start:1};
  sample.game.active=-1;
@@ -49,6 +49,10 @@ if(demoMotion&&sample.page==='art-preview'){
  }
 }
 api = async (path, method='GET') => {
+  if(path.startsWith('playback/'))return 'ok';
+  if(path==='quiet')return 'new';
+  if(path.startsWith('gpu/'))return JSON.stringify({value:62,values:Array.from({length:60},(_,i)=>Math.round(53+12*Math.sin(i/5)+7*Math.cos(i/1.76)+5*Math.cos(i*1.52)))});
+  if(path==='mixer')return JSON.stringify({ok:true,items:['DemoGame','Discord','Spotify','Chrome'].map((name,i)=>({id:String(i),name,value:[76,85,32,55][i],active:i!==3,mute:i===3,pinned:i<2}))});
   if (method !== 'GET') {
     if(path.startsWith('thread/')||path.startsWith('tracker/'))return 'demo';
     toast('Демонстрация · команды на ПК отключены');

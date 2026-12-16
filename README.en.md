@@ -5,32 +5,46 @@
 **Turn an Android phone into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.7.1](https://img.shields.io/badge/D%C3%97E-2.7.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.7.1)
+[![Release 2.8.0](https://img.shields.io/badge/D%C3%97E-2.8.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.8.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
 
 [Русский](README.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-[![D×E ambient mode with five scenes and two custom files](docs/images/ambient.png)](docs/images/ambient.png)
+[![D×E ambient mode with four scenes and two custom files](docs/images/ambient.png)](docs/images/ambient.png)
 
 **[Download for Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/DxE/releases)
 
 </div>
 
-> **Windows 2.7.1 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.8.0 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-## Windows 2.7.1 · Live backgrounds
+## Windows 2.8.0 · App modes, games and audio
 
-Choose from five silent 30-second loops or assign two of your own photos or videos in [Windows settings](docs/images/art.png). Switch from the phone or the Windows tray.
+Assign a panel tab to a running application or an EXE under **Настройки → Режимы**. Keep the application in focus for three seconds to switch tabs. Pin the current tab on the phone to keep it in place.
 
-[![Five D×E scenes in a short time-lapse](docs/images/scenes.webp)](docs/images/scenes.webp)
+| [![Rules for the foreground application](docs/images/modes.png)](docs/images/modes.png) | [![Per-app audio mixer](docs/images/mixer.png)](docs/images/mixer.png) |
+| --- | --- |
+| **Up to 32 rules per PC.** Games take priority. Leaving a mapped application restores the previous tab. | **Mixer.** Tap the sliders beside the volume buttons on the remote or game screen. Control volume and mute per application. Pin up to four favorites. |
 
-The clock moves to the left or top when there is room. Hiding it centres the frame without restarting playback. You can schedule a night scene, rotate scenes and return from idle mode with a tap. Windows fetches the selected clip from GitHub on demand, verifies its SHA-256 digest and caches it locally. The tray menu also includes a USB log for startup and reconnection.
+[![Game controls with GPU history](docs/images/game.png)](docs/images/game.png)
+
+- **Games.** See the last minute of system GPU usage and current game FPS when RTSS provides a reading. Missing data appears as a dash.
+- **Quiet Codex notifications.** Enable the indicator in Modes. On game and ambient screens, blue means an unread reply and yellow means a question. Tap to see the matching tasks. The indicator shows no chat titles.
+- **USB.** The Device tab shows connection time and the panel’s last response. Use **Вернуть связь** to reconnect.
+
+### Four live backgrounds and two personal slots
+
+[![Night Rain, Above Earth, Mountain Pass and Molten Metal](docs/images/scenes.webp)](docs/images/scenes.webp)
+
+Choose **Night Rain**, **Above Earth**, **Mountain Pass** or **Molten Metal**. Each scene comes in three sizes. On first use, Windows downloads the matching video, checks its SHA-256 and caches it for offline use. Your own photos and videos stay on the PC.
+
+[Ambient settings](docs/images/art.png) include night and slideshow options and playback counters on supported WebViews. Economy mode pauses motion after two minutes without touch. Tap to resume. Hiding the clock centers your media.
 
 ## Windows 2.6.0 · Task tracker
 
@@ -137,7 +151,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.7.1 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.8.0 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

@@ -7,7 +7,8 @@ param(
     [string]$MakeNSIS = 'C:\Program Files (x86)\NSIS\makensis.exe',
     [string]$JavaHome = $env:JAVA_HOME,
     [string]$Platform,
-    [string]$BuildTools
+    [string]$BuildTools,
+    [string]$ScenesDirectory
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
@@ -42,6 +43,17 @@ try {
     $hashes=foreach ($asset in 'DxE-Setup.exe','DxE.apk','DxE.deck') {
         $digest=(Get-FileHash -LiteralPath "$output/$asset").Hash.ToLowerInvariant()
         "$digest  $asset"
+    }
+    if ($ScenesDirectory) {
+        $items=[regex]::Matches((Get-Content 'src/Scenes.cs' -Raw),'\{"([a-z]+-(?:mini|wide|pad))","([0-9A-F]{64})"\}')
+        if($items.Count -ne 12){throw 'Expected four scenes in three sizes.'}
+        foreach($m in $items){
+            $asset=$m.Groups[1].Value+'.mp4'
+            $src=Get-Item -LiteralPath (Join-Path $ScenesDirectory $asset)
+            if($src.Length -gt 32MB -or (Get-FileHash $src.FullName).Hash -ne $m.Groups[2].Value){throw "Unexpected media digest: $asset"}
+            Copy-Item -LiteralPath $src.FullName -Destination $output.FullName -Force
+            $hashes+=$m.Groups[2].Value.ToLowerInvariant()+"  $asset"
+        }
     }
     $hashes | Set-Content "$output/SHA256SUMS.txt" -Encoding ascii
     Write-Output "Release v$version built in $output"

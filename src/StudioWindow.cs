@@ -14,12 +14,12 @@ internal sealed partial class StudioWindow : Form {
     Panel page,bar,clockPreview;
     Button checkRelease;
     int lastMinute=-1;
-    Caption feedback,connection,updates,android,deviceSummary,deviceStatus;
+    Caption feedback,connection,updates,android,deviceSummary,deviceStatus,usb,videoStatus;
     Color back,nav,surface,ink,muted,accent;
     readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
     readonly Timer timer=new Timer{Interval=1200};
-    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание"};
-    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание"};
+    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы"};
+    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы"};
     static Color C(string code){return ColorTranslator.FromHtml(code);}
     void ResetControls(Control ctrl){
         while(ctrl.Controls.Count>0){
@@ -50,7 +50,8 @@ internal sealed partial class StudioWindow : Form {
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
         if(tab==5&&lastMinute!=DateTime.Now.Minute&&clockPreview!=null){lastMinute=DateTime.Now.Minute;clockPreview.Invalidate();}
-        if(tab==6){deviceSummary.Text=DeckHost.PhoneInfo;deviceStatus.Text=DeckHost.MonitorInfo;}
+        if(tab==6){deviceSummary.Text=DeckHost.PhoneInfo;deviceStatus.Text=DeckHost.MonitorInfo;usb.Text=DeckHost.UsbSummary();}
+        if(tab==2)videoStatus.Text=DeckHost.VideoStatus();
         if(tab==7)RefreshEnergyPage();
         if(tab==4){
             updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;
@@ -68,8 +69,8 @@ internal sealed partial class StudioWindow : Form {
         using(var stream=new MemoryStream(Looks.Resource("logo.png")))using(var image=Image.FromStream(stream))logo.Image=new Bitmap(image);
         var mark=logo.Image;logo.Disposed+=(s,e)=>mark.Dispose();
         for(int i=0;i<pages.Length;i++){
-            int j=i;var b=B(bar,pages[i],11,85+i*50,179,42,()=>Navigate(j),tab==j);
-            b.Glyph=j==6?10:j==7?11:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
+            int j=i;var b=B(bar,pages[i],11,72+i*45,179,39,()=>Navigate(j),tab==j);
+            b.Glyph=j==6?10:j==7?11:j==8?12:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
             b.ForeColor=tab==i?(d.Light?ink:accent):muted;
         }
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
@@ -84,7 +85,7 @@ internal sealed partial class StudioWindow : Form {
             feedback.Text=DeckConfig.Titles[d.Active]+"  /  Кнопка "+(slot+1).ToString("00")+"  ·  Выберите программу по названию или EXE";
             B(this,"Отмена",753,550,175,44,BackToDeck);
         }else B(this,"Сохранить",753,550,175,44,Save,true);
-        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;}
+        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;case 8:ModePage();break;}
         RefreshState();ResumeLayout(true);
         Invalidate(true);
     }
@@ -201,14 +202,15 @@ internal sealed partial class StudioWindow : Form {
             }
             Toggle("Выбирать этот профиль по активному окну",266,!map.Disabled,x=>map.Disabled=!x);
         }
-        Toggle("Показывать FPS из RTSS",314,d.Fps,x=>d.Fps=x);
+        SmallSwitch("FPS из RTSS",5,314,d.Fps,x=>d.Fps=x);
+        SmallSwitch("График GPU · весь ПК",369,314,d.Gpu,x=>d.Gpu=x);
         Toggle("Отложить перезапуск во время игры",362,d.WaitGame,x=>d.WaitGame=x);
-        L(page,"Если RTSS не передаёт FPS активной игры, панель показывает прочерк.",5,412,698,38,9,true);
+        L(page,"Если нет данных, виден прочерк. Микшер на панели управляет звуком отдельных программ.",5,412,698,38,9,true);
     }
     void Art(){
         for(int i=0;i<Scenes.Ids.Length;i++){
             int id=Scenes.Ids[i];
-            var b=B(page,Scenes.Names[i],5+i*141,0,134,103,()=>{d.Scene=id;Draw();},d.Scene==id);
+            var b=B(page,Scenes.Names[i],5+i*177,0,168,103,()=>{d.Scene=id;Draw();},d.Scene==id);
             b.Image=Looks.Thumb("scene"+id);b.TextImageRelation=TextImageRelation.ImageAboveText;
         }
         for(int i=0;i<2;i++){
@@ -220,14 +222,14 @@ internal sealed partial class StudioWindow : Form {
             B(page,"Выбрать",488,y,109,35,()=>PickMedia(id));
             B(page,"Убрать",606,y,98,35,()=>{
                 if(id==3)games.Image="";else games.Image2="";
-                if(d.Scene==id)d.Scene=0;
+                if(d.Scene==id)d.Scene=1;
                 if(d.ArtNight==id)d.ArtNight=-1;
                 Draw();
             }).Enabled=!String.IsNullOrEmpty(file);
         }
         int[] all=Scenes.Ids.Concat(new[]{3,6}.Where(i=>!String.IsNullOrEmpty(games.FileFor(i)))).ToArray();
         int[] night=new[]{-1}.Concat(all).ToArray();
-        string[] labels=new[]{"Без смены"}.Concat(Scenes.Names).Concat(all.Skip(5).Select(i=>games.Label(i))).ToArray();
+        string[] labels=new[]{"Без смены"}.Concat(Scenes.Names).Concat(all.Skip(Scenes.Ids.Length).Select(i=>games.Label(i))).ToArray();
         int[] slides={0,5,15,30,60},idle={0,1,5,10,15,30};
         Func<int,string> minutes=n=>n==0?"Выкл":n+" мин";
         L(page,"При открытии",5,210,165,34,10,true);
@@ -244,7 +246,7 @@ internal sealed partial class StudioWindow : Form {
         SmallSwitch("Движение и видео",5,335,d.Animate,x=>d.Animate=x);
         SmallSwitch("Затемнять ночью",369,335,d.Night,x=>d.Night=x);
         L(page,"Тап по заставке после простоя возвращает прошлую вкладку. Ночью выбранная сцена имеет приоритет над автоматической сменой.",5,373,697,47,9,true);
-        L(page,"Анимации загружаются с GitHub один раз. Свои файлы остаются на ПК.",5,422,697,31,9,true);
+        videoStatus=L(page,"",5,422,697,31,9,true);
     }
     void PickMedia(int id){
         string file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.mp4;*.webm");
@@ -362,7 +364,11 @@ internal sealed partial class StudioWindow : Form {
         Select(pct,Array.IndexOf(steps,o.Day),183,326,156,i=>o.Day=steps[i]);
         L(page,"Ночью · 22–7",369,326,157,34,10,true);
         Select(pct,Array.IndexOf(steps,o.Night),530,326,174,i=>o.Night=steps[i]);
-        L(page,"Яркость меняется только в D×E. При нагреве от 42 °C она снизится до 15% или ниже.",5,366,699,42,9,true);
+        usb=L(page,"",5,371,508,37,9,true);
+        B(page,"Вернуть связь",530,371,174,35,()=>{
+            if(DeckHost.LiveStatus()=="Сон панели"){Say("Сначала разбудите панель.");return;}
+            DeckHost.Reconnect();Say("Проверяю USB и ответ панели…");
+        });
         B(page,"Питание и история",411,418,293,37,()=>Navigate(7));
         B(page,"Восстановить настройки сна телефона",5,418,392,37,()=>{
             d.Monitor=new MonitorOptions();Draw();Say("Нажмите «Сохранить» для восстановления настроек сна.");
@@ -383,8 +389,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.7.1",5,269,690,37,12);
-        L(page,"Исправлен запуск Windows. Пять живых фонов, два своих файла и быстрое переключение. Без часов кадр в центре. При старте панель проверяет USB и повторяет подключение.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.8.0",5,269,690,37,12);
+        L(page,"Смена вкладки по активному окну, график GPU, микшер программ, тихий сигнал Codex и диагностика USB. Четыре новых фона и два места для своих файлов.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

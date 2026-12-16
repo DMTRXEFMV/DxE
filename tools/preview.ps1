@@ -24,16 +24,16 @@ try {
     $panel = $panel.Replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="connect-src ''none''; img-src data:; font-src data:; media-src ''none''">')
     $mock = $mock.Replace('DEMO_ICONS', (ConvertTo-Json -InputObject $icons -Compress))
     $posters=@{}
-    foreach($n in 0,1,2,4,5){
+    foreach($n in 1,2,4,5){
         $posters["$n"]='data:image/png;base64,'+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "src/assets/scene$n.png")))
     }
     $motion='false'
     if($ScenesDirectory){
-        foreach($slug in 'coast','neon','orbit','north','pulse'){
+        foreach($slug in 'neon','leo','relay','foundry'){
             foreach($size in 'wide','pad','mini'){Copy-Item -LiteralPath (Join-Path $ScenesDirectory "$slug-$size.mp4") -Destination $dest.FullName -Force}
         }
         $panel=$panel.Replace("media-src 'none'","media-src 'self' file: blob:").Replace("img-src data:","img-src data: blob: file:")
-        foreach($sample in 'studio.png','demo.mp4','demo.png','sample0.jpg','sample1.jpg','sample2.jpg','sample3.jpg','sample4.jpg','sample5.jpg','sample6.jpg'){
+        foreach($sample in 'studio.png','demo.mp4','demo.png','sample1.jpg','sample2.jpg','sample3.jpg','sample4.jpg','sample5.jpg','sample6.jpg'){
             Copy-Item -LiteralPath (Join-Path $ScenesDirectory $sample) -Destination $dest.FullName -Force
         }
         $motion='true'

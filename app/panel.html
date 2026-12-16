@@ -347,6 +347,48 @@ body[data-font="3"] .tasks .when,body[data-font="3"] .tasks .when .activity{font
 .tmodal input{font:inherit;background:#111418;color:#fff;user-select:text;padding:1vw;border:1px solid var(--l);border-radius:.6vw}
 .tracker .tmodal .rail{width:100%}
 @media(min-aspect-ratio: 21/9){.screen.wide{padding-top:1vw;padding-bottom:1vw}.wide .main{gap:.65vw}.tracker{gap:.45vw}.track .ring{width:3.68vw;height:3.68vw}}
+.aud.four{grid-template-columns:repeat(4,1fr)}
+.screen .corner{min-width:0;gap:.45vw}
+.screen .corner .pcname{max-width:11vw;white-space:nowrap;overflow:hidden}
+.screen .corner .pcname .ic{display:none}
+.screen .modeLock,#quietDot{width:3.65vw;height:4.2vw;display:grid;place-items:center;flex:none;color:var(--s);border-radius:.7vw}
+.screen .modeLock.pinned{color:var(--x);background:var(--aux,#192416)}
+.screen .modeLock .ic{width:1.75vw;height:1.75vw}
+.screen .modeLock.pinned .ic{fill:currentColor}
+#quietDot i{width:1.02vw;height:1.02vw;border-radius:100%;background:#79baff;box-shadow:0 0 0 .42vw #62b1ff22,0 0 .75vw #0c1935b0}
+#quietDot[data-kind=ask] i{background:#ffbf65;box-shadow:0 0 0 .42vw #ffbf6530}
+.idle #quietDot{position:absolute;z-index:5;right:1.6vw;bottom:2vw;width:4.4vw;height:4.4vw}
+.idle .modeLock{position:absolute;z-index:4;top:2.5vw;left:13.8vw;background:#0e1028b0;color:white;height:4.12vw;width:4.15vw;border-radius:2.5vw}
+.idle.topClock:not(.hideui) .modeLock{top:calc(var(--bar) + 1.1vw)}
+.idle.hideui .modeLock{visibility:hidden}
+.idle.fullScene .scenery video,.idle.fullScene .scenery img{object-position:var(--focus,50%) center}
+.idle.rainTablet .clocktext{transform:translateY(-15vw)}
+.screen .history{display:flex;align-items:center;gap:.9vw;white-space:nowrap}
+.history b{font-size:1.15vw;font-weight:600}
+.history strong{font-size:1.54vw;color:var(--x)}
+.history svg{width:17vw;height:2.45vw;fill:var(--x);background:linear-gradient(transparent 48%,#ffffff18 49%,transparent 51%);border-bottom:1px solid #ffffff20}
+.history span{font-size:1.1vw;color:var(--s)}
+#mixBox{position:fixed;inset:0;display:grid;place-items:center;z-index:8;background:#05080cd6;font-family:var(--ui);color:#f4f6fb}
+.mixer{width:76vw;border-radius:1.8vw;background:#16191d;padding:1.6vw 2.2vw 1.1vw;border:1px solid #41454a;box-shadow:0 2vw 6vw #0007}
+.mixer>.between:first-child{font-size:2.1vw;font-weight:700}
+.mixer .row{gap:.95vw}
+.mixer button{width:4.25vw;height:4.25vw;display:grid;place-items:center;background:#292d33;border-radius:1vw}
+.mixer button:disabled{opacity:.35}
+.mixer .selected{color:var(--x);background:#333a30}
+.mixer .cut{color:#ff9974}
+#mixRows{min-height:26.8vw;margin:.65vw 0}
+.mixLine{height:6.7vw;display:grid;align-items:center;grid-template-columns:4.25vw 16vw 1fr 5.2vw 4.25vw;gap:1.5vw;border-bottom:1px solid #ffffff15}
+.mixLine b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:1.73vw}
+.mixLine strong{font:500 1.6vw var(--digits);text-align:right}
+.mixLine small{font-size:1.05vw;color:#b8c2c7}
+.mixLine input{appearance:none;-webkit-appearance:none;width:100%;margin:0;height:5.6vw;background:none;touch-action:none}
+.mixLine input::-webkit-slider-runnable-track{height:.84vw;border-radius:.5vw;background:linear-gradient(to right,var(--x) var(--v),#42474e var(--v))}
+.mixLine input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:2.5vw;height:2.5vw;margin-top:-.83vw;background:#fff;border:.31vw solid var(--x);border-radius:100%}
+.mixLine.missing input{opacity:.35}
+.mixFoot{color:#b4bdc7;font-size:1.25vw}
+.mixEmpty{height:26.8vw;display:grid;place-items:center;color:#b4bdc7}
+#toast{z-index:15}
+@media(min-aspect-ratio:23/10){.mixer{transform:scale(.88)}}
 </style></head>
 <body><main id="root"></main><div id="toast" hidden></div>
 <script>
@@ -385,7 +427,7 @@ function digits(txt,kind=st.clock,large=false){
 }
 
 
-let info=null,d=null,g=null,page='deck',online=false,good=0,lastCmd='',scene=0,sceneKey='',timer=0,noClock=false,hide,notifyId,view=0,busy=false,aiBusy=false,nextAI=0,icons=[],iconRev='',ai=null,checked=0;
+let info=null,d=null,g=null,page='deck',online=false,good=0,lastCmd='',scene=1,sceneKey='',timer=0,noClock=false,hide,notifyId,view=0,busy=false,aiBusy=false,nextAI=0,icons=[],iconRev='',ai=null,checked=0;
 const logo='<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#d7ff42"/><path fill="#111414" d="M15 20H34L49 40L38 53ZM85 80H66L51 60L62 47ZM65 20H85L35 80H15ZM47 20H55L51 25ZM45 80L49 75L53 80Z"/></svg>';
 function toast(t){clearTimeout(notifyId);$('toast').hidden=false;$('toast').textContent=t;notifyId=setTimeout(()=>$('toast').hidden=true,2500)}
 async function api(path,method='GET'){
@@ -408,7 +450,7 @@ function left(){
  return `<aside class="mast"><div class="between"><div class="row brand">${logo}<b>D×E</b></div><span class="connected" id="link">USB</span></div>
  ${dateGroup()}
  <div class="meterpair" id="metrics"></div>
- <div class="tools">${row([['down','down','Тише'],['mute','mute','Без звука'],['up','vol','Громче']])}
+ <div class="tools"><div class="aud four">${[['down','down','Тише'],['mute','mute','Без звука'],['up','vol','Громче']].map(([a,i,n])=>btn('aux/'+d.rev+'/'+a,ic(i),'',n)).join('')}${btn('mixer',ic('settings'),'','Микшер приложений')}</div>
  ${row([['calc','calc','Калькулятор'],['calendar','calendar','Календарь'],['downloads','downloads','Загрузки']],'aux')}</div></aside>`
 }
 function tiles(){
@@ -420,12 +462,177 @@ function tiles(){
   return btn(t.kind==='off'?'empty':'key/'+d.rev+'/'+i,`<span class="num">${pad(i+1)}</span><span class="appicon">${picture}</span>${d.labels?`<span class="label"><b>${esc(t.name)}</b><span class="desc">${esc(sub)}</span></span>`:''}${d.arrows&&site?'<span class="arrow">'+ic('ne')+'</span>':''}`,'tile',t.name)
  }).join('')}</div>`
 }
+let lockedMode='',lastTicket='',autoReturn='',panelHeld=false;
+let gpuInfo=null,gpuBusy=false,quietAt=0,quietBusy=false,quietType='';
+let mixerOpen=false,mixItems=[],mixOffset=0,mixBusy=false,mixSending=0,mixOnline=true,mixEpoch=0;
+function saveLock(){
+ try{
+  if(lockedMode)localStorage.setItem('dxeLock.'+info.host,lockedMode);
+  else localStorage.removeItem('dxeLock.'+info.host)
+ }catch{}
+}
+function loadLock(){
+ try{
+  const saved=localStorage.getItem('dxeLock.'+info.host);
+  if(modes.includes(saved))lockedMode=saved
+ }catch{}
+}
+function pinMode(){
+ lockedMode=lockedMode?'':page;autoReturn='';lastTicket=lockedMode&&g?g.ticket:'';
+ saveLock();updateLock();toast(lockedMode?'Вкладка закреплена':'Автоматический выбор доступен')
+}
+function updateLock(){
+ const node=$('modeLock');
+ if(!node)return;
+ node.classList.toggle('pinned',!!lockedMode);
+ node.setAttribute('aria-pressed',String(!!lockedMode));
+ node.setAttribute('aria-label',lockedMode?'Снять закрепление':'Закрепить вкладку')
+}
+function lockButton(){
+ return `<button type="button" class="modeLock" data-a="lock" id="modeLock">${ic('pin')}</button>`
+}
+function autoPage(){
+ if(!g||!g.follow||!g.ticket||g.ticket===lastTicket||dialogTask||finger||waitingEdit||pendingTask||mixerOpen||panelHeld||timer>Date.now())return false;
+ lastTicket=g.ticket;
+ if(lockedMode)return false;
+ let next=g.target;
+ if(next&&modes.includes(next)){
+  if(!autoReturn)autoReturn=idleFrom||page;
+ }else{next=autoReturn;autoReturn=''}
+ if(!next||page===next&&!idleFrom)return false;
+ change(next,true);return true
+}
+let qualityDue=0;
+ function reportPlayback(){
+  if(page!=='art'||Date.now()<qualityDue)return;
+  qualityDue=Date.now()+10000;
+  const v=document.querySelector('#media video');
+  let kind=!v?'still':v.paused?'wait':'play';
+  if(heatPaused)kind='hot';else if(ecoPause)kind='eco';
+  let count=0,drops=0;
+  try{
+   if(v&&kind==='play'){
+    const q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():null;
+    count=q?q.totalVideoFrames:v.webkitDecodedFrameCount||0;
+    drops=q?q.droppedVideoFrames:v.webkitDroppedFrameCount||0;
+   }
+   api('playback/'+kind+'/'+count+'/'+drops,'POST').catch(()=>{})
+  }catch{}
+ }
+function refreshExtras(){
+ if(!online||!d||document.hidden||offlineSleep)return;
+ reportPlayback();
+ if(mixerOpen)readMixer();
+ if(page==='game'&&g&&g.active>=0&&d.gpu&&!mixerOpen)readGpu();
+ if((page==='game'||page==='art')&&d.quiet&&Date.now()>=quietAt&&!quietBusy)readQuiet()
+}
+async function readQuiet(){
+ const rev=d.rev;quietBusy=true;quietAt=Date.now()+(document.body.classList.contains('saving')?15500:7000);
+ try{
+  const kind=await api('quiet');
+  quietType=d.rev===rev&&d.quiet&&['new','ask'].includes(kind)?kind:''
+ }catch{quietType=''}finally{quietBusy=false;showQuiet()}
+}
+function showQuiet(){
+ const node=$('quietDot');
+ if(!node)return;
+ node.hidden=!online||!d.quiet||!quietType;
+ node.dataset.kind=quietType;
+ node.setAttribute('aria-label',quietType==='ask'?'Codex ждёт ответа':'Новый ответ Codex')
+}
+function quietDot(){
+ return '<button id="quietDot" type="button" data-a="quiet" hidden><i></i></button>'
+}
+async function readGpu(){
+ if(gpuBusy)return;
+ const key=g.rev;gpuBusy=true;
+ try{
+  const result=JSON.parse(await api('gpu/'+key));
+  if(g&&g.rev===key&&page==='game'&&online)gpuInfo={key,result,at:Date.now()}
+ }catch{gpuInfo=null}finally{gpuBusy=false}
+}
+function gpuGraph(){
+ const values=gpuInfo&&gpuInfo.key===g.rev&&Date.now()-gpuInfo.at<3500&&gpuInfo.result;
+ const valid=values&&values.value!=null;
+ let bars='';
+ if(values)values.values.slice(-60).forEach((v,i,a)=>{
+   if(v!=null)bars+=`<rect x="${(60-a.length+i)*3}" y="${40-Math.max(1,v*.4)}" width="2.35" height="${Math.max(1,v*.4)}" rx=".8"/>`
+ });
+ return `<div class="history"><b>GPU · ПК</b><strong>${valid?values.value+'%':'—'}</strong>${valid?`<svg viewBox="0 0 180 40" preserveAspectRatio="none" aria-label="Загрузка GPU за минуту">${bars}</svg><span>60 с</span>`:'<span>Нет замера</span>'}</div>`
+}
+function paintMixer(){
+ const where=$('mixRows');if(!where||!mixerOpen)return;
+ mixOffset=Math.min(mixOffset,Math.max(0,Math.floor((mixItems.length-1)/4)*4));
+ const rows=mixItems.slice(mixOffset,mixOffset+4);
+ const html=rows.map(item=>{
+  const id=item.id,missing=item.value<0;
+  return `<div class="mixLine${missing?' missing':''}">
+    ${btn('mixpin:'+id,ic('pin'),item.pinned?'selected':'',item.pinned?'Открепить':'Закрепить')}
+    <div><b>${esc(item.name)}</b><small>${missing?'Нет сеанса':item.mute?'Звук выключен':item.active?'Воспроизведение':'Пауза'}</small></div>
+    <input type="range" min="0" max="100" step="1" value="${Math.max(0,item.value)}" data-mix="${id}" style="--v:${Math.max(0,item.value)}%" ${missing?'disabled':''} aria-label="Громкость ${esc(item.name)}">
+    <strong>${missing?'—':item.value+'%'}</strong>
+    <button type="button" data-a="${item.mute?'unmute':'mute'}:${id}" ${missing?'disabled':''} aria-label="${item.mute?'Включить звук':'Выключить звук'}" class="${item.mute?'cut':''}">${ic(item.mute?'mute':'vol')}</button>
+   </div>`
+ }).join('');
+ const message=mixOnline?'Запустите музыку, видео или игру на ПК':'Выход Windows недоступен';
+ const inner=html||'<div class="mixEmpty">'+message+'</div>';
+ if(where.dataset.last!==inner){where.innerHTML=inner;where.dataset.last=inner}
+ $('mixPage').textContent=(1+mixOffset/4)+' / '+Math.max(1,Math.ceil(mixItems.length/4));
+ $('mixPrev').disabled=!mixOffset;$('mixNext').disabled=mixOffset+4>=mixItems.length
+}
+async function readMixer(){
+ if(!mixerOpen||mixBusy||panelHeld||mixSending||!online)return;
+ const epoch=mixEpoch;
+ mixBusy=true;
+ try{
+   const data=JSON.parse(await api('mixer'));
+   if(!mixerOpen||mixEpoch!==epoch||panelHeld||mixSending)return;
+   mixItems=data.items||[];mixOnline=data.ok;paintMixer()
+ }catch{
+   if(mixerOpen&&epoch===mixEpoch&&!mixSending){mixOnline=false;mixItems=[];paintMixer()}
+ }finally{mixBusy=false}
+}
+function closeMixer(){
+ mixerOpen=false;mixItems=[];mixOffset=0;mixEpoch++;if($('mixBox'))$('mixBox').remove()
+}
+function openMixer(){
+ if(!online||!d||Date.now()-good>3300)return toast('Проверьте USB');
+ if(mixerOpen)return;
+ mixerOpen=true;mixEpoch++;
+ $('root').insertAdjacentHTML('beforeend',`<div id="mixBox" class="t3" style="--x:${pal[d.accent]}">
+  <div class="mixer" role="dialog" aria-label="Громкость приложений">
+  <div class="between"><div class="row">${ic('settings')} Микшер</div>
+  ${btn('mixclose',ic('cross'),'','Закрыть микшер')}</div>
+  <div id="mixRows"><div class="mixEmpty">Проверяю звук Windows…</div></div>
+  <div class="between mixFoot"><span>До четырёх закреплённых программ</span>
+  <div class="row"><button id="mixPrev" data-a="mixprev" disabled>${ic('back')}</button><span id="mixPage"></span><button id="mixNext" data-a="mixnext" disabled>${ic('next')}</button></div></div></div></div>`);
+ readMixer()
+}
+let sends=Promise.resolve();
+function writeLevel(id,action){
+ if(!mixerOpen||!online||!mixItems.some(m=>m.id===id))return;
+ const key=d.rev;mixEpoch++;mixSending++;
+ sends=sends.then(async()=>{
+  if(!online||!mixerOpen||d.rev!==key||Date.now()-good>3300)return;
+  const r=await api('mix/'+id+'/'+action,'POST');
+  if(r!=='ok')toast(r==='limit'?'Уже закреплено четыре программы':'Сеанс изменился. Выберите программу снова')
+ }).catch(()=>toast('Проверьте звук в Windows')).finally(()=>{mixSending--;readMixer()})
+}
+document.addEventListener('input',e=>{
+ const el=e.target;if(!el.dataset||!el.dataset.mix)return;
+ el.style.setProperty('--v',el.value+'%');el.nextElementSibling.textContent=el.value+'%'
+});
+document.addEventListener('change',e=>{
+ const el=e.target;if(el.dataset&&el.dataset.mix)writeLevel(el.dataset.mix,el.value)
+});
+document.addEventListener('pointerdown',()=>{panelHeld=true},{passive:true});
+for(const k of ['pointerup','pointercancel'])document.addEventListener(k,()=>{panelHeld=false},{passive:true});
 function game(){
  if(!g||g.active<0||!online)return `<div class="sbody"><div class="glass standby">${ic('game')}<b>${online?'Ожидание игры':'Нет связи с ПК'}</b><span>${g&&g.count?'Профилей · '+g.count+'   /   Выберите окно игры на ПК':'Добавьте профиль в настройках Windows'}</span></div></div>`;
  let sec=g.seconds;
  return `<div class="sbody"><div class="gameinfo"><b class="row">${ic('game')}${esc(g.name)}</b><div class="row">${d.fps?`<span class="fps"><b>${g.fps==null?'—':g.fps}</b> FPS</span>`:''}<span class="dim">ОЗУ <b>${(g.mb/1024).toFixed(1).replace('.',',')} ГБ</b></span><span class="dim">В игре <b>${pad(Math.floor(sec/60))}:${pad(sec%60)}</b></span></div></div>
  <div class="gamecells">${g.keys.map((k,i)=>btn('game/'+g.rev+'/'+g.active+'/'+i,ic(keys[i])+'<b>'+esc(g.labels[i])+'</b><kbd>'+esc(k)+'</kbd>','tile')).join('')}</div>
- <div class="statfoot"><span class="hi">● Игра в фокусе</span><span class="dim">${d.fps&&g.fps==null?'FPS недоступен · RTSS':'USB'}</span></div></div>`
+ <div class="statfoot gameStats">${d.gpu?gpuGraph():'<span class="hi">● Игра в фокусе</span>'}<span class="dim">${d.fps&&g.fps==null?'FPS недоступен · RTSS':'USB'}</span></div></div>`
 }
 const stamp=(ts,sec=false)=>{const a=new Date(ts*1000),b=new Date();return (a.toDateString()===b.toDateString()?'':pad(a.getDate())+'.'+pad(a.getMonth()+1)+' ')+pad(a.getHours())+':'+pad(a.getMinutes())+(sec?':'+pad(a.getSeconds()):'')};
 function until(ts){
@@ -450,7 +657,7 @@ Object.assign(paths,{
 });
 function priority(t){return t.phase==='ask'?0:t.phase==='err'?1:t.unread?2:t.busy?3:4}
 function trackerRows(list,f,sort){
- const rows=f==='new'?list.filter(t=>t.unread):list.slice(0,10).filter(t=>f==='all'||t.phase===f);
+ const rows=f==='new'?list.filter(t=>t.unread):f==='ask'?list.filter(t=>t.phase==='ask'):list.slice(0,10).filter(t=>f==='all'||t.phase===f);
  return sort?rows.sort((a,b)=>priority(a)-priority(b)||b.at-a.at):rows
 }
 function contextPercent(t){return t.capacity>0&&t.used!=null?Math.max(0,Math.round(t.used*100/t.capacity)):null}
@@ -488,7 +695,7 @@ function tracker(){
  const tabs=taskFilters.map(([f,text,color])=>btn('filter:'+f,text+' <b style="--tone:'+(color||'var(--x)')+'">'+trackerRows(list,f,false).length+'</b>',f===trackFilter?'on':'')).join('');
  const empty=!online?'Нет связи с ПК':!ai?(checked?'Нет данных Codex':'Проверяем данные…'):({all:'Нет доступных чатов',run:'Сейчас нет работающих задач',ask:'Нет запросов на ответ',new:'Все ответы прочитаны'})[trackFilter];
  const pagesBar=pages>1?(trackPage?btn('filter:prev','‹ Назад'):'')+(trackPage+1)+' / '+pages+(trackPage<pages-1?btn('filter:next','Ещё ›'):''):'';
- const extra=list.length>10&&trackFilter==='all'?' · Новых вне десятки '+(list.length-10):'';
+ const extra=list.length>10&&trackFilter==='all'?' · За пределами десятки '+(list.length-10):'';
  return `<div class="tracker"><div class="filters">${tabs}${btn('filter:sort',ic('sort')+(important?'Сначала важные':'По активности'))}</div>
  <div class="tgrid">${rows.length?rows.slice(trackPage*10,trackPage*10+10).map(trackCell).join(''):'<div class="glass lone">'+empty+'</div>'}</div>
  <div class="statfoot"><span class="dim">Кольцо · контекст чата${extra}</span><div class="row">${pagesBar}${ai&&ai.hidden?btn('edit:restore','Вернуть скрытые · '+ai.hidden):''}</div><span class="hi">${online&&d.check&&checked&&ai?'Проверено '+stamp(checked,true):online?'USB':''}</span></div>
@@ -604,7 +811,7 @@ function restored(){
  return 'deck'
 }
 window.dxeStandby=()=>{
- clearTracking();offlineSleep=true;online=false;clearTimeout(hide);
+ clearTracking();panelHeld=false;closeMixer();offlineSleep=true;online=false;clearTimeout(hide);
  const v=document.querySelector('video');if(v){v.onerror=null;v.pause();v.removeAttribute('src');v.load()}
  $('root').innerHTML='';document.title='DxE Standby'
 };
@@ -711,8 +918,8 @@ function showArt(){
  const a=$('ambient');if(!a)return;
  a.classList.remove('hideui');clearTimeout(hide);hide=setTimeout(()=>a.classList.add('hideui'),5000)
 }
-const builtIns=[[0,'Берег'],[1,'Неон'],[4,'Орбита'],[2,'Север'],[5,'Пульс']];
-let idleFrom='',slideDue=0,nightId=-1,previousScene=0,ecoPause=false;
+const builtIns=[[1,'Ночной дождь'],[4,'Над Землёй'],[2,'Перевал'],[5,'Расплав']];
+let idleFrom='',slideDue=0,nightId=-1,previousScene=1,ecoPause=false;
 const own=id=>id===3||id===6;
 function files(){return g&&g.media||[]}
 function choices(){return builtIns.concat(files().map(m=>[m.scene,m.label]))}
@@ -726,7 +933,7 @@ function rememberScene(){
  try{localStorage.setItem('dxeArt.'+info.host,JSON.stringify({id:scene,favorite:d.scene,hidden:noClock===true}))}catch{}
 }
 function chooseScene(id,save=false){
- scene=available(id)?id:0;
+ scene=available(id)?id:1;
  noClock=timer?false:own(scene)?null:false;
  slideDue=Date.now()+(options().slide||0)*60000;
  if(save)rememberScene()
@@ -735,6 +942,7 @@ function startScene(restore){
  const art=options(),list=choices();
  let saved;
  if(restore&&(!art.start))try{saved=JSON.parse(localStorage.getItem('dxeArt.'+info.host))}catch{}
+ if(saved&&saved.id===0){saved.id=1;if(saved.favorite===0)saved.favorite=1}
  if(!saved||saved.favorite!==d.scene||!available(saved.id))saved=null;
  chooseScene(art.start===2?list[Math.floor(Math.random()*list.length)][0]:saved?saved.id:d.scene);
  if(saved&&saved.hidden&&!timer)noClock=true;
@@ -743,7 +951,7 @@ function startScene(restore){
 }
 function canIdle(power,at){
  const delay=options().idle||0;
- return delay>0&&power&&power.idleFor>=delay*60&&at-touchedAt>=delay*60000&&page!=='game'&&page!=='art'&&
+ return !lockedMode&&!mixerOpen&&!panelHeld&&delay>0&&power&&power.idleFor>=delay*60&&at-touchedAt>=delay*60000&&page!=='game'&&page!=='art'&&
    !(g&&g.active>=0)&&!pendingTask&&!finger&&!dialogTask&&!waitingEdit
 }
 function ambientTick(power,at){
@@ -765,12 +973,12 @@ function ambientTick(power,at){
 }
 function artView(){
  const entries=choices();
- if(!available(scene))chooseScene(0);
+ if(!available(scene))chooseScene(1);
  return `<div class="screen idle ${d.motion?'':'still'}" id="ambient">
  <canvas id="bleed" width="72" height="44" hidden></canvas>
  <div class="scenery" id="media"></div><div id="movieStatus" role="status" hidden></div>
  <div class="clocktext" ${noClock?'hidden':''}><div class="huge" id="clock"></div><span id="date"></span></div>
- ${btn('mode:0','‹  Пульт','artback')}
+ ${btn('mode:0','‹  Пульт','artback')}${lockButton()}${quietDot()}
  <div class="arttimer">${btn('time:0','Часы','artback')+btn('time:600','10 мин','artback')+btn('time:1500','25 мин','artback')+btn('hide',noClock?'Показать часы':'Без часов','artback')}</div>
  <div class="artbuttons">${entries.map(([i,n])=>btn('scene:'+i,esc(n),i===scene?'active':'',n)).join('')}</div></div>`
 }
@@ -800,6 +1008,8 @@ function layoutAmbient(){
  // Explicitly write all four dimensions when undocking, including photo load and orientation changes.
  Object.assign(media.style,{left:f.x+'px',top:f.y+'px',width:f.w+'px',height:f.h+'px',right:'auto',bottom:'auto'});
  a.classList.toggle('fullScene',!own(scene));
+ a.classList.toggle('rainTablet',scene===1&&w/h<=1.91);
+ a.style.setProperty('--focus',({1:97,4:87,2:85,5:68})[scene]+'%');
  a.classList.toggle('side',side);a.classList.toggle('topClock',top);
  box.hidden=noClock===null?!dock:noClock;
  box.classList.toggle('t3',dock);
@@ -854,8 +1064,9 @@ function sceneVariant(width,height){
 }
 function playable(){return d&&d.motion&&!document.hidden&&online&&!heatPaused&&!offlineSleep&&!ecoPause}
 function setEconomy(dim){
- const pause=!!(dim&&options().eco&&page==='art'&&!timer);
+ const pause=!!((dim||Date.now()-touchedAt>=120000)&&options().eco&&page==='art'&&!timer);
  if(pause===ecoPause)return;
+ qualityDue=0;
  ecoPause=pause;
  const v=document.querySelector('video');
  if(v&&pause)v.pause();else if(v&&playable())v.play().catch(()=>{})
@@ -897,7 +1108,7 @@ async function playMovie(el,attempt=0,source=null){
   v.loop=true;v.muted=true;v.playsInline=true;v.preload='auto';
   v.onloadedmetadata=v.onresize=()=>{if(current())layoutAmbient()};
   v.onloadeddata=()=>{if(current()){layoutAmbient();if(!playable())ready()}};
-  v.onplaying=ready;v.onwaiting=waiting;v.onerror=()=>{if(v.error)fail()};
+  v.onplaying=()=>{qualityDue=0;ready()};v.onwaiting=waiting;v.onerror=()=>{if(v.error)fail()};
   v.src='/media/'+ticket+'/'+(source?source.id:g.mediaRev);el.append(v);
   if(heatPaused){clearTimeout(stall);heatMessage(status)}
   else if(playable())await v.play()
@@ -947,20 +1158,20 @@ function clock(){
  if(artMode){$('ambient').classList.toggle('last',!!last);$('ambient').classList.toggle('dimmed',d.night&&(now.getHours()>=22||now.getHours()<7))}
 }
 function render(){
- view++;lastClock='';clearTimeout(hide);
+ qualityDue=0;closeMixer();view++;lastClock='';clearTimeout(hide);
  const v=document.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load()}
  document.body.dataset.font=d.font;document.body.dataset.clock=d.clock;
  document.body.style.setProperty('--ui',uiFaces[d.font]);document.body.style.setProperty('--digits',clockFaces[d.clock]);
  if(page==='art'){
   if(!online){$('root').innerHTML='<div class="screen idle mid">Ожидание USB…</div>';return}
-  $('root').innerHTML=artView();layoutAmbient();if(idleFrom)$('ambient').classList.add('hideui');else showArt();media();return
+  $('root').innerHTML=artView();layoutAmbient();if(idleFrom)$('ambient').classList.add('hideui');else showArt();updateLock();showQuiet();media();return
  }
  const wide=page==='ai'||page==='tracker';
  const contents=page==='tracker'?tracker():page==='deck'?tiles():page==='game'?game():page==='analytics'?rankings():stats();
  $('root').innerHTML=`<div class="screen t3 soft ${wide?'wide':''} ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
  ${wide?'':left()}<div class="main"><div class="chrome">${wide?'<div class="row brand">'+logo+'D×E</div>':''}<nav class="pn">${[0,1,5,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page?'active':'')).join('')}</nav>
- <div class="pcname">${ic('pc')}<span>${esc(info.host)}</span></div></div><div style="display:contents" id="content">${contents}</div></div></div>`;
- clock();metrics();refreshAI()
+ <div class="row corner">${page==='game'?quietDot():''}${lockButton()}<div class="pcname">${ic('pc')}<span>${esc(info.host)}</span></div></div></div><div style="display:contents" id="content">${contents}</div></div></div>`;
+ updateLock();showQuiet();clock();metrics();refreshAI()
 }
 function metrics(){
  if(!$('link'))return;
@@ -1005,11 +1216,12 @@ function taskTap(id,e){
   expanded=id;$('content').innerHTML=stats()
  },350)
 }
-function change(name){
+function change(name,auto=false){
  clearTracking();
  const selected=/^scene[0-6]$/.test(name)?Number(name.slice(-1)):-1;
  if(selected>=0)name='art';
  if(!d||!modes.includes(name))return;
+ if(!auto){lastTicket=g&&g.ticket||'';autoReturn='';if(lockedMode){lockedMode=name;saveLock()}}
  idleFrom='';ecoPause=false;
  if(name==='art'&&page!=='art')startScene(true);
  if(selected>=0&&available(selected))chooseScene(selected,true);
@@ -1017,6 +1229,22 @@ function change(name){
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');
+ if(mixerOpen){
+  if(e.target.id==='mixBox'||(b&&b.dataset.a==='mixclose'))return closeMixer();
+  if(!b)return;
+  const [mixAction,id]=b.dataset.a.split(':');
+  if(mixAction==='mixprev'||mixAction==='mixnext'){
+   mixOffset=Math.max(0,mixOffset+(mixAction==='mixnext'?4:-4));paintMixer();return
+  }
+  if(['mixpin','mute','unmute'].includes(mixAction))writeLevel(id,mixAction==='mixpin'?'pin':mixAction);
+  return
+ }
+ if(b&&b.dataset.a==='quiet'){
+  trackFilter=quietType==='ask'?'ask':'new';trackPage=0;
+  quietType='';quietAt=0;change('tracker');return
+ }
+ if(b&&b.dataset.a==='lock'){if(page==='art')showArt();return pinMode()}
+ if(b&&b.dataset.a==='mixer')return openMixer();
  if(page==='art'&&idleFrom){change(idleFrom);return}
  if(page==='art')showArt();
  if(!b||!d)return;
@@ -1063,9 +1291,9 @@ async function tick(){
   if(fresh.power&&fresh.power.asleep){window.dxeStandby();return}
   const first=!d,was=online,changed=!d||fresh.deck.rev!==d.rev;
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
-  if(first)page=restored();
+  if(first){loadLock();page=lockedMode||restored()}
   if(changed){
-   clearTracking();usage=null;offset=usageNext=0;picked='';
+   clearTracking();usage=null;offset=usageNext=0;picked='';quietType='';quietAt=0;gpuInfo=null;
    icons=[];checked=0;ai=null;nextAI=0;expanded='';
    const nextScene=[d.scene,options().night,options().start,options().slide,files().map(x=>x.scene).join()].join(':');
    if(sceneKey!==nextScene){startScene(first);sceneKey=nextScene}
@@ -1079,23 +1307,24 @@ async function tick(){
    powerBeat(power,dim)
   }else if(changed||!was)document.title='TactDeck Online '+d.accent+d.font+d.clock;
   if(iconRev!==d.rev)fetchIcons(d.rev);
+  refreshExtras();
   if(info.page&&lastCmd!==info.page){lastCmd=info.page;change(info.page.split('-')[0])}
   else if(changed||!was)render();
-  else if(!ambientTick(power,Date.now())){
-   if(page==='art'&&!dim)backdrop();
+  else if(!autoPage()&&!ambientTick(power,Date.now())){
+   if(page==='art'&&!dim&&!ecoPause)backdrop();
    if(dim&&Date.now()<idleFrame)return;
    idleFrame=Date.now()+10000;metrics();clock();
-   if(page==='game')$('content').innerHTML=game();
+   if(page==='game'&&!panelHeld&&!mixerOpen)$('content').innerHTML=game();
    if(page==='ai'||page==='tracker'||page==='analytics')refreshAI()
   }
  }catch(err){
-  if(online){clearTracking();online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
+  if(online){clearTracking();quietType='';panelHeld=false;gpuInfo=null;online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}
 }
 document.addEventListener('visibilitychange',()=>{
- const v=document.querySelector('video');if(document.hidden){cancelTaskTap();if(v)v.pause();return}
+ const v=document.querySelector('video');if(document.hidden){panelHeld=false;cancelTaskTap();if(v)v.pause();return}
  if(v&&playable())v.play().catch(()=>{});tick()
 });
 setInterval(tick,1050);tick();

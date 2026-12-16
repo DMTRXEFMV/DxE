@@ -62,11 +62,37 @@ partial class DeckHost {
     static bool adbReady;
     static readonly object logGate=new object();
     static string usbState="";
+    static DateTime connecting=DateTime.UtcNow;
+    static double connectionSeconds=-1;
+    static long lastResponse;
+    static void PanelReady(){
+        lock(logGate){
+            connectionSeconds=Math.Max(0,(DateTime.UtcNow-connecting).TotalSeconds);
+            Usb("Панель ответила");
+        }
+    }
+    internal static string UsbSummary(){
+        lock(logGate){
+            long when=Interlocked.Read(ref last);
+            long previous=Math.Max(when,Interlocked.Read(ref lastResponse));
+            string stage=paused?"Сон панели":usbState=="Панель ответила"&&DateTime.UtcNow.Ticks-when>TimeSpan.TicksPerSecond*5?"Нет ответа":usbState;
+            return (stage==""?"Проверка USB":stage)+(previous>0?"  ·  ответ "+new DateTime(previous,DateTimeKind.Utc).ToLocalTime().ToString("HH:mm:ss"):"")+
+                   (connectionSeconds<0?"":"  ·  запуск "+connectionSeconds.ToString("0.#")+" с");
+        }
+    }
+    internal static void Reconnect(){
+        if(paused||power.Paused||done)return;
+        Usb("Повторное подключение");
+        activate=true;QueueConnect();
+    }
     internal static readonly string UsbLog=Path.Combine(Release.Root,"usb.log");
     // Record state changes only. Never log command lines, device IDs or session keys.
     static void Usb(string state){
         lock(logGate){
             if(state==usbState)return;
+            if(state.StartsWith("Запуск D×E")||state=="Повторное подключение"||state=="Пробуждение"||state=="Возобновление Windows"||
+                state=="Туннель USB готов"&&(usbState=="Ожидание USB"||usbState=="Другое устройство"||usbState=="Ожидание разрешения USB"))
+                connecting=DateTime.UtcNow;
             usbState=state;
             try{
                 Directory.CreateDirectory(Release.Root);

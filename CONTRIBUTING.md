@@ -14,6 +14,9 @@
 .\build.ps1
 .\test.ps1
 .\tools\preview.ps1
+node tests/video-layout.cjs
+node tests/codex-panel.cjs
+node tests/modes.cjs
 ```
 
 Для изменений Android установите JDK и SDK по [инструкции](docs/SETUP.md) и выполните `.\build-android.ps1 -Unsigned`. Для проверки на устройстве используйте подписанную локальную сборку.

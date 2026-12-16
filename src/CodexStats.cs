@@ -319,10 +319,24 @@ static class CodexStats {
         var hidden=new HashSet<string>(config.Tracker.Where(x=>x.Hidden).Select(x=>x.File),Paths);
         var pool=all.Where(m=>m.LocalThread&&!hidden.Contains(m.Path)).OrderByDescending(m=>m.Activity)
             .GroupBy(m=>m.Id,Paths).Select(g=>g.First()).ToList();
-        var tracker=pool.Where((m,i)=>i<10||m.Unread&&m.Turn!=true)
+        var tracker=pool.Where((m,i)=>i<10||m.Unread&&m.Turn!=true||m.Phase=="ask")
             .Select(m=>Card(m,config.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path)),config)).ToArray();
         return new JavaScriptSerializer().Serialize(new{tasks=cards,tracker=tracker,hidden=hidden.Count,sound=config.TaskSound,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
             first=limits==null?null:limits.First,second=limits==null?null:limits.Second});
+    }
+    // Do not call Poll here: a background check must never play the chat sound.
+    internal static string QuietSignal(DeckConfig cfg){
+        if(!cfg.Quiet)return "";
+        lock(gate){
+            if(Read(cfg)=="null")return "";
+            bool unread=false;
+            foreach(var m in samples.Values){
+                if(!m.LocalThread||m.Worker||cfg.Tracker.Any(o=>Paths.Equals(o.File,m.Path)&&(o.Muted||o.Hidden)))continue;
+                if(m.Phase=="ask"&&Busy(m)!=null)return "ask";
+                if(m.Unread&&m.Turn!=true)unread=true;
+            }
+            return unread?"new":"";
+        }
     }
     static HashSet<string> unreadKeys;
     static DateTime lastPoll;

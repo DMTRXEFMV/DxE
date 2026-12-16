@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const text=fs.readFileSync(require.resolve('../app/panel.html'),'utf8');
+const sandbox={location:{hash:''},history:{replaceState(){}},sessionStorage:{},window:{addEventListener(){}},
+ document:{hidden:true,addEventListener(){},querySelector(){return null}},setInterval(){},clearTimeout(){}};
+const run=code=>vm.runInNewContext(code,sandbox,{timeout:1000});
+run(text.match(/<script>([\s\S]+?)<\/script>/)[1]);
+run("render=()=>{};d={scene:1,art:{idle:1}};g={active:-1,follow:true,ticket:'a',target:'ai'};online=true;info={host:'demo'};page='deck'");
+assert.ok(run('autoPage()'));assert.equal(run('page'),'ai');
+assert.equal(run("change('analytics');autoPage()"),false);
+assert.equal(run("g.ticket='b';g.target='game';finger={};autoPage()"),false);
+assert.ok(run('finger=null;autoPage()'));assert.equal(run('page'),'game');
+assert.equal(run("g.ticket='c';g.target='';mixerOpen=true;autoPage()"),false);
+assert.ok(run("mixerOpen=false;autoPage()"));assert.equal(run("page"),'analytics');
+assert.equal(run("lockedMode='analytics';g.ticket='d';g.target='game';autoPage()"),false);
+assert.equal(run("touchedAt=0;canIdle({idleFor:800},500000)"),false);
+assert.equal(run("choices().length"),4);assert.equal(run('available(0)'),false);
+assert.equal(run('chooseScene(0);scene'),1);
+assert.ok(run("lockedMode='';page='art';touchedAt=Date.now()-124000;d.art.eco=true;setEconomy(false);ecoPause"));
+assert.equal(run('touchedAt=Date.now();setEconomy(false);ecoPause'),false);
+assert.ok(run("gpuInfo={key:'a',at:Date.now(),result:{value:60,values:[null,10,60]}};g.rev='a';gpuGraph().includes('60%')"));
+assert.ok(run("g.rev='b';gpuGraph().includes('Нет замера')"));
+assert.equal(run("trackerRows(Array(10).fill({phase:'done'}).concat({phase:'ask'}),'ask',false).length"),1);
+console.log('OK automatic pages, manual override, lock, mixer, idle, four scenes, GPU freshness and quiet signal');

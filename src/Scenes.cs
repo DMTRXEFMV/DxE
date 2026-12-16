@@ -6,25 +6,22 @@ using System.Collections.Generic;
 
 // The signed desktop app defines the entire scene catalogue. No URLs or file paths from clients.
 internal static class Scenes {
-    internal static readonly int[] Ids={0,1,4,2,5};
-    internal static readonly string[] Names={"Берег","Неон","Орбита","Север","Пульс"};
-    static readonly string[] Slugs={"coast","neon","orbit","north","pulse"};
+    internal static readonly int[] Ids={1,4,2,5};
+    internal static readonly string[] Names={"Ночной дождь","Над Землёй","Перевал","Расплав"};
+    static readonly string[] Slugs={"neon","leo","relay","foundry"};
     internal static readonly Dictionary<string,string> Hashes=new Dictionary<string,string>{
-        {"coast-mini","DA26F4EE523FBB4498BA82C1599035A4776A21D82A1FCF2C8945C081B8DE2F91"},
-        {"neon-mini","9703BB7619B5412101D9FC6FF7A9421BF11DC87C631C951E85561E2D21FF67B7"},
-        {"north-mini","B28305CDF63F29C8C9AA08C462CD82B6A358AEA8E9AE8ED0A069EC247E65DF54"},
-        {"orbit-mini","38E399C5C327A5BF9787C3688655A33C763E133FFC57F49AA7392C328A5A582E"},
-        {"pulse-mini","6B1258E89E5E38A138D62CD1E403BC950DE2D103E59DCB2E00B5F7E84E839F94"},
-        {"coast-pad","427F2CA663F1ECA1FE9620A00B8ACB9DB0D23BF9D5931830997B82ACDD564702"},
-        {"coast-wide","C0B0698DEE2CFBA06A4907AF1FD0CF2A0B89E6AAAA872059492116256A560A26"},
-        {"neon-pad","4363FB224A48044846877495046DCADC98E2D23DFAD1DB4995FD518C164CE41C"},
-        {"neon-wide","772C21A5F020855A891E4A322B96F5CE707DF5C34AA4215C752B71672BAB074F"},
-        {"north-pad","09C444FC9CD8BE6DA69024ABF4C690D986AED801EC7E912AE9C3AA75AE42BA45"},
-        {"north-wide","3DE0CF9BDC39E56BBFEFEC8488A38DBA2F7A3CD7390AE7A92AF5BE592645A853"},
-        {"orbit-pad","6DB56BEFF9BC05022D88FC68025223E4154C26BFE58515456574C46D3DCA3244"},
-        {"orbit-wide","AC4B22D5B1BD74C57965D0CBC533AA8759D5D9F5B7A58468B387829FC517FF92"},
-        {"pulse-pad","61C3330695D5BFDB08AF8B7EA0DA6CE6A38EB30DE6B47954FA12332743946E69"},
-        {"pulse-wide","52BF96B8236A59DE557BCD8AD87B4E18965896B0BEFE75631E600D9CA8BA9B81"},
+        {"neon-wide","8914619F92A57823A924B1DB83620DF2718CEBABC670CA7B2EE5965FD773C698"},
+        {"neon-mini","233E54BA1CD316280057520D8666283B00EBFA5D4A6B1B9BB359B04B32EBB271"},
+        {"neon-pad","53520D499FE4FA447F640159B66E54BD893A8F7FA28C024332956490AF8B980E"},
+        {"leo-wide","20CC01D8DF2F8F291D069737F186AC2C87BE59E476EB34939EDB2A71F61C7B2A"},
+        {"leo-mini","5D7F5517B65FE8153D5349EA18C8016132DC4E404D1825CBD42EBF7C526F291C"},
+        {"leo-pad","3BBA60B831690A4739651C6E1E94C6AFC65ACE83B202945418335B8D3CF0791F"},
+        {"relay-wide","8112369B486E82C9B028A6B4474BFB092AF0E4C55F9E3F06834D9BAC277045F4"},
+        {"relay-mini","5A9A3D1F474D94C483D385C2CA4F67646D147B57AEAA0E0C97B13BBAE14E84F6"},
+        {"relay-pad","3F5468E70519011F9DBD8BEBF91B5186C9CAF480535CE9D7B9DCF6DAF857686F"},
+        {"foundry-wide","C73CEC52E8832CD5768D1B95CEAC3D057B344789212FE327A8EBB9877CFA050C"},
+        {"foundry-mini","7F1327470CDD39869F7DF6359E5F763EE7D7B89A5F016D5F24712D40F5520612"},
+        {"foundry-pad","902054F764A40BC2C92165AB3E7122B956C4387D7950F3F76C253A86C657AFCD"},
     };
     sealed class Item {
         public string File;
@@ -74,7 +71,7 @@ internal static class Scenes {
         Directory.CreateDirectory(folder);
         string file=Path.Combine(folder,name+"-"+digest.Substring(0,12)+".mp4");
         if(File.Exists(file)&&new FileInfo(file).Length<=Release.Limit&&Download.Hash(File.ReadAllBytes(file))==digest)return file;
-        byte[] bytes=fetch("https://github.com/DMTRXEFMV/DxE/releases/download/v2.7.1/"+name+".mp4");
+        byte[] bytes=fetch("https://github.com/DMTRXEFMV/DxE/releases/download/v2.8.0/"+name+".mp4");
         if(bytes.Length>Release.Limit||Download.Hash(bytes)!=digest)throw new InvalidDataException("Проверка фона");
         string tmp=file+"."+Guid.NewGuid().ToString("N")+".part";
         try{

@@ -1,0 +1,136 @@
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Web.Script.Serialization;
+
+// Core Audio on the current default render endpoint. Never change endpoint or system volume.
+// All COM calls (including releasing references) stay on the same MTA worker per request.
+internal static class SessionMixer {
+    [ComImport,Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerator {}
+    [ComImport,Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDevices { void List(); void Default(int flow,int role,out IDevice device); }
+    [ComImport,Guid("D666063F-1587-4E43-81F1-B948E807363F"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDevice { void Activate(ref Guid iid,uint cls,IntPtr args,out IManager manager); }
+    [ComImport,Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IManager { void Control(); void Simple(); void List(out ISessions items); }
+    [ComImport,Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ISessions { void Count(out int n); void At(int i,out IControl v); }
+    [ComImport,Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IControl {void State(out int state);}
+    [ComImport,Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDetails {
+        void State(out int s);void Name();void SetName();void Icon();void SetIcon();void Group();void SetGroup();
+        void Register();void Unregister();void Id();void Instance();void Pid(out uint id);
+        [PreserveSig]int SystemSounds();
+    }
+    [ComImport,Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IVolume {
+        void SetVolume(float percent,ref Guid context);void Volume(out float percent);
+        void SetMute([MarshalAs(UnmanagedType.Bool)]bool mute,ref Guid context);
+        void Mute([MarshalAs(UnmanagedType.Bool)]out bool muted);
+    }
+    static void ReleaseCom(object obj){if(obj!=null&&Marshal.IsComObject(obj))Marshal.ReleaseComObject(obj);}
+    static void Visit(Action<string,IVolume,bool> receive){
+        IDevices devices=null;IDevice device=null;IManager mgr=null;ISessions list=null;
+        try{
+            devices=(IDevices)new Enumerator();devices.Default(0,1,out device);
+            Guid iid=typeof(IManager).GUID;device.Activate(ref iid,23,IntPtr.Zero,out mgr);
+            mgr.List(out list);int count;list.Count(out count);
+            for(int i=0;i<Math.Min(count,512);i++){
+                IControl control=null;
+                try{
+                    list.At(i,out control);
+                    int state;control.State(out state);if(state>1)continue;
+                    var info=(IDetails)control;
+                    if(info.SystemSounds()!=1)continue;
+                    uint id;info.Pid(out id);if(id==0)continue;
+                    string name;using(var proc=Process.GetProcessById((int)id))name=proc.ProcessName;
+                    if(!String.IsNullOrWhiteSpace(name)&&name.Length<=128)receive(name,(IVolume)control,state==1);
+                }catch(COMException){}catch(InvalidCastException){}catch(ArgumentException){}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}
+                finally{ReleaseCom(control);}
+            }
+        }finally{ReleaseCom(list);ReleaseCom(mgr);ReleaseCom(device);ReleaseCom(devices);}
+    }
+    sealed class Level {
+        public string Name;
+        public bool Active=false,Muted=true;
+        public int Value=-1;
+    }
+    static readonly object gate=new object();
+    static readonly string file=Path.Combine(Release.Root,"mixer.json");
+    static readonly StringComparer cmp=StringComparer.OrdinalIgnoreCase;
+    static List<string> pins;
+    static Dictionary<string,string> ids=new Dictionary<string,string>(cmp);
+    static DateTime seen;
+    internal static bool Toggle(List<string> list,string name){
+        if(list.RemoveAll(x=>cmp.Equals(x,name))!=0)return true;
+        if(list.Count>=4)return false;
+        list.Add(name);return true;
+    }
+    static void Load(){
+        if(pins!=null)return;
+        pins=new List<string>();
+        try{
+            if(File.Exists(file)&&new FileInfo(file).Length<=4096)
+                pins=new JavaScriptSerializer().Deserialize<string[]>(File.ReadAllText(file))
+                   .Where(n=>!String.IsNullOrWhiteSpace(n)&&n.Length<=128&&n.IndexOfAny(Path.GetInvalidFileNameChars())<0)
+                   .Distinct(cmp).Take(4).ToList();
+        }catch{}
+    }
+    internal static string Read(){
+        lock(gate){
+            Load();
+            var levels=new Dictionary<string,Level>(cmp);
+            foreach(string name in pins)levels[name]=new Level{Name=name};
+            bool ok=true;
+            try{
+                Visit((name,vol,active)=>{
+                    float value;bool muted;vol.Volume(out value);vol.Mute(out muted);
+                    Level row;
+                    if(!levels.TryGetValue(name,out row))levels[name]=row=new Level{Name=name};
+                    row.Value=Math.Max(row.Value,(int)Math.Round(value*100));
+                    row.Muted&=muted;row.Active|=active;
+                });
+            }catch{ok=false;}
+            var next=new Dictionary<string,string>(cmp);
+            foreach(string n in levels.Keys){
+                string key;if(!ids.TryGetValue(n,out key))key=Guid.NewGuid().ToString("N");next[n]=key;
+            }
+            seen=DateTime.UtcNow;ids=next;
+            var rows=levels.Values.OrderBy(r=>pins.Contains(r.Name,cmp)?pins.FindIndex(p=>cmp.Equals(p,r.Name)):4)
+                .ThenByDescending(r=>r.Active).ThenBy(r=>r.Name,cmp)
+                .Select(r=>new{id=ids[r.Name],name=r.Name,value=r.Value,mute=r.Muted,active=r.Active,pinned=pins.Contains(r.Name,cmp)}).ToArray();
+            return new JavaScriptSerializer().Serialize(new{ok=ok,items=rows});
+        }
+    }
+    internal static string Apply(string key,string cmd){
+        lock(gate){
+            if((DateTime.UtcNow-seen).TotalSeconds>12)return "expired";
+            var name=ids.Where(x=>x.Value==key).Select(x=>x.Key).FirstOrDefault();if(name==null)return "expired";
+            try{
+                if(cmd=="pin"){
+                    var list=pins.ToList();
+                    if(!Toggle(list,name))return "limit";
+                    Directory.CreateDirectory(Release.Root);
+                    string tmp=file+".tmp";File.WriteAllText(tmp,new JavaScriptSerializer().Serialize(list));
+                    if(File.Exists(file))File.Replace(tmp,file,null);else File.Move(tmp,file);
+                    pins=list;return "ok";
+                }
+                int level=0;
+                if(cmd!="mute"&&cmd!="unmute"&&(!int.TryParse(cmd,out level)||level<0||level>100))return "invalid";
+                int found=0,applied=0;
+                Visit((proc,volume,active)=>{
+                    if(!cmp.Equals(proc,name))return;
+                    found++;Guid ctx=Guid.Empty;
+                    if(cmd=="mute"||cmd=="unmute")volume.SetMute(cmd=="mute",ref ctx);
+                    else volume.SetVolume(level/100f,ref ctx);
+                    applied++;
+                });
+                return found>0&&found==applied?"ok":"expired";
+            }catch{return "failed";}
+        }
+    }
+}
