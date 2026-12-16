@@ -5,8 +5,8 @@ using System.Reflection;
 using System.Windows.Forms;
 using System.Linq;
 class Checks {
-    class Board { public Card[] tasks; public Limit first,second; public long limitsAt; }
-    class Card { public string name,key; public long time; public int? used,capacity; public bool pinned,unread,canOpen;public bool? busy; }
+    class Board { public Card[] tasks,tracker; public Limit first,second; public long limitsAt; }
+    class Card { public string name,key,phase; public long time; public int? used,capacity; public bool pinned,unread,canOpen;public bool? busy; }
     class Limit { public int minutes,used; }
     static void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine("OK "+name);}
     [System.Runtime.InteropServices.DllImport("winsqlite3.dll",CallingConvention=System.Runtime.InteropServices.CallingConvention.Cdecl)]
@@ -50,7 +50,20 @@ class Checks {
             File.AppendAllText(path,turn("task_complete"));
             Check(read().unread,"completed task shows its unread result again");
             cfg.Pins[0]=null;CodexStats.Choices(cfg);
-            Check(CodexStats.LocalThread(marked.key,cfg)==null,"removing a card invalidates its navigation key");
+            var list=js.Deserialize<Board>(CodexStats.Read(cfg)).tracker;
+            Check(list.Length==1&&list[0].key==marked.key&&CodexStats.LocalThread(marked.key,cfg)==id,"tracker keeps local chat accessible after unpin");
+            DeckConfig next;
+            Check(CodexStats.Edit(cfg,marked.key,"pin",out next)=="ok"&&next.Pins[0].File==path,"pin from tracker");
+            for(int i=1;i<6;i++)next.Pins[i]=new CodexPin{File=Path.Combine(logs,"rollout-test"+i+".jsonl")};
+            next.Pins[0]=new CodexPin{File=Path.Combine(logs,"rollout-test0.jsonl")};
+            Check(CodexStats.Edit(next,marked.key,"pin",out cfg)=="full","six slots require explicit replacement");
+            Check(CodexStats.Edit(next,marked.key,"replace5",out cfg)=="ok"&&cfg.Pins[5].File==path,"replace only selected slot");
+            Check(CodexStats.Edit(cfg,marked.key,"label-QVBJ",out next)=="ok"&&next.Pins[5].Label=="API","local alias");
+            Check(CodexStats.Edit(next,marked.key,"mute",out cfg)=="ok"&&cfg.Tracker.Single().Muted,"mute task");
+            Check(CodexStats.Edit(cfg,marked.key,"unpin",out next)=="ok"&&next.Pins[5]==null,"remove sixth pin");
+            Check(CodexStats.Edit(next,marked.key,"hide",out cfg)=="ok"&&CodexStats.LocalThread(marked.key,cfg)==null,"hidden unpinned task loses navigation access");
+            Check(CodexStats.Edit(cfg,marked.key,"pin",out next)=="missing","hidden key rejected");
+            Check(CodexStats.Edit(cfg,marked.key,"restore",out next)=="ok"&&js.Deserialize<Board>(CodexStats.Read(next)).tracker.Single().name=="API","restore hidden task without touching Codex");
         }finally{sqlite3_close(db);}
     }
     static Button FindButton(Control root,string text){
@@ -188,8 +201,11 @@ class Checks {
         File.WriteAllText(log(4),metric(-42,4100,0));
         File.WriteAllText(log(5),metric(-45,200,0));
         File.WriteAllText(log(6),"{\"type\":\"session_meta\",\"payload\":{\"source\":{\"subagent\":{}}}}\n"+metric(-1,899,300));
+        File.WriteAllText(log(9),metric(-50,300,0));
+        var legacy=DeckConfig.Read(prefs.Json());legacy.Pins=legacy.Pins.Take(4).ToArray();
+        Check(DeckConfig.Read(legacy.Json()).Pins.Length==6&&DeckConfig.Read(legacy.Json()).Pins[0].Label=="Панель","migrate four pins and preserve labels");
         var multi=board(prefs);
-        Check(multi.tasks.Length==4&&multi.tasks.Select(x=>x.used).SequenceEqual(new int?[]{1000,2300,3200,4100}),"one old pin, three latest tasks, no worker or fifth task");
+        Check(multi.tasks.Length==6&&multi.tasks.Select(x=>x.used).SequenceEqual(new int?[]{1000,2300,3200,4100,200,300}),"one old pin, five latest tasks and no worker");
         Check(multi.first.minutes==10080&&multi.first.used==0&&multi.second==null&&multi.limitsAt==now.AddSeconds(-5).ToUnixTimeSeconds(),"new weekly-only snapshot replaces older 5h reading including zero usage");
         Check(multi.tasks[0].pinned&&multi.tasks[0].name=="Панель"&&multi.tasks[2].time==now.AddSeconds(-36).ToUnixTimeSeconds(),"pinned label and separate context time");
         File.AppendAllText(log(4),metric(-3,0,0));
@@ -225,6 +241,10 @@ class Checks {
         File.AppendAllText(split,turn("task_started")+turn("turn_aborted"));
         Check(board(settings).tasks[0].busy==false,"cancelled turn stops activity");
         File.AppendAllText(split,turn("task_started"));
+        File.AppendAllText(split,js.Serialize(new{timestamp=now.ToString("o"),type="response_item",payload=new{type="function_call",name="request_user_input_async"}})+"\n");
+        Check(board(settings).tasks[0].phase=="ask","explicit request needs user input");
+        File.AppendAllText(split,js.Serialize(new{timestamp=now.ToString("o"),type="response_item",payload=new{type="message",role="user",content=new[]{new{type="input_text",text="<send_user_message_question_reply>"}}}}).Replace("\\u003c","<").Replace("\\u003e",">")+"\n");
+        Check(board(settings).tasks[0].phase=="run","reply resumes task");
         settings.Pins[0].Label="Alias";
         Check(board(settings).tasks[0].busy==true&&board(settings).tasks[0].name=="Alias","resumed task and label override");
         for(int i=10;i<42;i++)File.WriteAllText(log(i),metric(-i,100+i,0));

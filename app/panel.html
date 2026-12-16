@@ -275,6 +275,65 @@ body[data-font="3"] .workbench .linehead small,body[data-font="3"] .task .when{f
 .toplist .breakdown .rail{width:72%}
 body[data-font="3"] .toplist .entry .amount{font-size:1.16vw}
 body[data-font="3"] .toplist .summary{font-size:1.05vw}
+
+/* Codex and tracker take the whole display. Other modes keep the side panel. */
+.screen:not(.wide) .chrome .pn button{font-size:1.09vw;padding:0 .7vw;gap:.32vw}
+.screen:not(.wide) .chrome .pcname{max-width:12.4vw}
+.screen.wide .chrome .pn button{font-size:1.29vw;padding:0 1.24vw}
+.wide .brand{font-size:1.9vw}
+.wide .brand svg{width:3.4vw;height:3.4vw;border-radius:.9vw}
+.wide .workbench{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}
+.workbench .tasks.t5,.workbench .tasks.t6{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tasks .big,.tasks .lone{grid-area:1/1/-1/-1}
+.task .name{display:flex;align-items:center}
+.task .name b,.trackname b,.tmodal h2,.tmodal button span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .name .ic,.trackname .ic{flex-shrink:0}
+.tasks .task{padding:.92vw}
+.task .reading span{font-size:1.05vw}
+.task .reading strong{font-size:2.22vw}
+.tasks.t6 .when,.tasks.t5 .when{font-size:1.04vw}
+body[data-font="3"] .tasks .when,body[data-font="3"] .tasks .when .activity{font-size:.96vw}
+#toast{pointer-events:none}
+.activity.ask{color:#ffbd73}.activity.err{color:#ff918b}
+.activity.ask:before,.activity.err:before{background:currentColor}
+.activity.unread{color:#7abaff}
+.tracker{display:flex;flex-direction:column;gap:.78vw;flex:1;min-height:0}
+.filters,.tracker .statfoot .row{display:flex;align-items:center;gap:.65vw}
+.filters button,.tracker .statfoot button,.tmodal button{display:inline-flex;align-items:center;justify-content:center;gap:.55vw;border:1px solid var(--l);border-radius:.86vw;background:var(--c);padding:0 1.2vw;font-size:1.28vw;font-weight:700;height:3.55vw;white-space:nowrap}
+.filters button.on{color:var(--x);background:var(--aux);border-color:var(--x)}
+.filters button b{color:var(--tone,var(--x))}
+.filters button:last-child{margin-left:auto;color:var(--s)}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));flex:1;min-height:0;gap:.56vw .76vw}
+.track{display:flex;flex-direction:row;justify-content:flex-start;gap:1vw;padding:0 1.1vw;text-align:left;border-radius:1.05vw;touch-action:pan-y;overflow:hidden;-webkit-touch-callout:none}
+.track:active{border-color:var(--x)}
+.track .glyph{background:#282e36;color:var(--s);display:flex;align-items:center;justify-content:center;border-radius:1vw;font-size:1.5vw;width:3.45vw;height:3.45vw;flex-shrink:0}
+.track.run .glyph{color:var(--x);background:var(--aux)}
+.track.ask .glyph{color:#ffbd73;background:#3b3027}
+.track.err .glyph{color:#ff918b;background:#3e2829}
+.track.new .glyph{color:#77baff;background:#202f43}
+.trackinfo{display:flex;flex-direction:column;gap:.21vw;min-width:0;flex:1}
+.trackname{display:flex;align-items:center;gap:.5vw;font-size:1.52vw;font-weight:800;min-width:0}
+.trackname .ic{color:var(--x);width:1.25vw;height:1.25vw}
+.trackmeta,.trackmeta .activity{font-size:1.14vw}
+.trackmeta{display:flex;gap:.62vw;color:var(--s)}
+.trackmeta time:before{content:'·';margin-right:.62vw}
+.track .ring{width:4.08vw;height:4.08vw;flex:none;margin:0}
+.track .ring strong{font-size:1.09vw;letter-spacing:-.04em}
+.track[data-slide]:after{content:attr(data-slide);position:absolute;inset:0;background:#293124;color:var(--x);display:grid;place-items:center}
+.tracker .statfoot{font-size:1.12vw;min-height:2.4vw;padding:0}
+.tracker .statfoot button{height:2.65vw;color:var(--x);font-size:1.12vw}
+.tgrid .lone{grid-area:1/1/-1/-1}
+.tshade{position:absolute;inset:0;background:#070a0dd9;display:grid;place-items:center;z-index:5}
+.tmodal{display:flex;flex-direction:column;gap:1.2vw;padding:2vw;width:54vw;border:1px solid #444b53;border-radius:1.8vw;background:#1b1f24}
+.tmodal h2{margin:0;font-size:1.82vw;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.tmodal button{background:#30363d;min-width:0;height:4vw}
+.tmodal .primary{color:#141816;background:var(--x);flex:1}
+.tmodal .activity,.tmodal .dim{font-size:1.32vw}
+.tmodal .ops{display:grid;grid-template-columns:1fr 1fr;gap:.7vw}
+.tmodal .close{width:3.6vw;height:3.6vw;padding:0}
+.tmodal input{font:inherit;background:#111418;color:#fff;user-select:text;padding:1vw;border:1px solid var(--l);border-radius:.6vw}
+.tracker .tmodal .rail{width:100%}
+@media(min-aspect-ratio: 21/9){.screen.wide{padding-top:1vw;padding-bottom:1vw}.wide .main{gap:.65vw}.tracker{gap:.45vw}.track .ring{width:3.68vw;height:3.68vw}}
 </style></head>
 <body><main id="root"></main><div id="toast" hidden></div>
 <script>
@@ -283,7 +342,7 @@ const $=id=>document.getElementById(id),build='__VERSION__',token=location.hash.
 sessionStorage.session=token;history.replaceState(null,'','/');
 const uiFaces=['Manrope','Exo2','RobotoCondensed','JetBrainsMono'],clockFaces=['JetBrainsMono','Manrope','Orbitron','JetBrainsMono','Exo2'];
 const pal=['#a6f1d8','#c7acff','#ffb260','#d1fb62','#89caff','#ff98b2','#ececf3'];
-const modes=['deck','ai','game','art','analytics'],labels=['Пульт','Codex','Игры','Фон','Аналитика'],mi=['box','code','game','land','chart'],keys=['map','bag','list','camera','car','menu'];
+const modes=['deck','ai','game','art','analytics','tracker'],labels=['Пульт','Codex','Игры','Фон','Аналитика','Задачи'],mi=['box','code','game','land','chart','tasks'],keys=['map','bag','list','camera','car','menu'];
 const st={clock:0};
 const pad=n=>String(n).padStart(2,'0');
 const paths={
@@ -379,9 +438,129 @@ function until(ts){
 const count=n=>Number(n).toLocaleString('ru-RU');
 let expanded='';
 let usage=null,usagePending=false,usageNext=0,offset=0,picked='',offlineSleep=false,beat=0;
+let trackFilter='all',trackPage=0,important=true,dialogTask='',dialogMode='',finger=null,waitingEdit=false;
+const taskLabels={run:'Работает',ask:'Нужен ответ',done:'Готово',stop:'Остановлено',err:'Ошибка',none:'Нет данных'};
+const taskFilters=[['all','Все',''],['run','Работают','var(--x)'],['new','Новые','#76bcff'],['ask','Нужен ответ','#ffc277']];
+Object.assign(paths,{
+ tasks:'M9 5h12M9 12h12m-12 7h12M2 5l1.5 1.5L6 3.5M2 12l1.5 1.5L6 10.5M2 19l1.5 1.5L6 17.5',
+ ok:'M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M8 12l3 3 5-6',
+ danger:'M10.3 4a2 2 0 0 1 3.4 0l8 14a1.8 1.8 0 0 1-1.6 2.6H3.9A1.8 1.8 0 0 1 2.3 18ZM12 9v4m0 3.5v.1',
+ msg:'M6 17l-3 4V5q0-2 2-2h14q2 0 2 2v10q0 2-2 2H6ZM9.8 8a2.2 2.2 0 1 1 3.5 1.7L12 11m0 2.6v.1',
+ wave:'M4 10v4m5-9v14m6-12v10m5-7v4',
+ sort:'M8 5h13M8 12h9M8 19h5M3 4v16m-2-2 2 2 2-2'
+});
+function priority(t){return t.phase==='ask'?0:t.phase==='err'?1:t.unread?2:t.busy?3:4}
+function trackerRows(list,f,sort){
+ const rows=f==='new'?list.filter(t=>t.unread):list.slice(0,10).filter(t=>f==='all'||t.phase===f);
+ return sort?rows.sort((a,b)=>priority(a)-priority(b)||b.at-a.at):rows
+}
+function contextPercent(t){return t.capacity>0&&t.used!=null?Math.max(0,Math.round(t.used*100/t.capacity)):null}
+function age(t){
+ if(!t.at)return 'Нет времени';
+ const minutes=Math.floor((ai.checkedAt-t.at)/60);
+ return minutes<1?'сейчас':minutes<60?minutes+' мин назад':minutes<1440?Math.floor(minutes/60)+' ч назад':Math.floor(minutes/1440)+' дн. назад'
+}
+function trackCell(t){
+ const pc=contextPercent(t),value=pc==null?'—':pc+'%',warn=d.alerts&&pc>=80;
+ const ico={run:'wave',ask:'msg',err:'danger',stop:'pause',done:'ok',none:'info'}[t.phase];
+ const ring=`<span class="ring"><svg viewBox="0 0 60 60" fill="none" stroke-width="4.6"><circle cx="30" cy="30" r="26" stroke="#394047"/><circle cx="30" cy="30" r="26" stroke="${warn?'#ffb160':'var(--x)'}" stroke-linecap="round" stroke-dasharray="${Math.min(100,pc||0)*1.634} 164"/></svg><strong class="${warn?'critical':''}">${value}</strong></span>`;
+ return btn('task:'+t.key,`<span class="glyph">${ic(ico)}</span><span class="trackinfo"><span class="trackname"><b>${esc(t.name)}</b>${t.pinned?ic('pin'):''}${t.muted?ic('mute'):''}</span>
+ <span class="trackmeta">${activity(t)}<time>${age(t)}</time></span></span>${ring}`,'glass track '+t.phase+(t.unread?' new':''),t.name+' · '+taskLabels[t.phase]+(t.unread?' · Новый ответ':'')+' · Контекст '+value)
+}
+function taskDialog(t){
+ const pc=contextPercent(t),modal=dialogMode;
+ const pin=btn('edit:'+(t.pinned?'unpin':'pin'),ic('pin')+(t.pinned?'Открепить':'Закрепить в Codex'));
+ let body;
+ if(modal==='label')body='<input maxlength="22" id="taskLabel" autocomplete="off" placeholder="Своя подпись" value="'+esc(t.alias||'')+'">'+btn('edit:save','Сохранить','primary');
+ else if(modal==='replace')body='<span>Все шесть мест заняты. Какой чат заменить?</span><div class="ops">'+ai.tasks.filter(x=>x.pinned).map(x=>btn('edit:replace'+x.slot,'<span>'+esc(x.name)+'</span>')).join('')+'</div>';
+ else if(modal==='more')body='<div class="ops">'+pin+btn('edit:label',ic('pen')+'Подпись')+btn('edit:mute',ic(t.muted?'vol':'mute')+(t.muted?'Включить звук':'Без звука'))+btn('edit:hide','Скрыть задачу')+'</div><span class="dim">'+(ai.sound?'Звук новых ответов включён на ПК':'Общий звук выключен в настройках Codex на ПК')+'</span>';
+ else body=`<div class="between"><span>Заполнение контекста</span><b>${pc==null?'Нет замера':pc+'%'}</b></div>${rail(pc||0)}
+ <span class="dim">${pc==null?(t.compressed?'Сжатый журнал · возобновите чат для замера':'Ждём замер контекста'):count(t.used)+' / '+count(t.capacity)+' токенов · Осталось ≈ '+count(Math.max(0,t.capacity-t.used))}</span>
+ <div class="between dim"><span>Активность · ${age(t)}</span><span>${t.time?'Замер '+stamp(t.time,true):'Нет замера'}</span></div>`;
+ return `<div class="tshade"><div class="tmodal"><div class="between">${activity(t)}${btn('edit:close',ic('cross'),'close','Закрыть')}</div><h2>${esc(t.name)}</h2>${body}
+ ${modal==='details'||modal==='more'?'<div class="row">'+btn('edit:open',ic('pc')+'Открыть на ПК','primary')+(modal==='details'?pin+btn('edit:more','Ещё'):btn('edit:details','Подробнее'))+'</div>':''}</div></div>`
+}
+function tracker(){
+ const list=online&&ai&&ai.tracker||[],rows=trackerRows(list,trackFilter,important);
+ const pages=Math.max(1,Math.ceil(rows.length/10));
+ trackPage=Math.min(trackPage,pages-1);
+ const selected=list.find(t=>t.key===dialogTask);
+ if(!selected)dialogTask='';
+ const tabs=taskFilters.map(([f,text,color])=>btn('filter:'+f,text+' <b style="--tone:'+(color||'var(--x)')+'">'+trackerRows(list,f,false).length+'</b>',f===trackFilter?'on':'')).join('');
+ const empty=!online?'Нет связи с ПК':!ai?(checked?'Нет данных Codex':'Проверяем данные…'):({all:'Нет доступных чатов',run:'Сейчас нет работающих задач',ask:'Нет запросов на ответ',new:'Все ответы прочитаны'})[trackFilter];
+ const pagesBar=pages>1?(trackPage?btn('filter:prev','‹ Назад'):'')+(trackPage+1)+' / '+pages+(trackPage<pages-1?btn('filter:next','Ещё ›'):''):'';
+ const extra=list.length>10&&trackFilter==='all'?' · Новых вне десятки '+(list.length-10):'';
+ return `<div class="tracker"><div class="filters">${tabs}${btn('filter:sort',ic('sort')+(important?'Сначала важные':'По активности'))}</div>
+ <div class="tgrid">${rows.length?rows.slice(trackPage*10,trackPage*10+10).map(trackCell).join(''):'<div class="glass lone">'+empty+'</div>'}</div>
+ <div class="statfoot"><span class="dim">Кольцо · контекст чата${extra}</span><div class="row">${pagesBar}${ai&&ai.hidden?btn('edit:restore','Вернуть скрытые · '+ai.hidden):''}</div><span class="hi">${online&&d.check&&checked&&ai?'Проверено '+stamp(checked,true):online?'USB':''}</span></div>
+ ${selected?taskDialog(selected):''}</div>`
+}
+function trackView(key,mode){
+ dialogTask=key;dialogMode=mode;
+ if(page==='tracker'&&$('content'))$('content').innerHTML=tracker()
+}
+async function trackEdit(cmd,key=dialogTask){
+ if(waitingEdit||!online||!ai)return;
+ if(cmd==='close')return trackView('','');
+ const t=ai.tracker.find(x=>x.key===key);
+ if(!t&&cmd!=='restore')return trackView('','');
+ if(cmd==='open')return requestThread(t,d.rev);
+ if(['details','more','label'].includes(cmd)){
+  trackView(key,cmd);if(cmd==='label'&&$('taskLabel'))$('taskLabel').focus();return
+ }
+ if(cmd==='save'){
+  try{cmd='label-'+btoa(unescape(encodeURIComponent($('taskLabel').value.trim()))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  catch{return toast('Проверьте подпись')}
+ }
+ if(cmd==='pin'&&ai.tasks.filter(x=>x.pinned).length===6)return trackView(key,'replace');
+ if(Date.now()-good>3300)return toast('Проверьте USB');
+ waitingEdit=true;
+ try{
+  const result=await api('tracker/'+d.rev+'/'+(key||'000000000000')+'/'+cmd,'POST');
+  if(result==='full')return trackView(key,'replace');
+  if(result==='ok'){
+   trackView('','');nextAI=0;
+   toast(({pin:'Закреплено в Codex',unpin:'Чат откреплён',hide:'Скрыто на панели',restore:'Задачи возвращены',mute:t&&t.muted?'Звук разрешён':'Без звука'})[cmd]||'Сохранено');await tick()
+  }else toast(({missing:'Список изменился. Повторите выбор',editor:'Сначала закройте настройки D×E на ПК',demo:'Демонстрация · изменения отключены'})[result]||'Не удалось сохранить')
+ }catch{toast('Проверьте подключение USB')}finally{waitingEdit=false}
+}
+function endGesture(){
+ if(finger){clearTimeout(finger.timer);finger.el.removeAttribute('data-slide');finger=null}
+}
+function clearTracking(){
+ endGesture();cancelTaskTap();dialogTask=dialogMode=''
+}
+document.addEventListener('pointerdown',e=>{
+ if(page!=='tracker'||waitingEdit||!e.isPrimary||e.button!==0||dialogTask)return;
+ const el=e.target.closest('.track');if(!el)return;
+ const key=el.dataset.a.split(':')[1];endGesture();
+ if(pendingTask&&pendingTask.id!==key)cancelTaskTap();
+ el.setPointerCapture(e.pointerId);
+ finger={el,key,x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{
+   endGesture();cancelTaskTap();trackView(key,'more')
+ },440)}
+});
+document.addEventListener('pointermove',e=>{
+ const f=finger;if(!f||e.pointerId!==f.id)return;
+ const dx=e.clientX-f.x,dy=e.clientY-f.y;
+ if(Math.hypot(dx,dy)>10)clearTimeout(f.timer);
+ f.dir=Math.abs(dx)>Math.max(32,f.el.clientWidth*.14)&&Math.abs(dx)>1.3*Math.abs(dy)?Math.sign(dx):0;
+ if(f.dir)f.el.dataset.slide=f.dir<0?'← Скрыть':ai.tracker.some(t=>t.key===f.key&&t.pinned)?'Открепить →':'Закрепить в Codex →';
+ else f.el.removeAttribute('data-slide')
+});
+document.addEventListener('pointerup',e=>{
+ const f=finger;if(!f||e.pointerId!==f.id)return;
+ endGesture();
+ if(f.dir){
+  cancelTaskTap();trackEdit(f.dir<0?'hide':ai.tracker.some(t=>t.key===f.key&&t.pinned)?'unpin':'pin',f.key)
+ }else if(Math.hypot(e.clientX-f.x,e.clientY-f.y)<15)taskTap(f.key,e)
+});
+document.addEventListener('pointercancel',endGesture);
+document.addEventListener('contextmenu',e=>{if(page==='tracker')e.preventDefault()});
+
 function activity(t){
  const working=t.busy===true,unread=!working&&t.unread;
- return '<span class="activity '+(working?'active':unread?'unread':'')+'"'+(unread?' aria-label="Есть непрочитанный ответ"':'')+'>'+(working?'Работает':t.busy===false?'Ожидает':'Нет данных')+'</span>'
+ return '<span class="activity '+(working?'active':unread?'unread':t.phase||'')+'"'+(unread?' aria-label="Есть непрочитанный ответ"':'')+'>'+(taskLabels[t.phase]||(working?'Работает':t.busy===false?'Ожидает':'Нет данных'))+'</span>'
 }
 function rankings(){
  const a=online?usage:null,rows=a&&a.rows||[],total=a&&a.total||0;
@@ -426,7 +605,7 @@ function restored(){
  return 'deck'
 }
 window.dxeStandby=()=>{
- cancelTaskTap();offlineSleep=true;online=false;clearTimeout(hide);
+ clearTracking();offlineSleep=true;online=false;clearTimeout(hide);
  const v=document.querySelector('video');if(v){v.onerror=null;v.pause();v.removeAttribute('src');v.load()}
  $('root').innerHTML='';document.title='DxE Standby'
 };
@@ -492,7 +671,7 @@ function stats(){
  }
  const right=hours&&week?quota(hours,'5 ч')+quota(week,'7 дн.'):week?quota(week,'7 дн.',true,'Нет данных о лимите на 5 ч'):hours?quota(hours,'5 ч',true,'Нет данных за неделю'):
  `<div class="glass lone"><b>${!online?'Нет связи с ПК':!checked?'Проверяем данные…':'Лимиты пока не получены'}</b><span>${online?'Контекст обновляется отдельно':'Ждём подключения'}</span></div>`;
- const name=t=>(t.pinned?ic('pin'):'')+esc(t.name);
+ const name=t=>(t.pinned?ic('pin'):'')+'<b>'+esc(t.name)+'</b>';
  const when=t=>t.time?'Замер '+stamp(t.time,true):'Нет замера';
  function card(t,detail){
   const valid=t.capacity>0&&t.used!=null;
@@ -502,14 +681,14 @@ function stats(){
   if(detail)return `<div class="glass big" role="button" data-a="task:${t.key}" aria-label="Двойное касание открывает чат на ПК">${activity(t)}<span class="${warn?'critical':''}">${warn?'Контекст заполнен на '+pc+'%':'Контекст · оценка'}</span>
    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--l)" stroke-width="9" fill="none"/><circle cx="60" cy="60" r="52" stroke="${warn?'#ffb160':'var(--x)'}" stroke-width="9" stroke-linecap="round" fill="none" stroke-dasharray="${Math.min(pc,100)*3.267},400"/></svg><strong>${number}</strong></div>
    <b>${tokens}</b><span class="statline">${valid?'Осталось ≈ '+count(Math.max(0,t.capacity-t.used))+' токенов':'Ждём данные задачи'}</span></div>`;
-  return btn('task:'+t.key,`<span class="taskheading"><span class="name">${name(t)}</span>${activity(t)}</span>
+  return btn('task:'+t.key,`<span class="taskheading"><span class="name">${name(t)}</span>${tasks.length>4?'':activity(t)}</span>
    <span class="reading"><strong class="${warn?'critical':''}">${number}</strong><span>${tokens}</span></span>
-   ${rail(pc)}<span class="when ${stale(t.time)?'warning':'dim'}"><span>${when(t)}</span><span>›</span></span>`,'glass task'+(warn?' warn':''),'Подробнее · '+t.name+(t.unread?' · непрочитанный ответ':''))
+   ${rail(pc)}<span class="when ${stale(t.time)?'warning':'dim'}"><span>${when(t)}</span>${tasks.length>4?activity(t):'<span>›</span>'}</span>`,'glass task'+(warn?' warn':''),'Подробнее · '+t.name+(t.unread?' · непрочитанный ответ':''))
  }
  const blank=!online?'Нет связи с ПК':!checked?'Проверяем данные…':!a?'Не удалось прочитать данные':a.auto?'Ожидаем первый замер':'Нет закреплённых задач';
  const cards=focus?card(focus,true):tasks.length?tasks.map(t=>card(t,false)).join(''):
   `<div class="glass lone"><b>${blank}</b><span>${online&&a&&!a.auto?'Выберите задачи в настройках Windows':'Codex · контекст задач'}</span></div>`;
- const title=focus?name(focus):'Codex'+(tasks.length?' · '+tasks.length+' задачи':'');
+ const title=focus?name(focus):'Codex'+(tasks.length?' · '+tasks.length+(tasks.length>=5?' задач':' задачи'):'');
  const hint=focus?when(focus)+(stale(focus.time)?' · устарел':'')+' · Дважды — открыть на ПК':tasks.length?'Касание — детали · Два касания — чат на ПК':'';
  return `<div class="sbody"><div class="workbench">
  <div class="linehead"><span class="row">${ic('code')}<span class="title">${title}</span></span>${selected&&tasks.length>1?btn('all','‹ Все задачи'):''}</div>
@@ -519,10 +698,13 @@ function stats(){
 }
 async function refreshAI(){
  if(page==='analytics')return refreshRanking();
- if(aiBusy||!online||page!=='ai'||Date.now()<nextAI)return;
+ if(aiBusy||!online||!['ai','tracker'].includes(page)||finger||pendingTask||dialogTask||Date.now()<nextAI)return;
  const revision=d.rev;aiBusy=true;nextAI=Date.now()+5100;
- try{const a=JSON.parse(await api('codex'));if(online&&d.rev===revision){ai=a;checked=a&&a.checkedAt||Math.floor(Date.now()/1000)}}
- catch{ai=null;checked=0}finally{aiBusy=false;if(page==='ai'&&$('content'))$('content').innerHTML=stats()}
+ try{const a=JSON.parse(await api('codex'));if(online&&d.rev===revision&&!finger&&!pendingTask&&!dialogTask){ai=a;checked=a&&a.checkedAt||Math.floor(Date.now()/1000)}}
+ catch{if(!dialogTask&&!finger&&!pendingTask){ai=null;checked=0}}finally{
+  aiBusy=false;
+  if(!finger&&!pendingTask&&!dialogTask&&$('content')&&['ai','tracker'].includes(page))$('content').innerHTML=page==='tracker'?tracker():stats()
+ }
 }
 
 let lastClock='';
@@ -672,9 +854,10 @@ function render(){
   if(!online){$('root').innerHTML='<div class="screen idle mid">Ожидание USB…</div>';return}
   $('root').innerHTML=artView();layoutAmbient();showArt();media();return
  }
- const contents=page==='deck'?tiles():page==='game'?game():page==='analytics'?rankings():stats();
- $('root').innerHTML=`<div class="screen t3 soft ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
- ${left()}<div class="main"><div class="chrome"><nav class="pn">${[0,1,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page?'active':'')).join('')}</nav>
+ const wide=page==='ai'||page==='tracker';
+ const contents=page==='tracker'?tracker():page==='deck'?tiles():page==='game'?game():page==='analytics'?rankings():stats();
+ $('root').innerHTML=`<div class="screen t3 soft ${wide?'wide':''} ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
+ ${wide?'':left()}<div class="main"><div class="chrome">${wide?'<div class="row brand">'+logo+'D×E</div>':''}<nav class="pn">${[0,1,5,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page?'active':'')).join('')}</nav>
  <div class="pcname">${ic('pc')}<span>${esc(info.host)}</span></div></div><div style="display:contents" id="content">${contents}</div></div></div>`;
  clock();metrics();refreshAI()
 }
@@ -698,11 +881,11 @@ async function requestThread(task,rev){
    unsupported:'Ссылки на чаты Codex недоступны на этом ПК',busy:'Подождите секунду'};
  try{
   const result=await api('thread/'+rev+'/'+task.key,'POST');
-  if(d.rev===rev&&page==='ai')toast(msg[result]||'Переход в Codex недоступен')
+  if(d.rev===rev&&['ai','tracker'].includes(page))toast(msg[result]||'Переход в Codex недоступен')
  }catch{toast('Не удалось передать команду на ПК')}
 }
 function taskTap(id,e){
- const task=ai&&ai.tasks.find(t=>t.key===id);
+ const task=ai&&(page==='tracker'?ai.tracker:ai.tasks).find(t=>t.key===id);
  if(!task||!online)return;
  const now=Date.now(),rev=d.rev,prior=pendingTask;
  cancelTaskTap();
@@ -715,13 +898,14 @@ function taskTap(id,e){
  tap.timer=setTimeout(()=>{
   if(pendingTask!==tap)return;
   pendingTask=null;
+  if(page==='tracker'&&online&&d.rev===rev&&ai&&ai.tracker.some(t=>t.key===id))return trackView(id,'details');
   if(page!=='ai'||!online||!d||d.rev!==rev||!ai||!ai.tasks.some(t=>t.key===id))return;
   if(ai.tasks.length===1||expanded===id)return;
   expanded=id;$('content').innerHTML=stats()
  },350)
 }
 function change(name){
- cancelTaskTap();
+ clearTracking();
  if(!d||!modes.includes(name))return;
  paceDetails=false;page=name;remember(name);nextAI=usageNext=0;render()
 }
@@ -731,6 +915,15 @@ document.addEventListener('click',async e=>{
  if(!b||!d)return;
  const action=b.dataset.a,[type,id]=action.split(':');
  if(type!=='task')cancelTaskTap();
+ if(page==='tracker'){
+  if(type==='edit')return trackEdit(id);
+  if(type==='task')return;
+  if(type==='filter'){
+   if(id==='prev'||id==='next')trackPage=Math.max(0,trackPage+(id==='prev'?-1:1));
+   else{if(id==='sort')important=!important;else trackFilter=id;trackPage=0}
+   trackView('','');return
+  }
+ }
  if(type==='ranking'&&page==='analytics'){
   if(id==='prev')offset=Math.max(0,offset-5);
   else if(id==='more')offset+=5;
@@ -765,7 +958,7 @@ async function tick(){
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
   if(first)page=restored();
   if(changed){
-   cancelTaskTap();usage=null;offset=usageNext=0;picked='';
+   clearTracking();usage=null;offset=usageNext=0;picked='';
    icons=[];checked=0;ai=null;nextAI=0;expanded='';
    const nextScene=String(d.scene)+'-'+(g&&g.video?'video':'still');
    if(sceneKey!==nextScene){scene=d.scene;sceneKey=nextScene;noClock=scene===3&&g&&g.video?null:false}
@@ -785,10 +978,10 @@ async function tick(){
    if(dim&&Date.now()<idleFrame)return;
    idleFrame=Date.now()+10000;metrics();clock();
    if(page==='game')$('content').innerHTML=game();
-   if(page==='ai'||page==='analytics')refreshAI()
+   if(page==='ai'||page==='tracker'||page==='analytics')refreshAI()
   }
  }catch(err){
-  if(online){cancelTaskTap();online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
+  if(online){clearTracking();online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}

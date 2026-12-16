@@ -32,7 +32,9 @@ static class CodexStats {
         public long Length, Modified, ContextMs, LimitMs;
         public bool Worker,Compressed,Unread,LocalThread;
         public bool? Turn;
-        public long TurnAt;
+        public long TurnAt,Updated;
+        public string Phase;
+        public long Activity {get{return Math.Max(Updated,Math.Max(ContextMs,TurnAt*1000));}}
         public string Id,Title,Section;
         public long? Used, Capacity;
         public Reading First, Second;
@@ -73,7 +75,9 @@ static class CodexStats {
     static readonly Regex Token=new Regex(@"^\{.{0,180}""type"":""event_msg"",""payload"":\{""type"":""token_count""",RegexOptions.CultureInvariant);
     static readonly Regex WorkerSource=new Regex(@"""source""\s*:\s*\{\s*""subagent""\s*:",RegexOptions.CultureInvariant);
     static readonly Regex MetaId=new Regex(@"""payload""\s*:\s*\{\s*""id""\s*:\s*""([a-f0-9-]{36})""",RegexOptions.CultureInvariant|RegexOptions.IgnoreCase);
-    static readonly Regex StateEvent=new Regex(@"^\{""timestamp"":""([^""]+)"",.{0,135}""type"":""event_msg"",""payload"":\{""type"":""(task_started|task_complete|turn_aborted|task_cancelled|task_failed)""",RegexOptions.CultureInvariant);
+    static readonly Regex StateEvent=new Regex(@"^\{""timestamp"":""([^""]+)"",.{0,135}""type"":""event_msg"",""payload"":\{""type"":""(task_started|task_complete|turn_aborted|task_cancelled|task_failed|turn_failed)""",RegexOptions.CultureInvariant);
+    // Only explicit request/reply markers count as a question. Silence is never a signal.
+    static readonly Regex Question=new Regex(@"^\{""timestamp"":""([^""]+)"",.{0,100}""type"":""response_item"",""payload"":\{""type"":""(?:function_call"",[^{}]{0,160}""name"":""request_user_input_async""|message"",[^{}]{0,120}""role"":""user"",""content"":\[\{""type"":""input_text"",""text"":""<send_user_message_question_reply>)");
     // Seek backwards to a lifecycle event, including past large tool outputs. Never extract message bodies.
     static void FindTurn(FileStream f,Sample m,Sample old){
         long pos=m.Length,stop=old!=null&&old.Length<m.Length&&old.Turn!=null?Math.Max(0,old.Length-512):Math.Max(0,m.Length-32*1024*1024);
@@ -85,17 +89,23 @@ static class CodexStats {
             while(n<max&&(chunk=f.Read(block,n,max-n))>0)n+=chunk;
             for(int i=Math.Min(n,(int)(pos-start))-1;i>=0;i--){
                 if(block[i]!=123||i>0&&block[i-1]!=10)continue;
-                var hit=StateEvent.Match(Encoding.UTF8.GetString(block,i,Math.Min(256,n-i)));
+                var prefix=Encoding.UTF8.GetString(block,i,Math.Min(480,n-i));
+                var hit=StateEvent.Match(prefix);
+                if(!hit.Success)hit=Question.Match(prefix);
                 if(!hit.Success)continue;
                 DateTimeOffset when;
                 if(!DateTimeOffset.TryParse(hit.Groups[1].Value,CultureInfo.InvariantCulture,DateTimeStyles.AssumeUniversal,out when))continue;
-                m.Turn=hit.Groups[2].Value=="task_started";m.TurnAt=when.ToUnixTimeSeconds();return;
+                string kind=hit.Groups.Count>2?hit.Groups[2].Value:"";
+                m.Phase=kind==""?(prefix.Contains("<send_user_message_question_reply>")?"run":"ask"):
+                    kind=="task_started"?"run":kind=="task_complete"?"done":kind.EndsWith("failed")?"err":"stop";
+                m.Turn=m.Phase=="run"||m.Phase=="ask";m.TurnAt=when.ToUnixTimeSeconds();return;
             }
             pos=start;
         }
-        if(old!=null&&old.Length<m.Length){m.Turn=old.Turn;m.TurnAt=old.TurnAt;}
+        if(old!=null&&old.Length<m.Length){m.Turn=old.Turn;m.TurnAt=old.TurnAt;m.Phase=old.Phase;}
     }
     static bool? Busy(Sample m){
+        if(m.Phase=="ask")return false;
         if(m.Turn!=true)return m.Turn;
         long last=Math.Max(m.ContextMs/1000,m.TurnAt);
         return DateTimeOffset.UtcNow.ToUnixTimeSeconds()-last<1800?(bool?)true:null;
@@ -264,9 +274,16 @@ static class CodexStats {
             return visible.TryGetValue(key,out current)&&current==id?id:null;
         }
     }
-    static object Card(Sample m,CodexPin pin,bool names){
+    static readonly Dictionary<string,string> editable=new Dictionary<string,string>();
+    static object Card(Sample m,CodexPin pin,DeckConfig cfg){
+        var opt=cfg.Tracker.FirstOrDefault(x=>Paths.Equals(x.File,m.Path));
+        bool? busy=Busy(m);
+        string phase=busy==null?"none":m.Phase;
+        if(m.LocalThread)editable[m.Key]=m.Path;
         if(m.LocalThread)visible[m.Key]=m.Id;
-        return new{key=m.Key,pinned=pin!=null,name=Label(m,pin,names),busy=Busy(m),compressed=m.Compressed,unread=m.Unread&&m.Turn!=true,canOpen=m.LocalThread,
+        return new{key=m.Key,pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
+            phase=phase,at=m.Activity/1000,muted=opt!=null&&opt.Muted,alias=(pin??opt)==null?null:(pin??opt).Label,
+            slot=pin==null?-1:Array.IndexOf(cfg.Pins,pin),compressed=m.Compressed,unread=m.Unread&&m.Turn!=true,canOpen=m.LocalThread,
             time=m.ContextMs/1000,used=m.Used,capacity=m.Capacity};
     }
     static string Compose(IEnumerable<Sample> readings,DeckConfig config,long now,ref string[] order){
@@ -283,24 +300,43 @@ static class CodexStats {
                 pace=config.Schedule.Measure(now,ts,end,week.used,baseline,zone);
             }
         }
-        visible.Clear();
+        visible.Clear();editable.Clear();
         var cards=new List<object>();
         var pinned=new HashSet<string>(Paths);
         foreach(var pin in config.Pins.Where(p=>p!=null)){
             if(!pinned.Add(pin.File))continue;
             var m=all.FirstOrDefault(x=>Paths.Equals(x.Path,pin.File))??new Sample{Path=pin.File};
-            cards.Add(Card(m,pin,config.ShowTitles));
+            cards.Add(Card(m,pin,config));
         }
         var active=all.Where(m=>m.ContextMs>0&&!pinned.Contains(m.Path)).ToList();
-        var recent=active.Where(m=>m.ContextMs/1000>=now-RecentMinutes*60).Take(config.FillRecent?4-cards.Count:0).ToList();
+        var recent=active.Where(m=>m.ContextMs/1000>=now-RecentMinutes*60).Take(config.FillRecent?DeckConfig.Slots-cards.Count:0).ToList();
         if(config.FillRecent&&recent.Count==0&&cards.Count==0&&active.Count>0)recent.Add(active[0]);
         // Keep auto cards stable while their timestamps change. Expanded views follow a key, never a row number.
         var prior=order;
-        recent=recent.OrderBy(m=>{int i=Array.IndexOf(prior,m.Key);return i<0?4:i;}).ToList();
+        recent=recent.OrderBy(m=>{int i=Array.IndexOf(prior,m.Key);return i<0?DeckConfig.Slots:i;}).ToList();
         order=recent.Select(m=>m.Key).ToArray();
-        cards.AddRange(recent.Select(m=>Card(m,null,config.ShowTitles)));
-        return new JavaScriptSerializer().Serialize(new{tasks=cards,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
+        cards.AddRange(recent.Select(m=>Card(m,null,config)));
+        var hidden=new HashSet<string>(config.Tracker.Where(x=>x.Hidden).Select(x=>x.File),Paths);
+        var pool=all.Where(m=>m.LocalThread&&!hidden.Contains(m.Path)).OrderByDescending(m=>m.Activity)
+            .GroupBy(m=>m.Id,Paths).Select(g=>g.First()).ToList();
+        var tracker=pool.Where((m,i)=>i<10||m.Unread&&m.Turn!=true)
+            .Select(m=>Card(m,config.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path)),config)).ToArray();
+        return new JavaScriptSerializer().Serialize(new{tasks=cards,tracker=tracker,hidden=hidden.Count,sound=config.TaskSound,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
             first=limits==null?null:limits.First,second=limits==null?null:limits.Second});
+    }
+    static HashSet<string> unreadKeys;
+    static DateTime lastPoll;
+    internal static string Poll(DeckConfig cfg){
+        lock(gate){
+            var json=Read(cfg);
+            if(json=="null")return json;
+            var fresh=new HashSet<string>(samples.Values.Where(m=>m.LocalThread&&!m.Worker&&m.Unread&&m.Turn!=true&&
+                !cfg.Tracker.Any(o=>Paths.Equals(o.File,m.Path)&&(o.Muted||o.Hidden))).Select(m=>m.Id),Paths);
+            if(cfg.TaskSound&&unreadKeys!=null&&DateTime.UtcNow-lastPoll<TimeSpan.FromSeconds(20)&&fresh.Except(unreadKeys).Any())
+                try{System.Media.SystemSounds.Asterisk.Play();}catch{}
+            unreadKeys=fresh;lastPoll=DateTime.UtcNow;
+            return json;
+        }
     }
     static void Update(DeckConfig cfg){
         var js=new JavaScriptSerializer();
@@ -323,12 +359,13 @@ static class CodexStats {
             if(m.Id==null)m.Id=CodexCatalog.FileId(path);
             m.Compressed=m.Modified==0&&File.Exists(path+".zst");
             CodexCatalog.Entry entry;
-            m.LocalThread=m.Unread=false;m.Section=null;
+            m.Updated=0;m.LocalThread=m.Unread=false;m.Section=null;
             titles.TryGetValue(m.Id,out m.Title);
             if(catalog.TryGetValue(m.Id,out entry)){
                 m.Title=entry.Name??m.Title;m.Section=String.IsNullOrEmpty(entry.Section)?null:entry.Section;
                 m.LocalThread=(m.Modified>0||m.Compressed)&&Paths.Equals(entry.Filename,Path.GetFileName(m.Path));
                 m.Unread=m.LocalThread&&entry.Unread;
+                if(m.LocalThread)m.Updated=entry.Updated;
             }
             samples[path]=m;
         }
@@ -341,6 +378,44 @@ static class CodexStats {
                 if(cfg!=selected||DateTime.UtcNow>=next)Update(cfg);
                 return cache;
             }catch{return "null";}
+        }
+    }
+    // Keys are scoped to a validated snapshot. Only the host resolves a key to a local journal.
+    internal static string Edit(DeckConfig cfg,string key,string action,out DeckConfig result){
+        result=null;
+        lock(gate){
+            if(Read(cfg)=="null")return "missing";
+            var copy=DeckConfig.Read(cfg.Json());
+            if(action=="restore"){
+                foreach(var o in copy.Tracker)o.Hidden=false;
+            }else{
+                string file;
+                if(!editable.TryGetValue(key,out file)||!Allowed(file))return "missing";
+                var pin=copy.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,file));
+                var option=copy.Tracker.FirstOrDefault(o=>Paths.Equals(o.File,file));
+                if(option==null){option=new TaskOption{File=file};copy.Tracker.Add(option);}
+                if(action=="hide")option.Hidden=true;
+                else if(action=="mute")option.Muted=!option.Muted;
+                else if(action.StartsWith("label-")){
+                    string b=action.Substring(6).Replace('-','+').Replace('_','/');
+                    try{
+                        string label=new UTF8Encoding(false,true).GetString(Convert.FromBase64String(b.PadRight((b.Length+3)/4*4,'='))).Trim();
+                        if(label.Length>22||label.Any(Char.IsControl))return "invalid";
+                        option.Label=label;if(pin!=null)pin.Label=label;
+                    }catch(ArgumentException){return "invalid";}catch(FormatException){return "invalid";}
+                }else if(action=="unpin"&&pin!=null){
+                    option.Label=pin.Label;copy.Pins[Array.IndexOf(copy.Pins,pin)]=null;
+                }else if(pin==null&&(action=="pin"||Regex.IsMatch(action,"^replace[0-5]$"))){
+                    int index=Array.IndexOf(copy.Pins,null);
+                    if(index<0){
+                        if(action=="pin")return "full";
+                        index=action[7]-'0';
+                    }else if(action!="pin")return "missing";
+                    copy.Pins[index]=new CodexPin{File=file,Label=option.Label};
+                }else return "missing";
+            }
+            copy.Tracker.RemoveAll(o=>!o.Muted&&!o.Hidden&&String.IsNullOrEmpty(o.Label));
+            copy.Validate();result=copy;return "ok";
         }
     }
     // Titles never become saved aliases. Output is gated by ShowTitles.

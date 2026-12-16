@@ -271,10 +271,10 @@ internal sealed partial class StudioWindow : Form {
         B(page,"Обновить",560,0,144,35,Draw);
         var count=L(page,"",43,40,405,32,9,true);
         L(page,"Подпись на телефоне",472,40,228,32,9,true);
-        var inputs=new ComboBox[4];
-        var lists=new List<CodexStats.Choice>[4];
-        for(int i=0;i<4;i++){
-            int index=i,y=76+i*44;
+        var inputs=new ComboBox[DeckConfig.Slots];
+        var lists=new List<CodexStats.Choice>[DeckConfig.Slots];
+        for(int i=0;i<inputs.Length;i++){
+            int index=i,y=72+i*40;
             var pin=d.Pins[i];
             L(page,"0"+(i+1),5,y,34,34,10,true);
             inputs[i]=Select(new[]{"Не закреплено"},0,43,y,416,k=>{
@@ -302,11 +302,12 @@ internal sealed partial class StudioWindow : Form {
             }
         };
         filter();
-        Toggle("Дополнять список задачами за последний час",260,d.FillRecent,x=>d.FillRecent=x);
-        Toggle("Показывать на телефоне названия чатов без подписи",305,d.ShowTitles,x=>d.ShowTitles=x);
-        Toggle("Показывать время проверки отдельно от замера",350,d.ShowTime,x=>d.ShowTime=x);
-        Toggle("Предупреждать при заполнении контекста на 80%",395,d.Alerts,x=>d.Alerts=x);
-        L(page,"В сжатых журналах замеры появятся после возобновления работы в Codex.",5,436,702,27,9,true);
+        SmallSwitch("Добавлять задачи за последний час",5,319,d.FillRecent,x=>d.FillRecent=x);
+        SmallSwitch("Показывать названия чатов",367,319,d.ShowTitles,x=>d.ShowTitles=x);
+        SmallSwitch("Показывать время проверки",5,362,d.ShowTime,x=>d.ShowTime=x);
+        SmallSwitch("Предупреждать при 80% контекста",367,362,d.Alerts,x=>d.Alerts=x);
+        SmallSwitch("Звук новых ответов на ПК",5,405,d.TaskSound,x=>d.TaskSound=x);
+        L(page,"Удерживайте карточку в трекере для действий.",367,405,339,36,9,true);
     }
     void SmallSwitch(string name,int x,int y,bool enabled,Action<bool> set){
         var label=L(page,name,x,y,274,35,9.5f);
@@ -357,8 +358,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.5.3",5,269,690,37,12);
-        L(page,"В Codex видны расход и остаток на сегодня. Синяя точка рядом с «Ожидает» означает непрочитанный ответ. Дважды коснитесь карточки на телефоне, чтобы открыть чат в окне Codex на ПК.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.6.0",5,269,690,37,12);
+        L(page,"На вкладке «Задачи» видны десять недавних чатов. Свайп вправо закрепляет чат, влево скрывает. В Codex теперь шесть мест рядом с общими лимитами.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

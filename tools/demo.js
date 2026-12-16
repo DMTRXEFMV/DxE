@@ -19,7 +19,7 @@ const sample = {
 const sampleIcons = DEMO_ICONS;
 api = async (path, method='GET') => {
   if (method !== 'GET') {
-    if(path.startsWith('thread/'))return 'demo';
+    if(path.startsWith('thread/')||path.startsWith('tracker/'))return 'demo';
     toast('Демонстрация · команды на ПК отключены');
     return 'ok';
   }
@@ -37,10 +37,22 @@ api = async (path, method='GET') => {
   if (path === 'codex') return JSON.stringify({
     tasks:[
       {key:'one',busy:true,name:'D×E · Панель',pinned:true,time:ts-41,used:160000,capacity:250000},
-      {key:'two',busy:false,unread:true,name:'Сайт',pinned:true,time:ts-12,used:47500,capacity:250000},
-      {key:'three',busy:false,name:'Тесты API',pinned:true,time:ts-146,used:210000,capacity:250000},
-      {key:'four',busy:true,name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000}
-    ].map(t=>({...t,canOpen:true})),auto:true,limitsAt:ts-12,showPace:true,pace:{plan:20,spent:6,work:true,measuredToday:true},checkedAt:ts,
+      {key:'two',busy:false,unread:true,name:'Дизайн витрины',pinned:true,time:ts-12,used:47500,capacity:250000},
+      {key:'three',busy:false,phase:'err',name:'Тесты API',pinned:true,time:ts-146,used:210000,capacity:250000},
+      {key:'four',busy:true,name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000},
+      {key:'five',busy:false,phase:'ask',name:'Импорт товаров',time:ts-92,used:122500,capacity:250000},
+      {key:'six',busy:true,name:'Заставка',time:ts-63,used:67500,capacity:250000}
+    ].map((t,i)=>({...t,slot:t.pinned?i:-1,phase:t.phase||(t.busy?'run':'done'),canOpen:true})),
+    tracker:[
+      ['five','Импорт товаров','ask',3,49],['three','Тесты API','err',9,84],
+      ['two','Дизайн витрины','done',1,19],['ship','Расчёт доставки','done',7,82],
+      ['one','D×E · Панель','run',0,64],['four','Документация','run',4,31],
+      ['six','Заставка','run',11,27],['shop','Карточка товара','done',19,74],
+      ['move','Переезд ноутбука','stop',28,16],['report','Обзор за неделю','done',46,33]
+    ].map(([key,name,phase,min,pct],i)=>({key,name,phase,at:ts-min*60,time:ts-min*60-8,
+      busy:phase==='run',unread:i===2||i===3,pinned:['one','two','three'].includes(key),
+      used:pct*2500,capacity:250000,canOpen:true})).sort((a,b)=>b.at-a.at),
+    auto:true,limitsAt:ts-12,showPace:true,pace:{plan:20,spent:6,work:true,measuredToday:true},checkedAt:ts,
     first:{minutes:300,used:27,reset:ts+6480},
     second:{minutes:10080,used:48,reset:ts+486000}
   });

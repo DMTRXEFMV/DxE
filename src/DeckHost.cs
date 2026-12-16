@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.5.3":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.6.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -230,6 +230,22 @@ partial class DeckHost {
             }catch{return "unsupported";}
         }
     }
+    static SynchronizationContext settingsContext;
+    static string EditTask(string[] parts){
+        string answer="missing";
+        settingsContext.Send(_=>{
+            try{
+                if(done||paused||revision!=parts[2]||DateTime.UtcNow.Ticks-Interlocked.Read(ref last)>=50000000)return;
+                if(editor!=null&&!editor.IsDisposed){answer="editor";return;}
+                CheckConfig();
+                if(revision!=parts[2])return;
+                DeckConfig updated;
+                answer=CodexStats.Edit(current,parts[3],parts[4],out updated);
+                if(answer=="ok"){updated.Save();Publish(updated);}
+            }catch{answer="error";}
+        },null);
+        return answer;
+    }
     static void Serve(TcpClient c){
         using(c)try{
             c.ReceiveTimeout=1700;c.SendTimeout=1700;
@@ -259,11 +275,14 @@ partial class DeckHost {
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/analytics"){
                     body=CodexStats.Analytics(current);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/codex"){
-                    body=CodexStats.Read(current);status=200;
+                    body=CodexStats.Poll(current);status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
                       Regex.IsMatch(path[1],@"\A/thread/[a-f0-9]{32}/[a-f0-9]{12}\z")){
                     var parts=path[1].Split('/');
                     body=OpenThread(parts[2],parts[3]);status=200;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/tracker/[a-f0-9]{32}/[a-f0-9]{12}/(pin|unpin|replace[0-5]|hide|restore|mute|label-[a-zA-Z0-9_-]{0,88})\z")){
+                    body=EditTask(path[1].Split('/'));status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/icons/"+revision){
                     body=icons;status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/movie"){
@@ -331,8 +350,9 @@ partial class DeckHost {
             Games.Load();
             bool managed=args.Length>=2&&args[0]=="--managed";
             var update=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Upgrade.v2");
-            string[] modes={"deck","ai","game","art","analytics"};
+            string[] modes={"deck","ai","game","art","analytics","tracker"};
             var switches=Array.ConvertAll(modes,n=>new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Page."+n));
+            settingsContext=new WindowsFormsSynchronizationContext();
             srv=new TcpListener(IPAddress.Loopback,0);srv.Start();
             port=((IPEndPoint)srv.LocalEndpoint).Port;
             Sample();new Thread(Listen){IsBackground=true}.Start();
@@ -343,7 +363,7 @@ partial class DeckHost {
             menu.Items.Add("Игры и фон…",null,(s,e)=>ShowEditor(1));
             menu.Items.Add("Оформление…",null,(s,e)=>ShowEditor(5));
             var pages=new ToolStripMenuItem("Режим на телефоне");
-            string[] captions={"Пульт","Codex","Game","Заставка","Аналитика"};
+            string[] captions={"Пульт","Codex","Game","Заставка","Аналитика","Задачи"};
             for(int i=0;i<modes.Length;i++){int j=i;pages.DropDownItems.Add(captions[j],null,(s,e)=>Page(modes[j]));}
             menu.Items.Add(pages);
             if(github){

@@ -5,26 +5,36 @@
 **Turn an Android phone into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.5.3](https://img.shields.io/badge/D%C3%97E-2.5.3-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.5.3)
+[![Release 2.6.0](https://img.shields.io/badge/D%C3%97E-2.6.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.6.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
 
 [Русский](README.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-[![D×E 2.5.3 with four Codex tasks, a blue unread dot and a daily budget](docs/images/ai.png)](docs/images/ai.png)
+[![Ten recent Codex chats with status, unread dots and context rings](docs/images/tracker.png)](docs/images/tracker.png)
 
 **[Download for Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/DxE/releases)
 
 </div>
 
-> **Windows 2.5.3 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.6.0 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-## Windows 2.5.3 · Codex today
+## Windows 2.6.0 · Task tracker
+
+Open **Задачи** to see your ten most recent local Codex chats. Priority sorting puts questions first, followed by errors, unread replies and active tasks. The **Новые** filter also finds unread replies in older chats.
+
+Tap for [details](docs/images/detail.png) without marking the reply as read. Double-tap to open the chat in the single Codex window on your PC. Hold for [labels and sound controls](docs/images/more.png). Swipe right to pin or unpin a chat on the Codex tab. Swipe left to hide it from the tracker. Use **Вернуть скрытые** to restore all hidden cards.
+
+### Six chats and shared limits
+
+[![Six context estimates beside shared limits and the daily budget](docs/images/ai.png)](docs/images/ai.png)
+
+Both tabs use the full screen width. In [Windows settings](docs/images/codex-settings.png), choose up to six chats and optionally enable titles and sound alerts.
 
 **6% used today out of 20% · 14% left** means 14% of your weekly quota is still available within today’s plan. With five working days, the daily target stays at 20% from morning to evening. Tap the [weekly card](docs/images/pace.png) for details.
 
@@ -60,11 +70,11 @@ The launcher has nine configurable tiles per profile. An arrow marks web links. 
 
 ## Codex, monitor mode and analytics
 
-Track up to four tasks with individual context estimates and timestamps. Tap a card for details. Pin and label tasks on Windows. The panel shows the shared limits once.
+Track up to six tasks with individual context estimates and timestamps. Tap a card for details. Pin and label tasks on Windows. The panel shows the shared limits once.
 
 [![Top five local Codex chats by token count](docs/images/analytics.png)](docs/images/analytics.png)
 
-Analytics ranks chats by their share of local token usage over seven days. Account credits and quota consumption per chat are unavailable in these logs. Pin tasks by name or section and see working and waiting states when lifecycle events are available.
+Analytics ranks chats by their share of local token usage over seven days. Account credits and quota consumption per chat are unavailable in these logs. Pin tasks by name or section and see task status when lifecycle events are available.
 
 With both apps on 2.5.0 or later, enable **Устройство → Монитор** on a dedicated phone to follow Windows lock, sleep, resume and shutdown. It sets the Android display timeout to 10 seconds and disables staying awake on power. Use the same PC to restore previous settings before uninstalling. A wake request requires a running Android device with authorized USB debugging.
 
@@ -101,7 +111,7 @@ Use PowerShell 7 on Windows. The preview uses local sample data and never trigge
 git clone https://github.com/DMTRXEFMV/DxE.git
 Set-Location DxE
 .\tools\preview.ps1
-Start-Process .\build\preview\deck.html
+Start-Process .\build\preview\tracker.html
 ```
 
 ## Build and connect
@@ -117,7 +127,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.5.3 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.6.0 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

@@ -22,7 +22,7 @@ try {
     $panel = $panel.Replace('/*FONTS*/', ($fonts -join [Environment]::NewLine)).Replace($start, "token='';").Replace($session,'')
     $panel = $panel.Replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="connect-src ''none''; img-src data:; font-src data:; media-src ''none''">')
     $mock = $mock.Replace('DEMO_ICONS', (ConvertTo-Json -InputObject $icons -Compress))
-    foreach ($page in 'deck','ai','game','art','analytics') {
+    foreach ($page in 'deck','ai','game','art','analytics','tracker') {
         $p = $panel.Replace($init, $mock.Replace('DEMO_PAGE',$page) + [Environment]::NewLine + $init)
         $p | Set-Content (Join-Path $dest "$page.html") -Encoding utf8NoBOM
     }

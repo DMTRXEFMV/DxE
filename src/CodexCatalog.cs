@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 
 // Read-only thread metadata. No chat messages or database paths are used as actions.
 internal static class CodexCatalog {
-    internal class Entry {public string Name,Section,Filename;public bool Unread;}
+    internal class Entry {public string Name,Section,Filename;public bool Unread;public long Updated;}
     static readonly Regex IdPattern=new Regex(@"^rollout-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-([a-f0-9-]{36})(?:_|$)",RegexOptions.IgnoreCase);
     internal static string FileId(string path){
         var m=IdPattern.Match(Path.GetFileNameWithoutExtension(path));
@@ -40,6 +40,15 @@ internal static class CodexCatalog {
                 if(id.Length==36)result[id]=new Entry{Name=name.Length==0?null:name,Section=Value(st,2),Filename=Path.GetFileName(Marshal.PtrToStringUni(sqlite3_column_text16(st,3))??"")};
             }
             sqlite3_finalize(st);st=IntPtr.Zero;
+            // Prefer actual activity to the filesystem timestamp of compressed journals.
+            foreach(var expr in new[]{"coalesce(recency_at_ms,updated_at_ms,updated_at*1000)","updated_at_ms","updated_at*1000"}){
+                if(sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes("SELECT id,"+expr+" FROM threads WHERE archived=0\0"),-1,out st,IntPtr.Zero)!=0)continue;
+                while(sqlite3_step(st)==100){
+                    Entry entry;long ms;
+                    if(result.TryGetValue(Value(st,0),out entry)&&long.TryParse(Value(st,1),out ms))entry.Updated=ms;
+                }
+                sqlite3_finalize(st);st=IntPtr.Zero;break;
+            }
             // Keep older Codex builds working when read receipts are unavailable.
             const string unread="SELECT thread_id FROM thread_read_receipts WHERE length(first_unread_turn)>0";
             if(sqlite3_prepare_v2(db,Encoding.UTF8.GetBytes(unread+"\0"),-1,out st,IntPtr.Zero)==0)

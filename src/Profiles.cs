@@ -20,7 +20,14 @@ public class CodexPin {
     public string File {get;set;}
     public string Label {get;set;}
 }
+public class TaskOption : CodexPin {
+    public bool Hidden {get;set;}
+    public bool Muted {get;set;}
+}
 public class DeckConfig {
+    public const int Slots=6;
+    public List<TaskOption> Tracker {get;set;}
+    public bool TaskSound {get;set;}
     public int Active {get;set;}
     public int Accent {get;set;}
     public int Face {get;set;}
@@ -41,7 +48,7 @@ public class DeckConfig {
     public bool ShowTitles {get;set;}
     public WorkSchedule Schedule {get;set;}
     public MonitorOptions Monitor {get;set;}
-    public DeckConfig(){Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[4];FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public DeckConfig(){Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app"};
@@ -81,7 +88,13 @@ public class DeckConfig {
         Monitor.Validate();
         if(Schedule==null)Schedule=new WorkSchedule();
         Schedule.Validate();
-        if(Pins==null||Pins.Length!=4)throw new FormatException("Нужно четыре позиции Codex.");
+        if(Pins!=null&&Pins.Length==4)Pins=Pins.Concat(new CodexPin[Slots-4]).ToArray();
+        if(Pins==null||Pins.Length!=Slots)throw new FormatException("Нужно шесть позиций Codex.");
+        if(Tracker==null)Tracker=new List<TaskOption>();
+        foreach(var option in Tracker){
+            if(option==null||!CodexStats.Allowed(option.File)||option.Label!=null&&(option.Label.Length>22||option.Label.Any(Char.IsControl)))
+                throw new FormatException("Проверьте настройки трекера.");
+        }
         if(!String.IsNullOrEmpty(Session)&&Pins.All(p=>p==null)&&CodexStats.Allowed(Session)){
             Pins[0]=new CodexPin{File=Session};
         }

@@ -120,3 +120,19 @@ assert.equal(run('g.active=0;shouldDim({enabled:true,idle:true},300000)'),false)
 assert.equal(run("g={active:-1,video:true};page='art';scene=3;shouldDim({enabled:true,idle:true},600000)"),false);
 assert.equal(run("scene=0;timer=650000;shouldDim({enabled:true,idle:true},600000)"),false);
 console.log('OK daily budget, reset, freshness, unread and double tap, independent idle conditions and exceptions');
+
+const ten=Array.from({length:12},(_,i)=>({key:'c'+i,phase:['run','ask','err'][i]||'done',
+ busy:i===0,unread:i===5||i===11,at:tickAt-i,time:tickAt-i,capacity:100,used:10+i,name:'<b>Chat '+i+'</b>'}));
+const six=view({...fixture(),tasks:ten.slice(0,6),tracker:ten});
+assert.equal((six.match(/class="glass task/g)||[]).length,6);
+assert.match(six,/Общие лимиты/);
+run("page='tracker'");
+const tracked=run("tracker()");
+assert.equal((tracked.match(/class="glass track /g)||[]).length,10);
+assert.match(tracked,/&lt;b&gt;Chat 1&lt;\/b&gt;/);
+assert.equal(run("trackerRows(ai.tracker,'all',true).slice(0,4).map(t=>t.key).join()"),'c1,c2,c5,c0');
+assert.equal(run("trackerRows(ai.tracker,'new',true).length"),2);
+assert.match(run("trackFilter='new';tracker()"),/task:c11/);
+assert.match(run("trackFilter='ask';tracker()"),/task:c1"/);
+assert.doesNotMatch(run("online=false;tracker()"),/task:c/);
+console.log('OK tracker priority, recent ten, older unread, disconnected state and six context slots');
