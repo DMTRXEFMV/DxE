@@ -24,8 +24,15 @@ final class HandModel implements AutoCloseable {
     static final class Result {
         String pose="none";
         float x,y,confidence,hand,span;
-        boolean right;
+        boolean right,full=true;
     }
+    // Only the geometry of a confirmed crop survives a frame.
+    private float centerX,centerY,cropSize,lastX,lastY,lastSpan;
+    private double angle;
+    private String tracked;
+    private boolean lastRight;
+    private long scanned;
+    private int reused;
     static ByteBuffer read(InputStream raw) throws IOException {
         try(InputStream s=raw;ByteArrayOutputStream o=new ByteArrayOutputStream()){
             byte[] buf=new byte[32768];int n;
@@ -51,6 +58,9 @@ final class HandModel implements AutoCloseable {
     int pixel(int x,int y){
         if(x<0||y<0||x>=width||y>=height)return 0xff000000;
         if(test!=null)return test[y*width+x];
+        return sample(frame,width,height,flip,x,y);
+    }
+    static int sample(byte[] frame,int width,int height,boolean flip,int x,int y){
         if(flip)y=height-1-y;else x=width-1-x;
         int offset=width*height+(y>>1)*width+(x&~1);
         int l=298*((frame[y*width+x]&255)-16),v=(frame[offset]&255)-128,u=(frame[offset+1]&255)-128;
@@ -69,7 +79,18 @@ final class HandModel implements AutoCloseable {
         floats.rewind();floats.put(rgb,0,k);input.rewind();input.limit(k*4);
         net.runForMultipleInputsOutputs(new Object[]{input.slice().order(ByteOrder.nativeOrder())},output);
     }
-    Result detect(){
+    Result detect(){return detect(0,false);}
+    Result detect(long at,boolean follow){
+        if(follow&&tracked!=null&&at>=scanned&&at-scanned<550&&reused<3){
+            Result r=new Result();r.full=false;r.x=lastX;r.y=lastY;r.span=lastSpan;
+            infer(r,centerX,centerY,cropSize,angle);
+            reused++;
+            if(!tracked.equals(r.pose)||lastRight!=r.right){
+                tracked=null;r.pose="weak";
+            }
+            return r;
+        }
+        tracked=null;
         Result r=new Result();float edge=Math.max(width,height),step=edge/192f;
         bb.clear();sb.clear();run(palm,palms,192,width/2f,height/2f,edge,0);
         int best=-1;float logit=.62f;
@@ -89,11 +110,19 @@ final class HandModel implements AutoCloseable {
         double theta=Math.atan2(p[9]-p[5],p[8]-p[4])+Math.PI/2;
         float cx=r.x*width+(float)Math.sin(theta)*.5f*p[3]*step;
         float cy=r.y*height-(float)Math.cos(theta)*.5f*p[3]*step;
-        run(landmarks,points,224,cx,cy,2.6f*size,theta);
-        r.confidence=presence[0][0];r.hand=side[0][0];r.right=r.hand<.5f; // Model uses the unmirrored convention.
-        if(r.confidence<.76f||Math.abs(r.hand-.5f)<.17f){r.pose="weak";return r;}
-        r.pose=classify(joints[0],theta);
+        infer(r,cx,cy,2.6f*size,theta);
+        if("v".equals(r.pose)||"thumb".equals(r.pose)||"fist".equals(r.pose)||"index".equals(r.pose)||"palm".equals(r.pose)){
+            scanned=at;reused=0;
+            lastX=r.x;lastY=r.y;lastSpan=r.span;lastRight=r.right;tracked=r.pose;
+            centerX=cx;centerY=cy;cropSize=2.6f*size;angle=theta;
+        }
         return r;
+    }
+    private void infer(Result r,float cx,float cy,float size,double theta){
+        run(landmarks,points,224,cx,cy,size,theta);
+        r.confidence=presence[0][0];r.hand=side[0][0];r.right=r.hand<.5f; // Model uses the unmirrored convention.
+        if(r.confidence<.76f||Math.abs(r.hand-.5f)<.17f){r.pose="weak";return;}
+        r.pose=classify(joints[0],theta);
     }
     private static float dist(float[] a,int i,int j){
         float x=a[3*i]-a[3*j],y=a[3*i+1]-a[3*j+1];

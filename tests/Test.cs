@@ -508,12 +508,18 @@ class Checks {
         Check(!wire.Contains("private")&&wire.Contains("\"font\":2")&&wire.Contains("\"clock\":3")&&wire.Contains("\"accent\":4")&&wire.Contains(Environment.MachineName),"theme and computer name without targets or log file");
         var controls211=DeckConfig.Initial(0);
         Check(controls211.Bindings[0].Hand.SequenceEqual(new[]{"capture","mute","waiting","recent"})&&
-           !controls211.Bindings[0].FastV&&!controls211.Bindings[0].InGames,"safe gesture defaults");
+           !controls211.Bindings[0].RequirePalm&&!controls211.Bindings[0].InGames,"safe gesture defaults");
         controls211.Bindings[0].Favorite=@"C:\private\test";
         controls211.Bindings[0].OnlyIn[1]="Editor.exe";controls211.Bindings[0].Quick[1]="tile2";
         var wireActions=controls211.PublicState("probe");
         Check(!wireActions.Contains("private")&&!wireActions.Contains("Editor.exe")&&PanelActions.Matches("Editor.exe","EDITOR")&&
             !PanelActions.Matches("editor","Other")&&controls211.Bindings[1].Quick[1]=="players","gesture context, independent profiles and private paths");
+        Check(wireActions.Contains("\"direct\":true"),"direct gestures on new profiles");
+        controls211.Bindings[0].RequirePalm=true;
+        Check(controls211.PublicState("probe").Contains("\"direct\":false"),"optional palm on work profile");
+        controls211.Active=1;
+        Check(controls211.PublicState("probe").Contains("\"direct\":true"),"independent direct home profile");
+        controls211.Active=0;
         controls211.Bindings[0].Hand[0]="arbitrary-action";
         bool invalidHand=false;try{controls211.Validate();}catch(FormatException){invalidHand=true;}
         Check(invalidHand,"reject unknown action");

@@ -27,7 +27,7 @@ internal sealed partial class StudioWindow {
             int index=i;
             Select(labels,Array.IndexOf(ids,map.Quick[i]),5+i*355,71,344,n=>{map.Quick[index]=ids[n];});
         }
-        L(page,"После ладони",5,112,150,29,9,true);
+        L(page,"Жест",5,112,150,29,9,true);
         L(page,"Действие",162,112,229,29,9,true);
         L(page,"Только в приложении · EXE",408,112,230,29,9,true);
         string[] gestures={"Два пальца V","Кулак","Указательный","Большой вверх"};
@@ -51,7 +51,7 @@ internal sealed partial class StudioWindow {
             else if(chosen>=0)map.Favorite=null;
         });
         Toggle("Разрешить жесты в игровых профилях",363,map.InGames,x=>map.InGames=x);
-        Toggle("Быстрый скрин по V без ладони · если V назначен на «Скрин»",412,map.FastV,x=>map.FastV=x);
+        Toggle("Все четыре жеста без ладони · удерживайте позу до срабатывания",412,!map.RequirePalm,x=>map.RequirePalm=!x);
         feedback.Text="Камера и тренировка — по значку руки на панели. Пустое поле EXE разрешает жест в любом приложении.";
     }
 }

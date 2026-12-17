@@ -13,7 +13,7 @@ public sealed class PanelBindings {
     public string[] OnlyIn {get;set;}
     public string Favorite {get;set;}
     public bool InGames {get;set;}
-    public bool FastV {get;set;}
+    public bool RequirePalm {get;set;}
     public PanelBindings(){
         Quick=new[]{"capture","players"};Hand=new[]{"capture","mute","waiting","recent"};
         OnlyIn=new[]{"","","",""};
@@ -31,7 +31,7 @@ public sealed class PanelBindings {
             throw new FormatException("Проверьте кнопки, жесты и имена процессов без путей.");
     }
     internal object Public(Tile[] tiles){
-        return new{quick=Quick,hand=Hand,labels=Quick.Concat(Hand).Select(k=>Title(k,tiles)).ToArray(),games=InGames,fast=FastV&&Hand[0]=="capture"};
+        return new{quick=Quick,hand=Hand,labels=Quick.Concat(Hand).Select(k=>Title(k,tiles)).ToArray(),games=InGames,direct=!RequirePalm};
     }
 }
 internal static class PanelActions {

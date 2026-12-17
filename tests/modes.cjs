@@ -68,20 +68,24 @@ run(`
  navigator={userAgent:'test DxEHands/1'};document.hidden=false;
  if(handNative('train:01')||calls.length)throw Error('block the legacy preview');
  navigator.userAgent='test DxEHands/1.1';
+ if(handNative('train:01')||calls.length)throw Error('legacy arming protocol');
+ navigator.userAgent='test DxEHands/1.2';
  const fake={classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}};
  document.getElementById=()=>fake;
  d={rev:'a'.repeat(32),active:0,accent:3};g={active:-1};info={actions:{nonce:'first'}};
  online=true;good=Date.now();actMode='hands';playerId='';mixerOpen=false;
  runAction=(cmd,nonce)=>calls.push(cmd+' '+nonce);
  window.dxeHand('starting',0,-1,1,false);
- window.dxeHand('palm',70,-1,1,false);
+ window.dxeHand('thumb',70,-1,1,false);
  window.dxeHand('done',0,1,1,false)
 `);
 assert.equal(run('calls.length'),0);
-run("window.dxeHand('live',0,-1,2,false);window.dxeHand('palm',10,-1,2,false);info.actions.nonce='second';window.dxeHand('done',0,1,2,false);window.dxeHand('done',0,1,2,false)");
+run("window.dxeHand('live',0,-1,2,false);window.dxeHand('fist',1,-1,2,false);info.actions.nonce='second';window.dxeHand('done',0,1,2,false);window.dxeHand('done',0,1,2,false)");
 assert.equal(run("calls.join(',')"),'hand1 first');
 run("g.active=0;handPulse()");
-assert.match(run('calls.at(-1)'),/^dxe-hand:ping:10:/);
+assert.match(run('calls.at(-1)'),/^dxe-hand:ping2:11:/);
+run("g.active=-1;d.buttons={direct:false};handPulse()");
+assert.match(run('calls.at(-1)'),/^dxe-hand:ping2:00:/);
 assert.equal(run('safeEdge(0,1600)'),0);
 assert.equal(run('safeEdge(55,1600)'),2.1875);
 assert.ok(run('safeEdge(55,1600)*16+1600*.0235>=55+16'));
