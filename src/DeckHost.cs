@@ -82,7 +82,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.11.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.11.1":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){

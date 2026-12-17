@@ -82,7 +82,7 @@ public class Panel extends Activity {
         root.addView(web);root.addView(notice);setContentView(root);
         WebSettings ws=web.getSettings();
         hands=new HandCamera(this,web,root);
-        ws.setUserAgentString(ws.getUserAgentString()+" DxEHands/1");
+        ws.setUserAgentString(ws.getUserAgentString()+" DxEHands/1.1");
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowContentAccess(false);ws.setAllowFileAccess(false);
@@ -150,7 +150,13 @@ public class Panel extends Activity {
         }
         hands.heat(guarded||systemHeat>=3||temp>=425,systemHeat>=2||temp>=395);
         if(before!=guarded)brightness(requestedBrightness);
-        String reading=guarded+","+temp+","+systemHeat+","+refreshHz;
+        int left=0,right=0;
+        if(Build.VERSION.SDK_INT>=28){
+            WindowInsets insets=web.getRootWindowInsets();
+            DisplayCutout cut=insets==null?null:insets.getDisplayCutout();
+            if(cut!=null){left=cut.getSafeInsetLeft();right=cut.getSafeInsetRight();}
+        }
+        String reading=guarded+","+temp+","+systemHeat+","+refreshHz+","+left+","+right;
         if(!reportHeat&&reading.equals(lastReading))return;
         web.evaluateJavascript("window.dxeThermal && window.dxeThermal("+reading+")",null);
         lastReading=reading;reportHeat=false;

@@ -64,7 +64,7 @@ try {
     Copy-Item "$deps\palm_detection_lite.tflite","$deps\hand_landmark_lite.tflite" assets
     Copy-Item lite\LICENSE assets\TFLITE-LICENSE.txt
     Copy-Item api\LICENSE assets\TFLITE-API-LICENSE.txt
-    Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath "$androidJar;api\classes.jar;lite\classes.jar" -d classes "$src\Panel.java" "$src\Home.java" "$src\EnergyLog.java" "$src\HandCamera.java" "$src\HandModel.java" "$src\HandGate.java"
+    Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath "$androidJar;api\classes.jar;lite\classes.jar" -d classes "$src\Panel.java" "$src\Home.java" "$src\EnergyLog.java" "$src\HandCamera.java" "$src\HandPreview.java" "$src\HandModel.java" "$src\HandGate.java"
     Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath classes -d checks "$PSScriptRoot\tests\HandGateTest.java"
     Invoke-BuildTool "$jdk\java.exe" -cp "classes;checks" app.tactdeck.panel.HandGateTest
     Invoke-BuildTool "$jdk\jar.exe" cf code.jar -C classes .

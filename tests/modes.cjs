@@ -66,6 +66,8 @@ assert.match(run('fastBar()'),/Плеер/);
 run(`
  const calls=[];window.prompt=(cmd)=>{calls.push(cmd);return 'ok'};
  navigator={userAgent:'test DxEHands/1'};document.hidden=false;
+ if(handNative('train:01')||calls.length)throw Error('block the legacy preview');
+ navigator.userAgent='test DxEHands/1.1';
  const fake={classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}};
  document.getElementById=()=>fake;
  d={rev:'a'.repeat(32),active:0,accent:3};g={active:-1};info={actions:{nonce:'first'}};
@@ -80,4 +82,7 @@ run("window.dxeHand('live',0,-1,2,false);window.dxeHand('palm',10,-1,2,false);in
 assert.equal(run("calls.join(',')"),'hand1 first');
 run("g.active=0;handPulse()");
 assert.match(run('calls.at(-1)'),/^dxe-hand:ping:10:/);
-console.log('OK hand training, original ticket, no duplicate, player disappearance and game guard');
+assert.equal(run('safeEdge(0,1600)'),0);
+assert.equal(run('safeEdge(55,1600)'),2.1875);
+assert.ok(run('safeEdge(55,1600)*16+1600*.0235>=55+16'));
+console.log('OK hand training, original ticket, no duplicate, player disappearance, game guard and notch');

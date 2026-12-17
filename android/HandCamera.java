@@ -24,7 +24,7 @@ final class HandCamera {
     private long beat,touch=-10000,requested,touchedAt=-10000;
     private volatile boolean practice;
     private boolean right,fast,blocked,waiting,hot;
-    private int zone=1;
+    private volatile int zone=1;
     private volatile int generation;
     private volatile boolean warm;
     private String context="";
@@ -117,13 +117,7 @@ final class HandCamera {
         if(active!=source||now()-beat>3200||!visible()||hot)return;
         if(gen!=generation||at<=touchedAt||now()-at>830)return;
         frames++;
-        if(image!=null&&practice){
-            Canvas c=new Canvas(image);Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
-            pen.setColor(0xffd1fb62);pen.setStyle(Paint.Style.STROKE);pen.setStrokeWidth(2);
-            c.drawRect((.03f+zone*.20f)*image.getWidth(),.085f*image.getHeight(),(.57f+zone*.20f)*image.getWidth(),.84f*image.getHeight(),pen);
-            if(r.x>0)c.drawCircle(r.x*image.getWidth(),r.y*image.getHeight(),4,pen);
-            preview.setImageBitmap(image);
-        }
+        if(image!=null&&practice&&preview!=null)preview.setImageBitmap(image);
         String pose=r.pose;
         if(!pose.equals("none")&&!pose.equals("two")&&!pose.equals("weak")&&!pose.equals("distance")){
             if(r.y<.085f||r.y>.84f||r.x<.03f+zone*.20f||r.x>.57f+zone*.20f)pose="zone";
@@ -186,16 +180,17 @@ final class HandCamera {
                     int gen=generation;
                     next=at+(warm?550:tracking?100:255);
                     model.frame=data;HandModel.Result r=model.detect();
-                    Bitmap image=practice?thumbnail():null;model.frame=null;
+                    Bitmap image=practice?thumbnail(r):null;model.frame=null;
                     if(!closed.get())ui.post(()->accept(this,r,image,at,gen));
                 }
                 if(!closed.get())c.addCallbackBuffer(data);
             }catch(RuntimeException|OutOfMemoryError e){error("unavailable");}
         }
-        private Bitmap thumbnail(){
+        private final HandPreview renderer=new HandPreview();
+        private Bitmap thumbnail(HandModel.Result r){
             int w=256,h=w*model.height/model.width;int[] pixels=new int[w*h];
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)pixels[y*w+x]=model.pixel(x*model.width/w,y*model.height/h);
-            return Bitmap.createBitmap(pixels,w,h,Bitmap.Config.ARGB_8888);
+            return renderer.render(pixels,w,h,zone,r.x,r.y);
         }
         void shutdown(){
             if(!closed.compareAndSet(false,true))return;

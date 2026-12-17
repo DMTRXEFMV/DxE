@@ -483,6 +483,11 @@ body[data-shape="3"] .workbench .tasks.t5,body[data-shape="3"] .workbench .tasks
 /* One rail for every tab. Neither the clock column nor transient controls affect it. */
 .screen.standard{display:grid;grid-template-columns:23% minmax(0,1fr);grid-template-rows:4.7vw minmax(0,1fr);gap:1.04vw 1.65vw;padding:1.45vw 2.15vw}
 .standard .mast{width:auto;min-width:0;min-height:0}
+/* The notch only affects the centre of the edge. Keep the clock and header fixed. */
+.standard .meterpair{margin-left:var(--meter-inset,0px)}
+body[data-shape="1"] .standard .meterpair{margin-left:var(--meter-inset,2.1vw)}
+.standard .main{padding-right:var(--screen-inset-right,0px)}
+.standard.wide .main{padding-left:var(--screen-inset-left,0px)}
 .standard .main{min-height:0}
 .standard.wide .main{grid-column:1/-1}
 .standard .chrome{grid-column:1/-1;display:grid;grid-template-columns:9.1vw 47.4vw 21.3vw minmax(0,1fr);gap:.65vw}
@@ -600,7 +605,7 @@ const bindings=()=>d?.buttons||{quick:['capture','players'],hand:['capture','mut
 let handMode=0,handTicket='',handPractice='',handUntil=0,handSide=0,handZone=1,handStats=[0,0],handContext='',handStart=0;
 const handNames={palm:'Ладонь',v:'Два пальца V',fist:'Кулак',index:'Указательный вверх',thumb:'Большой вверх',two:'В кадре две руки',other:'Смените позу',zone:'Переместите руку в рамку',weak:'Не видно пальцев · измените наклон',moved:'Рука сместилась',wrong:'Покажите выбранную руку',show:'Сначала покажите ладонь',distance:'Измените расстояние до камеры',touch:'Пауза после касания',timeout:'Время вышло',release:'Уберите руку',none:'Покажите ладонь',blocked:'Жесты приостановлены',armed:'Теперь покажите вторую позу',live:'Жесты включены',starting:'Камера запускается…',unavailable:'Фронтальная камера или модель недоступна',denied:'Камера отключена · разрешение не выдано',retry:'Повторите запуск тренировки',heat:'Пауза из-за нагрева',off:'Камера выключена'};
 function handNative(cmd){
- if(!/DxEHands\/1/.test(navigator.userAgent))return false;
+ if(!/DxEHands\/1\.1/.test(navigator.userAgent))return false;
  try{return window.prompt('dxe-hand:'+cmd,'')==='ok'}catch{return false}
 }
 function handPulse(){
@@ -657,7 +662,7 @@ function handControl(id){
  if(id==='train'||handMode===1){
   handStart=Date.now();
   if(!handPulse()||!handNative('train:'+handSide+handZone)){
-   handStart=0;toast(/DxEHands\/1/.test(navigator.userAgent)?'Проверьте USB и температуру телефона':'Для жестов установите Android-клиент 2.11.0')
+   handStart=0;toast(/DxEHands\/1\.1/.test(navigator.userAgent)?'Проверьте USB и температуру телефона':'Для жестов обновите Android-клиент до 2.11.1')
   }
  }
 }
@@ -1654,7 +1659,17 @@ function checkHeat(){
  else if(v&&playable())v.play().catch(()=>{});
  else if(status)status.hidden=true
 }
-window.dxeThermal=(hot,temp,status,hz)=>{
+function safeEdge(inset,width){
+ return Math.max(0,Math.min(7,inset*100/width-1.25))
+}
+window.dxeThermal=(hot,temp,status,hz,left,right)=>{
+ if(Number.isFinite(left)&&Number.isFinite(right)&&innerWidth>0){
+  const px=innerWidth*(window.devicePixelRatio||1),style=document.body.style;
+  const start=safeEdge(left,px),end=safeEdge(right,px);
+  style.setProperty('--meter-inset',(left||right?start:innerWidth/innerHeight>1.91?2.1:0)+'vw');
+  style.setProperty('--screen-inset-left',start+'vw');
+  style.setProperty('--screen-inset-right',end+'vw')
+ }
  nativeHot=!!hot;deviceTemp=Number.isFinite(temp)?temp:-1000;thermalStatus=Number.isFinite(status)?status:-1;
  displayHz=hz>0&&hz<=999?Math.round(hz):0;checkHeat()
 };
