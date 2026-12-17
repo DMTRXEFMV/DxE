@@ -2,10 +2,10 @@
 
 <h1><img src="src/assets/logo.png" alt="" width="34" height="34"> D×E</h1>
 
-**Turn an Android phone into a USB touch controller for Windows**
+**Turn an Android phone or tablet into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.8.0](https://img.shields.io/badge/D%C3%97E-2.8.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.8.0)
+[![Release 2.9.0](https://img.shields.io/badge/D%C3%97E-2.9.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.9.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,13 +18,29 @@
 
 </div>
 
-> **Windows 2.8.0 · Android 2.5.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.9.0 · Android 2.9.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-## Windows 2.8.0 · App modes, games and audio
+## D×E 2.9.0 · Tasks that need your attention
+
+Select **Ждут меня** to see questions, errors and unread replies in priority order, including older chats. Double-tap a card to open it on the PC. A moving waveform marks active tasks. In Codex, a small arc spins beside the status.
+
+[![A question, an error and two unread replies](docs/images/inbox.png)](docs/images/inbox.png)
+
+| [![App-specific buttons](docs/images/quick.png)](docs/images/quick.png) | [![Display settings](docs/images/screens.png)](docs/images/screens.png) |
+| --- | --- |
+| **6 + 3** keeps six tiles fixed and changes the bottom row for the foreground app. Tap the switch to restore all nine fixed tiles. | **Экраны** sets a layout and three tablet shortcuts. Open an offline preview for any of four screen sizes. |
+
+Task details appear on the right on 16∶10 displays and [below the list on 4∶3](docs/images/tablet43.png). Connect one Android device at a time.
+
+[![Task tracker on a 16∶10 tablet](docs/images/tablet.png)](docs/images/tablet.png)
+
+Jump to the remote or tracker from ambient mode. Enable optional task counts in **Заставки**. Tap a count to see the matching chats. All four built-in scenes come in 60, 30 and 24 fps. The panel steps down or pauses playback as the device warms up.
+
+## App modes, games and audio
 
 Assign a panel tab to a running application or an EXE under **Настройки → Режимы**. Keep the application in focus for three seconds to switch tabs. Pin the current tab on the phone to keep it in place.
 
@@ -151,7 +167,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.8.0 includes Android client 2.5.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.9.0 includes Android client 2.9.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

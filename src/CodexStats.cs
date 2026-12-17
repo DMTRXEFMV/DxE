@@ -319,7 +319,7 @@ static class CodexStats {
         var hidden=new HashSet<string>(config.Tracker.Where(x=>x.Hidden).Select(x=>x.File),Paths);
         var pool=all.Where(m=>m.LocalThread&&!hidden.Contains(m.Path)).OrderByDescending(m=>m.Activity)
             .GroupBy(m=>m.Id,Paths).Select(g=>g.First()).ToList();
-        var tracker=pool.Where((m,i)=>i<10||m.Unread&&m.Turn!=true||m.Phase=="ask")
+        var tracker=pool.Where((m,i)=>i<10||m.Unread&&m.Turn!=true||m.Phase=="ask"||m.Phase=="err")
             .Select(m=>Card(m,config.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path)),config)).ToArray();
         return new JavaScriptSerializer().Serialize(new{tasks=cards,tracker=tracker,hidden=hidden.Count,sound=config.TaskSound,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
             first=limits==null?null:limits.First,second=limits==null?null:limits.Second});
@@ -336,6 +336,15 @@ static class CodexStats {
                 if(m.Unread&&m.Turn!=true)unread=true;
             }
             return unread?"new":"";
+        }
+    }
+    internal static string Glance(DeckConfig cfg){
+        if(!cfg.Glance)return "{}";
+        lock(gate){
+            if(Read(cfg)=="null")return "{}";
+            var list=samples.Values.Where(m=>m.LocalThread&&!m.Worker&&!cfg.Tracker.Any(o=>Paths.Equals(o.File,m.Path)&&(o.Muted||o.Hidden)))
+                .OrderByDescending(m=>m.Activity).GroupBy(m=>m.Id,Paths).Select(items=>items.First()).ToList();
+            return new JavaScriptSerializer().Serialize(new{run=list.Count(m=>Busy(m)==true),ask=list.Count(m=>m.Phase=="ask"&&Busy(m)!=null)});
         }
     }
     static HashSet<string> unreadKeys;

@@ -45,8 +45,8 @@ try {
         "$digest  $asset"
     }
     if ($ScenesDirectory) {
-        $items=[regex]::Matches((Get-Content 'src/Scenes.cs' -Raw),'\{"([a-z]+-(?:mini|wide|pad))","([0-9A-F]{64})"\}')
-        if($items.Count -ne 12){throw 'Expected four scenes in three sizes.'}
+        $items=[regex]::Matches((Get-Content 'src/Scenes.cs' -Raw),'\{"([a-z]+-(?:mini|wide|pad)(?:24|60)?)","([0-9A-F]{64})"\}')
+        if($items.Count -ne 36){throw 'Expected four scenes in three sizes and three frame rates.'}
         foreach($m in $items){
             $asset=$m.Groups[1].Value+'.mp4'
             $src=Get-Item -LiteralPath (Join-Path $ScenesDirectory $asset)

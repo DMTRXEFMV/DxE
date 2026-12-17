@@ -18,8 +18,8 @@ internal sealed partial class StudioWindow : Form {
     Color back,nav,surface,ink,muted,accent;
     readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
     readonly Timer timer=new Timer{Interval=1200};
-    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы"};
-    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы"};
+    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны"};
+    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны"};
     static Color C(string code){return ColorTranslator.FromHtml(code);}
     void ResetControls(Control ctrl){
         while(ctrl.Controls.Count>0){
@@ -45,7 +45,7 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){ClosePrograms();editingSchedule=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
+    internal void Navigate(int n){ClosePrograms();editingSchedule=false;editingRule=null;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
@@ -69,8 +69,8 @@ internal sealed partial class StudioWindow : Form {
         using(var stream=new MemoryStream(Looks.Resource("logo.png")))using(var image=Image.FromStream(stream))logo.Image=new Bitmap(image);
         var mark=logo.Image;logo.Disposed+=(s,e)=>mark.Dispose();
         for(int i=0;i<pages.Length;i++){
-            int j=i;var b=B(bar,pages[i],11,72+i*45,179,39,()=>Navigate(j),tab==j);
-            b.Glyph=j==6?10:j==7?11:j==8?12:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
+            int j=i;var b=B(bar,pages[i],11,66+i*41,179,37,()=>Navigate(j),tab==j);
+            b.Glyph=j==6?10:j==7?11:j==8?12:j==9?10:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
             b.ForeColor=tab==i?(d.Light?ink:accent):muted;
         }
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
@@ -85,7 +85,7 @@ internal sealed partial class StudioWindow : Form {
             feedback.Text=DeckConfig.Titles[d.Active]+"  /  Кнопка "+(slot+1).ToString("00")+"  ·  Выберите программу по названию или EXE";
             B(this,"Отмена",753,550,175,44,BackToDeck);
         }else B(this,"Сохранить",753,550,175,44,Save,true);
-        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;case 8:ModePage();break;}
+        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;case 8:ModePage();break;case 9:ScreenPage();break;}
         RefreshState();ResumeLayout(true);
         Invalidate(true);
     }
@@ -245,8 +245,11 @@ internal sealed partial class StudioWindow : Form {
         SmallSwitch("Экономичный режим",369,292,d.ArtEco,x=>d.ArtEco=x);
         SmallSwitch("Движение и видео",5,335,d.Animate,x=>d.Animate=x);
         SmallSwitch("Затемнять ночью",369,335,d.Night,x=>d.Night=x);
-        L(page,"Тап по заставке после простоя возвращает прошлую вкладку. Ночью выбранная сцена имеет приоритет над автоматической сменой.",5,373,697,47,9,true);
-        videoStatus=L(page,"",5,422,697,31,9,true);
+        L(page,"Частота видео",5,375,148,34,10,true);
+        int[] rates={0,60,30,24};
+        Select(new[]{"Максимум","До 60 кадров/с","До 30 кадров/с","До 24 кадров/с"},Array.IndexOf(rates,d.VideoRate),158,375,182,i=>d.VideoRate=rates[i]);
+        SmallSwitch("Счётчики задач на фоне",369,375,d.Glance,x=>d.Glance=x);
+        videoStatus=L(page,"",5,414,697,44,8.6f,true);
     }
     void PickMedia(int id){
         string file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.mp4;*.webm");
@@ -389,8 +392,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.8.0",5,269,690,37,12);
-        L(page,"Смена вкладки по активному окну, график GPU, микшер программ, тихий сигнал Codex и диагностика USB. Четыре новых фона и два места для своих файлов.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.9.0",5,269,690,37,12);
+        L(page,"Планшетные раскладки и предпросмотр, сменные кнопки, очередь «Ждут меня», анимации статусов и выбор частоты видео по температуре.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

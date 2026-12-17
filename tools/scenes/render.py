@@ -17,7 +17,11 @@ void main(){
     uv=v; gl_Position=vec4((v*2.-1.),0.,1.);
 }"""
 W,H=1848,840
-frames=480
+fps=60 if '--60' in sys.argv else 24 if '--24' in sys.argv else 30
+frames=16*fps
+if fps!=30:
+    media=out/('masters'+str(fps))
+    media.mkdir(parents=True,exist_ok=True)
 fbo=ctx.simple_framebuffer((W,H),components=4)
 fbo.use()
 particles=ctx.program(vertex_shader=(root/'weather.vert').read_text(),fragment_shader=(root/'weather.frag').read_text())
@@ -37,10 +41,10 @@ for scene in ('neon','leo','relay','foundry'):
     start=time.perf_counter()
     if '--stills' not in sys.argv:
         movie=media/(scene+'.mp4')
-        args=[ff,'-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',f'{W}x{H}','-r','30','-i','-','-an','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','veryfast','-threads','6','-crf','15','-maxrate','13500k','-bufsize','19200k','-g','60','-movflags','+faststart',str(movie)]
+        args=[ff,'-hide_banner','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgba','-s',f'{W}x{H}','-r',str(fps),'-i','-','-an','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','veryfast','-threads','6','-crf','15','-maxrate','23500k' if fps==60 else '13500k','-bufsize','29000k' if fps==60 else '19200k','-g','60','-movflags','+faststart',str(movie)]
         proc=subprocess.Popen(args,stdin=subprocess.PIPE)
         ids=range(frames)
-    else:ids=[0,97,253,398,480]
+    else:ids=[0,97,253,398,frames]
     for i in ids:
         prog['u'].value=i/frames
         mesh.render(vertices=3)

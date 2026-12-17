@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.8.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.9.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -197,6 +197,7 @@ partial class DeckHost {
                 token=Secret();videoTicket=Secret();
                 long previousBeat=Interlocked.Exchange(ref last,0);
                 if(previousBeat>0)Interlocked.Exchange(ref lastResponse,previousBeat);
+                lock(logGate)connectionAttempts++;
                 Usb("Запуск панели");
                 string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token+(wake?" --ez monitor_wake true":""));
                 mode=r.Contains("Starting:")?1:2;
@@ -315,11 +316,23 @@ partial class DeckHost {
                     body=state.TrimEnd('}')+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)PanelReady();
                 }else if(paused){status=403;
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
-                      Regex.IsMatch(path[1],@"\A/playback/(play|still|wait|eco|hot)/[0-9]{1,9}/[0-9]{1,9}\z")){
+                      Regex.IsMatch(path[1],@"\A/playback/(play|still|wait|eco|hot)/[0-9]{1,9}/[0-9]{1,9}(/[0-9]{1,3}/(0|24|30|60)/(normal|heat|protect|lag|eco|manual|still|wait))?\z")){
                     var detailParts=path[1].Split('/');
                     quality=Playback(detailParts[2],Int32.Parse(detailParts[3]),Int32.Parse(detailParts[4]));
+                    if(detailParts.Length==8){
+                        string factor=detailParts[7];
+                        string reason=factor=="heat"?"Нагрев":factor=="protect"?"Защита":factor=="lag"?"Пропуски":factor=="eco"?"Экономия":factor=="manual"?"Выбрано вручную":factor=="normal"?"Без ограничений":"";
+                        quality="Экран "+(detailParts[5]=="0"?"—":detailParts[5]+" Гц")+"   ·   Файл "+(detailParts[6]=="0"?"—":detailParts[6]+" кадр/с")+"   ·   "+quality+(reason==""?"":"   ·   "+reason);
+                    }
                     Interlocked.Exchange(ref qualityTime,DateTime.UtcNow.Ticks);
                     body="ok";status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/glance"){
+                    body=CodexStats.Glance(current);status=200;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/quick/[0-9a-f]{32}/[0-2]\z")){
+                    var parts=path[1].Split('/');
+                    try{status=Games.QuickPress(parts[2],parts[3][0]-'0')?200:409;}catch{status=409;}
+                    body=status==200?"ok":"failed";
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/quiet"){
                     body=CodexStats.QuietSignal(current);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/mixer"){
@@ -348,7 +361,7 @@ partial class DeckHost {
                     body=videoTicket;status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&path[1].StartsWith("/aux/"+revision+"/",StringComparison.Ordinal)&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000){
                     var action=path[1].Substring(38);
-                    if(Array.IndexOf(new[]{"down","mute","up","calc","calendar","downloads"},action)>=0){
+                    if(Array.IndexOf(new[]{"down","mute","up","calc","calendar","downloads","files","tasks","prev","play","next"},action)>=0){
                         try{status=Launch.Run(DeckConfig.Builtin(action))?200:409;}catch{status=409;}
                         body=status==200?"ok":"failed";
                     }
@@ -356,7 +369,7 @@ partial class DeckHost {
                     body=Games.Picture(path[1].Substring(9));status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&Regex.IsMatch(path[1],@"\A/poster/[1245]\z")){
                     body=Scenes.Poster(path[1][8]-'0');status=200;
-                }else if(path.Length==3&&path[0]=="GET"&&Regex.IsMatch(path[1],@"\A/ambient/[1245]/(wide|pad|mini)\z")){
+                }else if(path.Length==3&&path[0]=="GET"&&Regex.IsMatch(path[1],@"\A/ambient/[1245]/(wide|pad|mini)(24|60)?\z")){
                     body=Scenes.Request(path[1][9]-'0',path[1].Substring(11));status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&path[1].StartsWith("/game/")&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000){
                     try{status=Games.Press(path[1].Substring(6))?200:409;}catch{status=409;}

@@ -164,12 +164,24 @@ class Checks {
         bool reject=false;
         try{cfg.ArtSlide=7;cfg.Validate();}catch(FormatException){reject=true;}
         Check(reject,"only known intervals are accepted");
-        Check(Scenes.Ids.Length==4&&Scenes.Hashes.Count==12&&Scenes.Name(0,"wide")==null&&Scenes.Ids.All(id=>Scenes.Poster(id).StartsWith("data:image/png;base64,")&&
-            new[]{"wide","pad","mini"}.All(x=>Scenes.Hashes[Scenes.Name(id,x)].Length==64)),"four posters with twelve pinned video digests");
+        Check(Scenes.Ids.Length==4&&Scenes.Hashes.Count==36&&Scenes.Name(0,"wide")==null&&Scenes.Ids.All(id=>Scenes.Poster(id).StartsWith("data:image/png;base64,")&&
+            new[]{"wide","pad","mini","wide24","pad24","mini24","wide60","mini60","pad60"}.All(x=>Scenes.Hashes[Scenes.Name(id,x)].Length==64)),"four posters with 36 pinned video digests");
         var from271=DeckConfig.Read(old.Json().Replace("\"Scene\":3","\"Scene\":0").Replace("\"ArtNight\":-1","\"ArtNight\":0"));
         Check(from271.Scene==1&&from271.ArtNight==1,"migrate both removed coast references");
         Check(DeckHost.Playback("play",100,1).Contains("1 %")&&DeckHost.Playback("play",1,3)=="Нет данных","playback diagnostics reject impossible samples");
         var rules=new GameData();rules.Validate();
+        Check(QuickAction.Preset(0)==null&&Enumerable.Range(1,5).All(i=>QuickAction.Preset(i).Length==3&&QuickAction.Preset(i).All(x=>x.Valid())),"quick presets for browsers, editors, audio and custom actions");
+        Check(QuickAction.Chord("Ctrl+Shift+T").SequenceEqual(new byte[]{17,16,84})&&QuickAction.Chord("ALT+left").Last()==37,"shortcut modifiers and arrows");
+        Check(new[]{"Ctrl+Ctrl+T","Win+R","Shift+","Ctrl+F13","Ctrl+Alt+Del","Alt+Tab+Z"}.All(x=>QuickAction.Chord(x)==null),"shortcut validation");
+        Check(ModeRule.Target(rules,"chrome",false)==""&&rules.Rules.Any(x=>x.Exe=="chrome"&&x.Row.Length==3),"row only without automatic page");
+        Check(!new ModeRule{Exe="chrome",Page="keep",Row=new QuickAction[2]}.Valid()&&!new QuickAction{Name="test",Kind="url",Link="file:///C:/test"}.Valid(),"reject unsafe quick links or invalid row");
+        Check(!Games.QuickPress(new string('f',32),0),"ignore stale quick actions without a window");
+        var previewConfig=DeckConfig.Initial(0);
+        Check(!new PanelDisplay{Shape=4}.Valid()&&!new PanelDisplay{Favorites=new[]{"play","exe","next"}}.Valid(),"display schema rejects unexpected actions");
+        previewConfig.Displays["default"]=new PanelDisplay{Shape=2};
+        previewConfig.Displays["test"]=new PanelDisplay{Shape=3};
+        Check(PanelDisplay.Current(previewConfig,"test").Shape==3&&PanelDisplay.Current(previewConfig,"other").Shape==2,"display preferences stay per device");
+        Check(CodexStats.Glance(previewConfig)=="{}","screensaver counters are opt in");
         Check(ModeRule.Target(rules,"codex",false)=="ai"&&ModeRule.Target(rules,"codex",true)=="game","games override window rules");
         rules.Follow=false;
         Check(ModeRule.Target(rules,"codex",true)=="","manual selection disables rules");

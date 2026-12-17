@@ -40,6 +40,7 @@ final class EnergyLog extends BroadcastReceiver {
         registered=false;
     }
     boolean isHot(){return hot;}
+    int batteryTenths(){return temp;}
     void link(int state){
         if(link==state)return;
         link=state;sample();

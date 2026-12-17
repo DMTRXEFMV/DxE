@@ -65,6 +65,11 @@ partial class DeckHost {
     static DateTime connecting=DateTime.UtcNow;
     static double connectionSeconds=-1;
     static long lastResponse;
+    static int connectionAttempts;
+    static int batteryTenths=-1000;
+    internal static string AttemptResult(int count){
+        return count<2?"Панель ответила":count==2?"Подключено со второй попытки":"Подключено · попыток "+count;
+    }
     static void PanelReady(){
         lock(logGate){
             connectionSeconds=Math.Max(0,(DateTime.UtcNow-connecting).TotalSeconds);
@@ -76,6 +81,7 @@ partial class DeckHost {
             long when=Interlocked.Read(ref last);
             long previous=Math.Max(when,Interlocked.Read(ref lastResponse));
             string stage=paused?"Сон панели":usbState=="Панель ответила"&&DateTime.UtcNow.Ticks-when>TimeSpan.TicksPerSecond*5?"Нет ответа":usbState;
+            if(stage=="Панель ответила")stage=AttemptResult(connectionAttempts);
             return (stage==""?"Проверка USB":stage)+(previous>0?"  ·  ответ "+new DateTime(previous,DateTimeKind.Utc).ToLocalTime().ToString("HH:mm:ss"):"")+
                    (connectionSeconds<0?"":"  ·  запуск "+connectionSeconds.ToString("0.#")+" с");
         }
@@ -92,7 +98,7 @@ partial class DeckHost {
             if(state==usbState)return;
             if(state.StartsWith("Запуск D×E")||state=="Повторное подключение"||state=="Пробуждение"||state=="Возобновление Windows"||
                 state=="Туннель USB готов"&&(usbState=="Ожидание USB"||usbState=="Другое устройство"||usbState=="Ожидание разрешения USB"))
-                connecting=DateTime.UtcNow;
+                {connecting=DateTime.UtcNow;connectionAttempts=0;}
             usbState=state;
             try{
                 Directory.CreateDirectory(Release.Root);
@@ -177,10 +183,13 @@ partial class DeckHost {
         return paused?"Сон панели · подсветка гаснет по тайм-ауту Android":
             "Монитор · заданная яркость "+Options.Brightness(DateTime.Now.Hour,warm)+"%"+(warm?" · нагрев, яркость снижена":" · подключён по USB");
     }}
+    internal static string DisplayKey(){
+        string id=serial;return id.Length==0?"default":Download.Hash(Encoding.UTF8.GetBytes(Environment.MachineName+"|"+id)).Substring(0,24);
+    }
     static string PowerJson(){
         var o=Options;
-        return new JavaScriptSerializer().Serialize(new{enabled=MonitorOn,asleep=paused,restore=o.ResumePage,
-            brightness=o.Brightness(DateTime.Now.Hour,warm),loss=o.Disconnect,hot=warm,
+        return new JavaScriptSerializer().Serialize(new{display=PanelDisplay.Current(current,DisplayKey()).Public(),enabled=MonitorOn,asleep=paused,restore=o.ResumePage,
+            brightness=o.Brightness(DateTime.Now.Hour,warm),loss=o.Disconnect,hot=warm,temp=Volatile.Read(ref batteryTenths),
             idle=o.DimIdle&&MonitorOn&&PcIdle(),idleFor=PcIdleSeconds()});
     }
     static string BackupName(){
@@ -245,6 +254,7 @@ partial class DeckHost {
                 int level=BatteryValue(dump,"level"),scale=BatteryValue(dump,"scale"),temp=BatteryValue(dump,"temperature"),status=BatteryValue(dump,"status");
                 string charge=level>=0&&scale>0?Math.Round(100.0*level/scale)+"%":"—";
                 bool temperature=temp>=-500&&temp<=1100;
+                Volatile.Write(ref batteryTenths,temperature?temp:-1000);
                 if(canReport&&!paused&&level>=0&&level<=scale&&scale>0&&
                    DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&dump.Contains("USB powered: true")){
                     UpdateMeter(null,new EnergyHistory.Point{At=DateTimeOffset.UtcNow.ToUnixTimeSeconds(),

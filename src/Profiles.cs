@@ -47,6 +47,10 @@ public class DeckConfig {
     public bool Fps {get;set;}
     public bool Gpu {get;set;}
     public bool Quiet {get;set;}
+    public bool Glance {get;set;}
+    public int VideoRate {get;set;}
+    public Dictionary<string,PanelDisplay> Displays {get;set;}
+    public static readonly string[] FavoriteKinds={"prev","play","next","calc","calendar","downloads","files","tasks","mute","down","up"};
     public bool Light {get;set;}
     public bool Labels {get;set;}
     public bool Arrows {get;set;}
@@ -56,7 +60,7 @@ public class DeckConfig {
     public bool ShowTitles {get;set;}
     public WorkSchedule Schedule {get;set;}
     public MonitorOptions Monitor {get;set;}
-    public DeckConfig(){Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public DeckConfig(){Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app"};
@@ -90,6 +94,7 @@ public class DeckConfig {
         return null;
     }
     public void Validate(){
+        if(!new[]{0,24,30,60}.Contains(VideoRate)||Displays==null||Displays.Count>128||Displays.Any(pair=>pair.Value==null||!pair.Value.Valid()))throw new FormatException("Проверьте частоту видео и избранное.");
         if(Scene==0)Scene=1;if(ArtNight==0)ArtNight=1;
         if(Accent<0||Accent>6||Face<0||Face>3||Clock<0||Clock>4||Scene<0||Scene>6||ArtStart<0||ArtStart>2||ArtNight< -1||ArtNight>6||ArtFill<0||ArtFill>2||
             !new[]{0,1,5,10,15,30}.Contains(ArtDelay)||!new[]{0,5,15,30,60}.Contains(ArtSlide))throw new FormatException("Проверьте оформление.");
@@ -141,7 +146,7 @@ public class DeckConfig {
     }
     public string PublicState(string revision){
         return new JavaScriptSerializer().Serialize(new{rev=revision,active=Active,profile=Environment.MachineName,
-            accent=Accent,font=Face,clock=Clock,scene=Scene,art=new{start=ArtStart,night=ArtNight,idle=ArtDelay,slide=ArtSlide,fill=ArtFill,eco=ArtEco},night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,gpu=Gpu,quiet=Quiet,labels=Labels,arrows=Arrows,
+            accent=Accent,font=Face,clock=Clock,scene=Scene,art=new{start=ArtStart,night=ArtNight,idle=ArtDelay,slide=ArtSlide,fill=ArtFill,eco=ArtEco,rate=VideoRate,glance=Glance},night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,gpu=Gpu,quiet=Quiet,labels=Labels,arrows=Arrows,
             tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind,site=t.Kind=="url"?new Uri(t.Target).Host:""}).ToArray()});
     }
 }

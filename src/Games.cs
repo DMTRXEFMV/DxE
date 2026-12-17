@@ -31,7 +31,7 @@ public class GameData {
     public string Image2 {get;set;}
     public string Label1 {get;set;}
     public string Label2 {get;set;}
-    public GameData(){Follow=true;Rules=new List<ModeRule>{new ModeRule{Exe="Codex",Page="ai"}};Maps=new List<GameMap>();Image=Image2=Label1=Label2="";}
+    public GameData(){Follow=true;Rules=ModeRule.Defaults();Maps=new List<GameMap>();Image=Image2=Label1=Label2="";}
     public string Label(int i){
         var value=i==3?Label1:Label2;
         return String.IsNullOrWhiteSpace(value)?"Свой "+(i==3?"1":"2"):value.Trim();
@@ -57,6 +57,45 @@ static class Games {
     static int index=-1;
     static uint pid;
     static FocusDelay focus=new FocusDelay();
+    static FocusDelay rowDelay=new FocusDelay();
+    static IntPtr commandWindow;
+    static QuickAction[] commands;
+    static string commandKey="";
+    static void SampleRow(string process,uint currentPid){
+        ModeRule rule=data.Follow&&index<0?data.Rules.FirstOrDefault(x=>x.Row!=null&&String.Equals(Normal(x.Exe.Trim()),process,StringComparison.OrdinalIgnoreCase)):null;
+        IntPtr window=GetForegroundWindow();uint owner;
+        GetWindowThreadProcessId(window,out owner);
+        if(owner!=currentPid||window==IntPtr.Zero)rule=null;
+        string key=rule==null?"":process+":"+currentPid+":"+window;
+        rowDelay.Update(key,key,DateTime.UtcNow.Ticks);
+        if(key!=rowDelay.Target||rule==null||commandWindow!=window){
+            commandWindow=IntPtr.Zero;commands=null;commandKey="";
+        }
+        if(rule!=null&&key==rowDelay.Target&&commands==null){
+            commandWindow=window;commands=rule.Row;commandKey=Guid.NewGuid().ToString("N");
+        }
+    }
+    internal static bool QuickPress(string key,int slot){
+        lock(gate){
+            if(commands==null||key!=commandKey||slot<0||slot>=3||commandWindow==IntPtr.Zero||pid==0)return false;
+            QuickAction action=commands[slot];
+            if(!action.Valid()||GetForegroundWindow()!=commandWindow||Foreground()!=pid)return false;
+            foreach(int mod in new[]{16,17,18,91,92})if(GetAsyncKeyState(mod)<0)return false;
+            if(action.Kind!="keys")return Launch.Run(new Tile(action.Name,action.Kind){Target=action.Kind=="url"?action.Link:""});
+            byte[] chord=QuickAction.Chord(action.Code);
+            if(chord==null||GetForegroundWindow()!=commandWindow||Foreground()!=pid)return false;
+            int pressed=0;
+            try{
+                foreach(var k in chord){
+                    if(GetForegroundWindow()!=commandWindow)return false;
+                    keybd_event(k,0,k>=33&&k<=40?1u:0u,UIntPtr.Zero);pressed++;
+                }
+            }finally{
+                while(pressed>0){byte k=chord[--pressed];keybd_event(k,0,k>=33&&k<=40?3u:2u,UIntPtr.Zero);}
+            }
+            return true;
+        }
+    }
     static DateTime start;
     public static volatile string Snapshot="null";
     sealed class Slot {
@@ -114,7 +153,7 @@ static class Games {
             if(File.Exists(FileName))File.Replace(tmp,FileName,FileName+".bak");else File.Move(tmp,FileName);
         }
         lock(gate){
-            data=d;media=prepared;focus=new FocusDelay();rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
+            data=d;media=prepared;focus=new FocusDelay();rowDelay=new FocusDelay();commands=null;commandKey="";commandWindow=IntPtr.Zero;rev=Guid.NewGuid().ToString("N");index=-1;pid=0;
         }
     }
     public static void Load(){
@@ -143,8 +182,9 @@ static class Games {
             if(active!=index||id!=pid){if(active>=0||index>=0)rev=Guid.NewGuid().ToString("N");index=active;pid=id;start=DateTime.UtcNow;}
             string target=ModeRule.Target(data,process,index>=0);
             focus.Update(target==""?"":process.ToUpperInvariant(),target,DateTime.UtcNow.Ticks);
+            SampleRow(process,id);
             GameMap g=index<0?null:data.Maps[index];
-            Snapshot=new JavaScriptSerializer().Serialize(new{follow=data.Follow,target=focus.Target,ticket=focus.Ticket,rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
+            Snapshot=new JavaScriptSerializer().Serialize(new{row=commands==null?null:new{id=commandKey,buttons=commands.Select(x=>x.Public()).ToArray()},follow=data.Follow,target=focus.Target,ticket=focus.Ticket,rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
     }

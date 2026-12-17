@@ -22,6 +22,30 @@ internal static class Scenes {
         {"foundry-wide","C73CEC52E8832CD5768D1B95CEAC3D057B344789212FE327A8EBB9877CFA050C"},
         {"foundry-mini","7F1327470CDD39869F7DF6359E5F763EE7D7B89A5F016D5F24712D40F5520612"},
         {"foundry-pad","902054F764A40BC2C92165AB3E7122B956C4387D7950F3F76C253A86C657AFCD"},
+        {"neon-wide24","04FDD1256D0A43BFD23455DDAF4E8F7E791DAA737334A0A49911A7D43665544D"},
+        {"neon-mini24","3B76B3093E04628E59C1E90A8268955305ADD6247F30420EA3D5ABCE9EC26789"},
+        {"neon-pad24","3C1A6CC9A86F3E5E8F917675845AB61BB88AD359C47D5EA4D84CBA5BBC31903B"},
+        {"leo-wide24","903B181008C84B4B7E397D1240854F264C4DD639B83E7D44D92713C35F737591"},
+        {"leo-mini24","0587F6B0ACE511AC068D4384D74777FFD313B7EB4679581C158C28CCDBB672D3"},
+        {"leo-pad24","9D0D9015C74A3EE20B4F4AEF10179DBC57BFC84BFD69183374FAC7189C7C0085"},
+        {"relay-wide24","5BAC510E2ADFA560BC66FE7975DDFBB3427A6B8B8C97CC9B2F734FCF75FC40EC"},
+        {"relay-mini24","DE32A7C72118CBE3443DF320DD161EACE6BEA8317984167A33772A675252C99C"},
+        {"relay-pad24","B657387A06DD3D4BBA388041F2EE293F684C5889BC0CAF39765A0F019458CAFE"},
+        {"foundry-wide24","84763A2C4C6CADB513A6264F608EB6B4BAE5786F5876187673772D442436B41B"},
+        {"foundry-mini24","6E678446765F446E9802308C197C2932D9ABB650A5390A4B23EFABF3CB19E356"},
+        {"foundry-pad24","3420668FFA8BCB31421C4C04913D83A8851389602DDAE0F071DAB63DBCD83E11"},
+        {"neon-wide60","E0CBF9D994221A082FD3129FB97C064E567CA98AA9A5AE74CEC22561568918F5"},
+        {"neon-mini60","7E1BDD84842175B348EA2C9B4B79EC73F0CF407187FCC0BE67228BBDF1A1255D"},
+        {"neon-pad60","B5FD8AF255B52BEC77DCE151FE5259407E0B2FA05D828A1A4CF162F7E9914AC5"},
+        {"leo-wide60","F8D54129398D527E155C0EF704AF4F357EDCF7D21D5FB333529A8C0DC5DEBC28"},
+        {"leo-mini60","91160C86C9D1EBAD950A41BDB21BC4400D68968FF857AC713E44EAABB15F6DED"},
+        {"leo-pad60","2FDCC1F9FA739C36D069BF784A1FB4CE645DF6500BB4868E0E90013499A966B5"},
+        {"relay-wide60","722D42DDFAC2ABF426C7C7688D7C210BA250CAD12F40770BF1F772C90C2C59E5"},
+        {"relay-mini60","23CCE18F705A49FEA7AC9434FB9FC5A2940186FF1E98B36A6F1477DB603F2D5B"},
+        {"relay-pad60","A5A439C17813A6755AE00D2F57FA809936D65B510B3D9E172FA528D417C9D461"},
+        {"foundry-wide60","AFCF345746AAE81597296AAF8D03F8DF4B22A453C4FBE8A24F3E7FA0FB3FB804"},
+        {"foundry-mini60","3AB8017CB87AAF6FEF65B6EC3A38F83DE92F63FFE0DFBC11BE1F75775F17CBC3"},
+        {"foundry-pad60","F9FEA49C3FB4FC443022B396CB686E26644A5217C073BB347EEB2C6DCBB57279"},
     };
     sealed class Item {
         public string File;
@@ -33,7 +57,9 @@ internal static class Scenes {
     static readonly string dir=Path.Combine(Release.Root,"Scenes");
     internal static string Name(int id,string variant){
         int i=Array.IndexOf(Ids,id);
-        return i<0||(variant!="wide"&&variant!="pad"&&variant!="mini")?null:Slugs[i]+"-"+variant;
+        if(i<0||String.IsNullOrEmpty(variant))return null;
+        string key=Slugs[i]+"-"+variant;
+        return Hashes.ContainsKey(key)?key:null;
     }
     internal static string Poster(int id){
         if(!Ids.Contains(id))return "";
@@ -71,7 +97,7 @@ internal static class Scenes {
         Directory.CreateDirectory(folder);
         string file=Path.Combine(folder,name+"-"+digest.Substring(0,12)+".mp4");
         if(File.Exists(file)&&new FileInfo(file).Length<=Release.Limit&&Download.Hash(File.ReadAllBytes(file))==digest)return file;
-        byte[] bytes=fetch("https://github.com/DMTRXEFMV/DxE/releases/download/v2.8.0/"+name+".mp4");
+        byte[] bytes=fetch("https://github.com/DMTRXEFMV/DxE/releases/download/v2.9.0/"+name+".mp4");
         if(bytes.Length>Release.Limit||Download.Hash(bytes)!=digest)throw new InvalidDataException("Проверка фона");
         string tmp=file+"."+Guid.NewGuid().ToString("N")+".part";
         try{
