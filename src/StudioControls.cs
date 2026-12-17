@@ -263,6 +263,7 @@ internal sealed partial class StudioWindow {
             TypeLine(g,GetItemText(Items[e.Index]),Font,highlight?C("#10151d"):ForeColor,r);
         }
     }
+    readonly ToolTip tips=new ToolTip{ShowAlways=true,AutoPopDelay=10000};
     Color edge;
     Font FontAt(float size,int face=-1){
         string family=Looks.Fonts[face<0?d.Face:face];
@@ -273,6 +274,8 @@ internal sealed partial class StudioWindow {
     }
     Caption L(Control parent,string text,int x,int y,int w,int h,float size=10,bool sub=false){
         var l=new Caption{Text=text,AutoSize=false,Bounds=R(x,y,w,h),ForeColor=sub?muted:ink,Font=FontAt(size),UseMnemonic=false};
+        l.TextChanged+=(s,e)=>tips.SetToolTip(l,l.Text);
+        if(!String.IsNullOrEmpty(text))tips.SetToolTip(l,text);
         parent.Controls.Add(l);return l;
     }
     KeyButton B(Control p,string text,int x,int y,int w,int h,Action click,bool on=false){
@@ -306,7 +309,8 @@ internal sealed partial class StudioWindow {
         var host=new SurfacePanel{Bounds=R(x,y,width,34),BackColor=back};
         var t=new Entry{Text=val,Font=FontAt(10),BorderStyle=BorderStyle.None,ForeColor=ink,BackColor=surface,MaxLength=max,Width=host.Width-Px(22)};
         t.Location=new Point(Px(11),Math.Max(1,(host.Height-t.PreferredHeight)/2));
-        t.TextChanged+=(s,e)=>changed(t.Text);
+        tips.SetToolTip(t,t.Text);
+        t.TextChanged+=(s,e)=>{tips.SetToolTip(t,t.Text);changed(t.Text);};
         t.GotFocus+=(s,e)=>host.Invalidate();t.LostFocus+=(s,e)=>host.Invalidate();
         host.Paint+=(s,e)=>{
             var g=e.Graphics;Quality(g);
@@ -318,6 +322,7 @@ internal sealed partial class StudioWindow {
         var c=new ListField{Font=FontAt(10),Unit=zoom,BackColor=surface,Fill=surface,Edge=edge,Hover=accent,ForeColor=ink,
             ItemHeight=Px(34)-6,Location=new Point(Px(x),Px(y)),Width=Px(w),DropDownHeight=Px(280)};
         c.Items.AddRange(items);if(selected>=0&&selected<items.Length)c.SelectedIndex=selected;
+        tips.SetToolTip(c,c.Text);c.SelectedIndexChanged+=(s,e)=>tips.SetToolTip(c,c.Text);
         c.SelectionChangeCommitted+=(s,e)=>{if(c.SelectedIndex>=0)change(c.SelectedIndex);};page.Controls.Add(c);return c;
     }
     void Toggle(string name,int y,bool enabled,Action<bool> set){

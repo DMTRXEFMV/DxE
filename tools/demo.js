@@ -1,5 +1,6 @@
 // Static fixture injected into offline previews. It never talks to ADB or the local host.
 const sample = {
+  actions:{nonce:'preview',ready:true,playing:true,capture:false},sound:{level:43,mute:false},
   build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
     active: 0, rev: 'demo', labels: true, arrows: true, accent: 3, font: 0, clock: 0,
@@ -50,6 +51,12 @@ if(demoMotion&&sample.page==='art-preview'){
  }
 }
 api = async (path, method='GET') => {
+  if(path.startsWith('action/')){
+    const cmd=path.split('/').pop();
+    if(cmd==='quick1')return 'players';
+    sample.actions.capture=cmd==='quick0'||cmd==='timer';
+    return sample.actions.capture?'shot':'ok'
+  }
   if(path.startsWith('playback/'))return 'ok';
   if(path==='players')return JSON.stringify({items:[
     {id:'m1',app:'Яндекс Музыка',title:'Огни города',artist:'Ночная смена',playing:true,prev:true,next:true,toggle:true,seek:true,length:259,pos:108},

@@ -13,7 +13,7 @@ internal static class SessionMixer {
     [ComImport,Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IDevices { void List(); void Default(int flow,int role,out IDevice device); }
     [ComImport,Guid("D666063F-1587-4E43-81F1-B948E807363F"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IDevice { void Activate(ref Guid iid,uint cls,IntPtr args,out IManager manager); }
+    interface IDevice { void Activate(ref Guid iid,uint cls,IntPtr args,[MarshalAs(UnmanagedType.IUnknown)]out object manager); }
     [ComImport,Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IManager { void Control(); void Simple(); void List(out ISessions items); }
     [ComImport,Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -37,7 +37,7 @@ internal static class SessionMixer {
         IDevices devices=null;IDevice device=null;IManager mgr=null;ISessions list=null;
         try{
             devices=(IDevices)new Enumerator();devices.Default(0,1,out device);
-            Guid iid=typeof(IManager).GUID;device.Activate(ref iid,23,IntPtr.Zero,out mgr);
+            Guid iid=typeof(IManager).GUID;object obj;device.Activate(ref iid,23,IntPtr.Zero,out obj);mgr=(IManager)obj;
             mgr.List(out list);int count;list.Count(out count);
             for(int i=0;i<Math.Min(count,512);i++){
                 IControl control=null;
@@ -53,6 +53,25 @@ internal static class SessionMixer {
                 finally{ReleaseCom(control);}
             }
         }finally{ReleaseCom(list);ReleaseCom(mgr);ReleaseCom(device);ReleaseCom(devices);}
+    }
+    [ComImport,Guid("5CDF2C82-841E-4546-9722-0CF74078229A"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IEndpoint {
+        void Register();void Unregister();void Channels();void SetDb();void SetScalar();void GetDb();
+        void GetScalar(out float v);
+        void SetChannelDb();void SetChannelScalar();void ChannelDb();void ChannelScalar();void SetMute();
+        void GetMute([MarshalAs(UnmanagedType.Bool)]out bool value);
+    }
+    // Query the current multimedia endpoint, including after a headset change.
+    internal static object Master(){
+        IDevices devices=null;IDevice device=null;object obj=null;
+        try{
+            devices=(IDevices)new Enumerator();devices.Default(0,1,out device);
+            Guid iid=typeof(IEndpoint).GUID;device.Activate(ref iid,23,IntPtr.Zero,out obj);
+            var volume=(IEndpoint)obj;
+            float v;bool mute;volume.GetScalar(out v);volume.GetMute(out mute);
+            return new{mute=mute,level=(int)Math.Round(100*v)};
+        }catch{return null;}
+        finally{ReleaseCom(obj);ReleaseCom(device);ReleaseCom(devices);}
     }
     sealed class Level {
         public string Name;

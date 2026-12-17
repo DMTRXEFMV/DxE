@@ -265,6 +265,13 @@ static class CodexStats {
         return snapshot.Scanning?null:snapshot.Value;
     }
     static readonly Dictionary<string,string> visible=new Dictionary<string,string>();
+    internal static string FavoriteKey(DeckConfig cfg){
+        lock(gate){
+            if(Read(cfg)=="null")return null;
+            string favorite=cfg.Bindings[cfg.Active].Favorite;
+            return String.IsNullOrEmpty(favorite)?null:visible.FirstOrDefault(e=>Paths.Equals(e.Value,favorite)).Key;
+        }
+    }
     internal static string LocalThread(string key,DeckConfig cfg){
         lock(gate){
             string id;
@@ -281,7 +288,7 @@ static class CodexStats {
         string phase=busy==null?"none":m.Phase;
         if(m.LocalThread)editable[m.Key]=m.Path;
         if(m.LocalThread)visible[m.Key]=m.Id;
-        return new{key=m.Key,pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
+        return new{key=m.Key,favorite=m.LocalThread&&!String.IsNullOrEmpty(m.Id)&&Paths.Equals(cfg.Bindings[cfg.Active].Favorite,m.Id),pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
             phase=phase,since=phase=="run"||phase=="ask"?m.TurnAt:0,at=m.Activity/1000,muted=opt!=null&&opt.Muted,alias=(pin??opt)==null?null:(pin??opt).Label,
             slot=pin==null?-1:Array.IndexOf(cfg.Pins,pin),compressed=m.Compressed,unread=m.Unread&&m.Turn!=true,canOpen=m.LocalThread,
             time=m.ContextMs/1000,used=m.Used,capacity=m.Capacity};
@@ -301,6 +308,11 @@ static class CodexStats {
             }
         }
         visible.Clear();editable.Clear();
+        var binding=config.Bindings[config.Active];
+        if(!String.IsNullOrEmpty(binding.Favorite)){
+            var favorite=all.FirstOrDefault(m=>m.LocalThread&&Paths.Equals(m.Id,binding.Favorite)&&!config.Tracker.Any(o=>o.Hidden&&Paths.Equals(o.File,m.Path)));
+            if(favorite!=null)visible[favorite.Key]=favorite.Id;
+        }
         var cards=new List<object>();
         var pinned=new HashSet<string>(Paths);
         foreach(var pin in config.Pins.Where(p=>p!=null)){
@@ -417,7 +429,11 @@ static class CodexStats {
                 var pin=copy.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,file));
                 var option=copy.Tracker.FirstOrDefault(o=>Paths.Equals(o.File,file));
                 if(option==null){option=new TaskOption{File=file};copy.Tracker.Add(option);}
-                if(action=="hide")option.Hidden=true;
+                if(action=="favorite"){
+                    string id;
+                    if(!visible.TryGetValue(key,out id)||String.IsNullOrEmpty(id))return "missing";
+                    var binding=copy.Bindings[copy.Active];binding.Favorite=id;binding.Hand[2]="favorite";binding.OnlyIn[2]="";
+                }else if(action=="hide")option.Hidden=true;
                 else if(action=="mute")option.Muted=!option.Muted;
                 else if(action.StartsWith("label-")){
                     string b=action.Substring(6).Replace('-','+').Replace('_','/');

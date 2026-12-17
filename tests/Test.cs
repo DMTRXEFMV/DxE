@@ -4,6 +4,25 @@ using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Linq;
+internal sealed partial class StudioWindow {
+    internal void VerifyLayout(){
+        foreach(int dpi in new[]{96,120,144,168}){
+            SizeEditor(dpi,new Rectangle(0,0,3200,1800));
+            for(int i=0;i<13;i++){
+                Navigate(i<10?i:i==10?8:i==11?3:0);
+                if(i==10)actionSettings=true;
+                if(i==11)editingSchedule=true;
+                if(i==12)editingFlow=true;
+                if(i>=10)Draw();
+                var fields=page.Controls.Cast<Control>().Where(c=>c.Visible).ToArray();
+                for(int j=0;j<fields.Length;j++)for(int k=0;k<j;k++){
+                    var r=Rectangle.Intersect(fields[j].Bounds,fields[k].Bounds);
+                    if(r.Width>1&&r.Height>1)throw new Exception("Overlapping fields, tab "+i+" dpi "+dpi+" "+fields[j].Bounds+" and "+fields[k].Bounds);
+                }
+            }
+        }
+    }
+}
 class Checks {
     class Board { public Card[] tasks,tracker; public Limit first,second; public long limitsAt; }
     class Card { public string name,key,phase; public long time; public int? used,capacity; public bool pinned,unread,canOpen;public bool? busy; }
@@ -53,6 +72,10 @@ class Checks {
             var list=js.Deserialize<Board>(CodexStats.Read(cfg)).tracker;
             Check(list.Length==1&&list[0].key==marked.key&&CodexStats.LocalThread(marked.key,cfg)==id,"tracker keeps local chat accessible after unpin");
             DeckConfig next;
+            DeckConfig favorite;
+            Check(CodexStats.Edit(cfg,marked.key,"favorite",out favorite)=="ok"&&favorite.Bindings[favorite.Active].Favorite==id&&
+                favorite.Bindings[favorite.Active].Hand[2]=="favorite"&&CodexStats.FavoriteKey(favorite)==marked.key&&
+                !favorite.PublicState("probe").Contains(id),"favorite follows local chat identity without exposing it to the panel");
             Check(CodexStats.Edit(cfg,marked.key,"pin",out next)=="ok"&&next.Pins[0].File==path,"pin from tracker");
             for(int i=1;i<6;i++)next.Pins[i]=new CodexPin{File=Path.Combine(logs,"rollout-test"+i+".jsonl")};
             next.Pins[0]=new CodexPin{File=Path.Combine(logs,"rollout-test0.jsonl")};
@@ -483,6 +506,17 @@ class Checks {
         var live=DeckConfig.Read(c.Json());live.Active=0;live.Accent=4;live.Face=2;live.Clock=3;
         live.Session=@"C:\local\private-log-path";var wire=live.PublicState("b");
         Check(!wire.Contains("private")&&wire.Contains("\"font\":2")&&wire.Contains("\"clock\":3")&&wire.Contains("\"accent\":4")&&wire.Contains(Environment.MachineName),"theme and computer name without targets or log file");
+        var controls211=DeckConfig.Initial(0);
+        Check(controls211.Bindings[0].Hand.SequenceEqual(new[]{"capture","mute","waiting","recent"})&&
+           !controls211.Bindings[0].FastV&&!controls211.Bindings[0].InGames,"safe gesture defaults");
+        controls211.Bindings[0].Favorite=@"C:\private\test";
+        controls211.Bindings[0].OnlyIn[1]="Editor.exe";controls211.Bindings[0].Quick[1]="tile2";
+        var wireActions=controls211.PublicState("probe");
+        Check(!wireActions.Contains("private")&&!wireActions.Contains("Editor.exe")&&PanelActions.Matches("Editor.exe","EDITOR")&&
+            !PanelActions.Matches("editor","Other")&&controls211.Bindings[1].Quick[1]=="players","gesture context, independent profiles and private paths");
+        controls211.Bindings[0].Hand[0]="arbitrary-action";
+        bool invalidHand=false;try{controls211.Validate();}catch(FormatException){invalidHand=true;}
+        Check(invalidHand,"reject unknown action");
         live.Pins=prefs.Pins;
         using(var ui=new StudioWindow(live,new GameData(),(dd,gg)=>{})){
             ui.ShowInTaskbar=false;ui.Opacity=0;ui.Show();Application.DoEvents();
@@ -498,7 +532,7 @@ class Checks {
                 }
                 Check(primary.Region==null&&center!=corner&&soft,"rounded button corners contain antialiased edge pixels");
             }
-            for(int i=0;i<9;i++){
+            for(int i=0;i<10;i++){
                 ui.Navigate(i);Application.DoEvents();
                 using(var bmp=new Bitmap(ui.Width,ui.Height)){
                     ui.DrawToBitmap(bmp,new Rectangle(Point.Empty,ui.Size));bmp.Save(Path.Combine(dir,"settings"+i+".png"));
@@ -509,6 +543,7 @@ class Checks {
                     }
                 }
             }
+            ui.VerifyLayout();Check(true,"Windows control bounds at 100%, 125%, 150% and 175%");
         }
         Environment.SetEnvironmentVariable("CODEX_HOME",oldHome);
         foreach(string family in Looks.Fonts)using(var f=Looks.GetFont(family,12))Check(f.Name.StartsWith("DXE"+family),"font loaded "+family);

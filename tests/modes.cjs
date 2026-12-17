@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const text=fs.readFileSync(require.resolve('../app/panel.html'),'utf8');
 const sandbox={location:{hash:''},history:{replaceState(){}},sessionStorage:{},window:{addEventListener(){}},
- document:{hidden:true,addEventListener(){},querySelector(){return null}},setInterval(){},clearTimeout(){}};
+ document:{hidden:true,addEventListener(){},querySelector(){return null}},setInterval(){},clearInterval(){},clearTimeout(){}};
 const run=code=>vm.runInNewContext(code,sandbox,{timeout:1000});
 run(text.match(/<script>([\s\S]+?)<\/script>/)[1]);
 run("render=()=>{};d={scene:1,art:{idle:1}};g={active:-1,follow:true,ticket:'a',target:'ai'};online=true;info={host:'demo'};page='deck'");
@@ -59,3 +59,25 @@ assert.equal(run("innerWidth=1600;innerHeight=720;devicePixelRatio=1;stock.key(1
 assert.equal(run("stock.key(2,30)"),'2/wide');
 assert.equal(run("innerWidth=1920;innerHeight=1200;stock.key(4,24)"),'4/pad24');
 console.log('OK phase age, private windows, player targeting and cache keys');
+assert.match(run("missingPlayer=true;sourceList=[];playerContent()"),/Источник недоступен/);
+assert.doesNotMatch(run("playerContent()"),/global:/);
+assert.match(run('fastBar()'),/Скрин/);
+assert.match(run('fastBar()'),/Плеер/);
+run(`
+ const calls=[];window.prompt=(cmd)=>{calls.push(cmd);return 'ok'};
+ navigator={userAgent:'test DxEHands/1'};document.hidden=false;
+ const fake={classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}};
+ document.getElementById=()=>fake;
+ d={rev:'a'.repeat(32),active:0,accent:3};g={active:-1};info={actions:{nonce:'first'}};
+ online=true;good=Date.now();actMode='hands';playerId='';mixerOpen=false;
+ runAction=(cmd,nonce)=>calls.push(cmd+' '+nonce);
+ window.dxeHand('starting',0,-1,1,false);
+ window.dxeHand('palm',70,-1,1,false);
+ window.dxeHand('done',0,1,1,false)
+`);
+assert.equal(run('calls.length'),0);
+run("window.dxeHand('live',0,-1,2,false);window.dxeHand('palm',10,-1,2,false);info.actions.nonce='second';window.dxeHand('done',0,1,2,false);window.dxeHand('done',0,1,2,false)");
+assert.equal(run("calls.join(',')"),'hand1 first');
+run("g.active=0;handPulse()");
+assert.match(run('calls.at(-1)'),/^dxe-hand:ping:10:/);
+console.log('OK hand training, original ticket, no duplicate, player disappearance and game guard');

@@ -82,7 +82,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.10.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.11.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -103,6 +103,7 @@ partial class DeckHost {
     [DllImport("kernel32.dll")]static extern bool GetSystemTimes(out ulong idle,out ulong kernel,out ulong user);
 
     static ulong oldIdle,oldTotal;
+    static volatile string master="null";
     static void Sample(){
         ulong idle,k,u;
         if(!GetSystemTimes(out idle,out k,out u))return;
@@ -110,7 +111,10 @@ partial class DeckHost {
         int cpu=(int)Math.Round(100.0*(1.0-(double)(idle-oldIdle)/Math.Max(1UL,total-oldTotal)));
         oldIdle=idle;oldTotal=total;
         Games.Sample();
-        if(!paused)ExistingWindow.SampleRecent();
+        if(!paused){
+            ExistingWindow.SampleRecent();Players.CheckPlayback();
+            master=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(SessionMixer.Master());
+        }else PanelActions.Clear();
         Memory m=new Memory();m.Size=(uint)Marshal.SizeOf(m);GlobalMemoryStatusEx(ref m);
         state=String.Format(CultureInfo.InvariantCulture,"{{\"cpu\":{0},\"ram\":{1},\"time\":\"{2:HH:mm}\",\"host\":\"{3}\"}}",Math.Max(0,Math.Min(100,cpu)),m.Load,DateTime.Now,host);
     }
@@ -196,7 +200,7 @@ partial class DeckHost {
                 bool wake=MonitorOn&&(Options.Wake||forceWake);forceWake=false;
                 if(wake)PulseWake();
                 if(paused||done)return;
-                token=Secret();videoTicket=Secret();
+                PanelActions.Clear();token=Secret();videoTicket=Secret();
                 long previousBeat=Interlocked.Exchange(ref last,0);
                 if(previousBeat>0)Interlocked.Exchange(ref lastResponse,previousBeat);
                 lock(logGate)connectionAttempts++;
@@ -320,8 +324,21 @@ partial class DeckHost {
             else if(!done&&auth.Length==48&&auth==token){
                 var path=request.Split(' ');
                 if(path.Length==3&&path[0]=="GET"&&path[1]=="/state"){
-                    body=state.TrimEnd('}')+",\"back\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(ExistingWindow.ReturnButton()))+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)PanelReady();
+                    body=state.TrimEnd('}')+",\"sound\":"+(paused?"null":master)+",\"actions\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(PanelActions.State(current,revision)))+",\"back\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(ExistingWindow.ReturnButton()))+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)PanelReady();
                 }else if(paused){status=403;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/action/[a-f0-9]{32}/[a-f0-9]{32}/(quick[01]|hand[0-3]|timer|copy|save|cancel)\z")){
+                    var parts=path[1].Split('/');
+                    var config=current;
+                    if(parts[2]==revision){
+                        body=PanelActions.Resolve(config,parts[2],parts[3],parts[4]);status=200;
+                        if(body=="mute"){
+                            try{body=Launch.Run(DeckConfig.Builtin("mute"))?"ok":"failed";}catch{body="failed";}
+                        }else if(body=="favorite"){
+                            var k=CodexStats.FavoriteKey(config);
+                            body=k!=null&&OpenThread(parts[2],k)=="requested"?"ok":"choose";
+                        }
+                    }
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
                       Regex.IsMatch(path[1],@"\A/stock/(usb/)?[0-4]/[0-9]{1,3}\z")){
                     var parts=path[1].Split('/');
@@ -382,7 +399,7 @@ partial class DeckHost {
                     var parts=path[1].Split('/');
                     body=OpenThread(parts[2],parts[3]);status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
-                      Regex.IsMatch(path[1],@"\A/tracker/[a-f0-9]{32}/[a-f0-9]{12}/(pin|unpin|replace[0-5]|hide|restore|mute|label-[a-zA-Z0-9_-]{0,88})\z")){
+                      Regex.IsMatch(path[1],@"\A/tracker/[a-f0-9]{32}/[a-f0-9]{12}/(favorite|pin|unpin|replace[0-5]|hide|restore|mute|label-[a-zA-Z0-9_-]{0,88})\z")){
                     body=EditTask(path[1].Split('/'));status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/icons/"+revision){
                     body=icons;status=200;

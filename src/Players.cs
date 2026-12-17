@@ -62,6 +62,18 @@ internal static class Players {
             prev=Has(c,"Previous"),next=Has(c,"Next"),toggle=Has(c,playing?"Pause":"Play")||Has(c,"PlayPauseToggle"),
             seek=Has(c,"PlaybackPosition")&&to>from,length=Math.Max(0,to-from),pos=Math.Min(Math.Max(0,to-from),Math.Max(0,pos-from))};
     }
+    internal static volatile bool Playing;
+    static int probing;
+    static DateTime next;
+    internal static void CheckPlayback(){
+        if(DateTime.UtcNow<next||System.Threading.Interlocked.Exchange(ref probing,1)!=0)return;
+        next=DateTime.UtcNow.AddSeconds(3);
+        System.Threading.ThreadPool.QueueUserWorkItem(_=>{
+            try{lock(gate)Playing=All().Any(s=>Text(Call(s,"GetPlaybackInfo"),"PlaybackStatus")=="Playing");}
+            catch{Playing=false;}
+            finally{System.Threading.Interlocked.Exchange(ref probing,0);}
+        });
+    }
     internal static string Read(){
         lock(gate)try{
             var now=DateTime.UtcNow;

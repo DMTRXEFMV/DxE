@@ -479,8 +479,66 @@ body[data-shape="3"] .workbench .tasks.t5,body[data-shape="3"] .workbench .tasks
 .screen .corner .pcname.returnTo{max-width:14vw}
 .pcname.returnTo button{background:var(--x);color:#111;font-size:1.18vw;font-weight:700;border-radius:.72vw;padding:1.05vw .76vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .mixer .mixEmpty{font-size:1.42vw;line-height:1.5;text-align:center}
+
+/* One rail for every tab. Neither the clock column nor transient controls affect it. */
+.screen.standard{display:grid;grid-template-columns:23% minmax(0,1fr);grid-template-rows:4.7vw minmax(0,1fr);gap:1.04vw 1.65vw;padding:1.45vw 2.15vw}
+.standard .mast{width:auto;min-width:0;min-height:0}
+.standard .main{min-height:0}
+.standard.wide .main{grid-column:1/-1}
+.standard .chrome{grid-column:1/-1;display:grid;grid-template-columns:9.1vw 47.4vw 21.3vw minmax(0,1fr);gap:.65vw}
+.screen.standard .chrome .brand{position:relative;font-size:2.08vw;gap:.45vw}
+.screen.standard .chrome .brand svg{width:3.6vw;height:3.6vw;border-radius:.9vw}
+.standard #link{position:absolute;display:block;top:-.18vw;left:2.9vw;background:#101216;border:.2vw solid #101216;width:1.02vw;height:1.02vw;border-radius:100%;overflow:hidden;color:var(--x);font-size:0}
+.standard #link:before{display:block;width:100%;height:100%;background:currentColor;margin:0}
+.screen.standard .chrome .pn{display:grid;grid-template-columns:1fr 1fr 1.12fr 1.36fr .9fr .81fr;gap:.15vw}
+.screen.standard .chrome .pn button{width:100%;height:4.45vw;font-size:1.055vw;gap:.3vw;padding:0;letter-spacing:0;border-radius:.89vw}
+.standard .pn .ic{font-size:1.37vw;width:1.37vw;height:1.37vw}
+.standard .corner{justify-content:flex-end;overflow:hidden}
+.standard .corner .pcname{font-size:1.02vw!important;flex:1;justify-content:flex-end}
+.standard .pcname.returnTo button{min-width:0;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fastbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 4vw;gap:.37vw}
+.fastbar button{height:4.25vw;background:#21262d;border-radius:.9vw;display:flex;align-items:center;justify-content:center;gap:.36vw;padding:0 .4vw;min-width:0;font-size:1.14vw}
+.fastbar .ic{color:var(--x);width:1.55vw;height:1.55vw}
+.fastbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fastbar button[data-key="off"]{visibility:hidden}
+.screen.standard button.masterOn,.fastbar button.listening{background:var(--x);color:#101416}
+.screen.standard button.masterOn .ic,.fastbar button.listening .ic{color:#101416}
+.equal{width:1.5vw;height:1.35vw;display:flex;align-items:center;gap:.19vw;justify-content:center}
+.equal i{width:.23vw;height:100%;background:var(--x);border-radius:1vw;animation:levels .65s ease-in-out infinite alternate}
+.equal i:first-child{animation-delay:-.35s}.equal i:last-child{animation-delay:-.22s}
+@keyframes levels{from{transform:scaleY(.21)}to{transform:scaleY(1)}}
+#actions{position:fixed;inset:0;z-index:18;background:#03070ab0;display:grid;place-items:center;color:#fff;font:600 1.48vw/1.35 var(--ui)}
+#actions[hidden]{display:none}
+#actions section{border:1px solid #ffffff24;background:#14181e;border-radius:2.3vw;padding:2vw;min-width:49vw;max-width:85vw;box-shadow:0 2vw 5vw #0007}
+#actions strong{font-size:2.15vw}
+#actions .actrow{display:flex;gap:1vw;margin-top:1.5vw}
+#actions button{background:#292f37;min-width:4.7vw;height:4.7vw;border-radius:1.1vw;padding:0 1.5vw}
+#actions .actrow button{flex:1;display:flex;align-items:center;gap:.7vw;justify-content:center;white-space:nowrap;height:6.5vw;font-size:1.65vw}
+#actions .primary{background:var(--x);color:#0d1016}
+#actions .hint{display:block;color:#aab5c5;max-width:60vw;margin-top:.7vw}
+#toast{z-index:22}
+@media(max-aspect-ratio:17/10){.screen.standard{grid-template-rows:5.7vw minmax(0,1fr);row-gap:1.4vw}.screen.standard .chrome .pn button,.fastbar button{height:5.6vw}}
+
+#actions.handSetup{background:#10141a;display:block;padding:2.1vw 5vw}
+#actions.handSetup>.between{width:100%;display:flex;justify-content:space-between;align-items:center}
+#actions .handList .between{padding:.1vw 0}
+#actions .handList small{font-weight:500;line-height:1.55}
+.handSetup .handGrid{display:grid;grid-template-columns:42vw 1fr;gap:3vw;height:calc(100vh - 11.6vw);align-items:center}
+.handPreview{border-radius:1.55vw;background:#090c11;height:56vh;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #ffffff21;color:#b3bcca;padding:2vw;position:absolute;top:22vh;left:5vw;width:42vw}
+.handPreview .ic{font-size:4vw;color:var(--x);margin-bottom:1vw}
+.handSetup .handFoot{position:absolute;top:80vh;left:5.2vw;width:42vw;font-size:1.28vw;line-height:1.45;color:#afbdd1}
+#actions .handGrid button{flex:1;height:4.15vw;min-width:0;font-size:1.25vw;padding:0 .5vw}
+.handSetup .handList{display:grid;gap:.83vw}
+.handList small{font-size:1.24vw;color:#a8b4c3}
+.handList .row{display:flex;gap:.55vw}
+#handText{font-size:1.55vw;color:var(--x);min-height:3.75vw}
+#handFlag{position:fixed;z-index:16;right:2vw;bottom:1.4vw;background:#1a2226f2;border:1px solid #8da376;padding:.66vw 1vw;border-radius:1.5vw;display:flex;gap:.75vw;align-items:center;color:#fff;font:650 1.24vw var(--ui)}
+#handFlag[hidden],#actions.handSetup[hidden]{display:none}
+#handFlag .lamp{border-radius:50%;height:2.5vw;width:2.5vw;display:grid;place-items:center;background:conic-gradient(var(--x) var(--progress),#41515a 0)}
+#handFlag .ic{background:#152126;color:var(--x);height:2vw;width:2vw;padding:.22vw;border-radius:50%}
+#handFlag.small{padding:.35vw;border:0;bottom:auto;top:.7vw;right:.7vw}
 </style></head>
-<body><main id="root"></main><div id="toast" hidden></div>
+<body><main id="root"></main><button id="handFlag" data-a="hands" hidden aria-label="Выключить камеру"></button><div id="actions" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),build='__VERSION__',token=location.hash.slice(1)||sessionStorage.session||'';
@@ -535,9 +593,226 @@ function meter(n,v){return `<div class="meter"><div class="between"><span class=
 function dateGroup(){
  return '<div class="dategroup"><div class="clockface" id="clock"></div><div class="day" id="date"></div></div>'
 }
+
+Object.assign(paths,{hand:'M6 13V6a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8c0 10-10 9-13 3l-3-5q0-3 3-1l2 2',note:'M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 9l11-2',crop:'M4 2v15a3 3 0 0 0 3 3h15M2 5h15a3 3 0 0 1 3 3v14M10 14l5-5m-4 0h4v4'});
+const bindings=()=>d?.buttons||{quick:['capture','players'],hand:['capture','mute','waiting','recent'],labels:['Скрин','Плеер','Скрин','Звук','Ждут меня','Окна']};
+
+let handMode=0,handTicket='',handPractice='',handUntil=0,handSide=0,handZone=1,handStats=[0,0],handContext='',handStart=0;
+const handNames={palm:'Ладонь',v:'Два пальца V',fist:'Кулак',index:'Указательный вверх',thumb:'Большой вверх',two:'В кадре две руки',other:'Смените позу',zone:'Переместите руку в рамку',weak:'Не видно пальцев · измените наклон',moved:'Рука сместилась',wrong:'Покажите выбранную руку',show:'Сначала покажите ладонь',distance:'Измените расстояние до камеры',touch:'Пауза после касания',timeout:'Время вышло',release:'Уберите руку',none:'Покажите ладонь',blocked:'Жесты приостановлены',armed:'Теперь покажите вторую позу',live:'Жесты включены',starting:'Камера запускается…',unavailable:'Фронтальная камера или модель недоступна',denied:'Камера отключена · разрешение не выдано',retry:'Повторите запуск тренировки',heat:'Пауза из-за нагрева',off:'Камера выключена'};
+function handNative(cmd){
+ if(!/DxEHands\/1/.test(navigator.userAgent))return false;
+ try{return window.prompt('dxe-hand:'+cmd,'')==='ok'}catch{return false}
+}
+function handPulse(){
+ const m=bindings(),block=!!(g?.active>=0&&!m.games||mixerOpen||actMode&&actMode!=='hands'||blockingDialog()||!online||document.hidden||info?.power?.asleep);
+ const tag='ping:'+(block?1:0)+(m.fast?1:0)+':'+d.rev+':'+playerId;
+ if(handContext!==tag)handTicket='';
+ handContext=tag;
+ return handNative(tag)
+}
+function handEnd(){
+ handStart=handMode=0;handTicket='';handContext='';handUntil=0;
+ if($('handFlag'))$('handFlag').hidden=true;
+ document.querySelector('.fastbar [data-a="hands"]')?.classList.remove('listening')
+}
+function handStop(){
+ handEnd();handNative('stop');
+ if(actMode==='hands')closeActions()
+}
+function handSettings(){
+ if(handMode===2){handStop();return}
+ if(!online)return toast('Проверьте USB');
+ try{[handSide,handZone,...handStats]=JSON.parse(localStorage.getItem('dxeHand')||'[0,1,0,0]')}catch{}
+ handPractice='';handUntil=0;
+ actions('hands','Жесты','','');$('actions').classList.add('handSetup');drawHands()
+}
+function drawHands(){
+ if(actMode!=='hands')return;
+ const m=bindings(),training=handMode===1;
+ const controls=(values,key,v)=>values.map((text,i)=>btn('act:'+key+i,text,v===i?'primary':'')).join('');
+ $('actions').innerHTML=`<div class="between"><strong>Жесты · ${training?'Тренировка':'Настройка'}</strong>${btn('act:stopHand',training?'Выключить камеру':'Закрыть')}</div>
+ <div class="handGrid"><div><div class="handPreview">${training?'':`<div>${ic('hand')}<br>Камера выключена<br><br>Во время тренировки<br>команды на ПК не выполняются</div>`}</div>
+ <div class="handFoot">${training?'Держите ладонь в рамке. Если пальцы не видны, измените наклон панели.':'Кадры обрабатываются на устройстве. Камера выключится при потере связи или сворачивании панели.'}</div></div>
+ <div class="handList"><div class="row">${controls(['Левая рука','Правая рука'],'side',handSide)}</div>
+ <div class="row">${controls(['Слева','По центру','Справа'],'zone',handZone)}</div>
+ <small>Ладонь 0,4 с → вторая поза за 2 с</small>
+ <div>${['V','Кулак','Указательный','Большой'].map((name,i)=>'<div class="between"><small>'+name+'</small><span>'+esc(m.labels[2+i])+'</span></div>').join('')}</div>
+ <div id="handText">${training?'Покажите ладонь':'Для тренировки понадобится доступ к камере'}</div>
+ <div class="row">${training?btn('act:mistake','Ложное · '+handStats[1])+btn('act:goLive','Включить жесты','primary'):btn('act:train','Начать тренировку','primary')}</div>
+ </div></div>`
+}
+function handSave(){try{localStorage.setItem('dxeHand',JSON.stringify([handSide,handZone,...handStats]))}catch{}}
+function handControl(id){
+ if(id==='stopHand')return handStop();
+ if(id==='mistake'){
+  if(handStats[1]<handStats[0]){handStats[1]++;handSave();drawHands()}
+  return
+ }
+ if(id==='goLive'){
+  if(!handNative('live'))toast('Дождитесь первого кадра');return
+ }
+ if(id.startsWith('side'))handSide=+id[4];
+ if(id.startsWith('zone'))handZone=+id[4];
+ handSave();drawHands();
+ if(id==='train'||handMode===1){
+  handStart=Date.now();
+  if(!handPulse()||!handNative('train:'+handSide+handZone)){
+   handStart=0;toast(/DxEHands\/1/.test(navigator.userAgent)?'Проверьте USB и температуру телефона':'Для жестов установите Android-клиент 2.11.0')
+  }
+ }
+}
+window.dxeHand=(code,progress,cmd,mode,ready)=>{
+ const before=handMode;handMode=mode;
+ if(!mode){
+  handEnd();if(actMode==='hands')drawHands();
+  if(code!=='off'||before)toast(handNames[code]||'Камера выключена');return
+ }
+ if(document.hidden||!online||Date.now()-good>3150||mode===1&&actMode!=='hands')return handStop();
+ if(mode===1&&before!==1)drawHands();
+ if(mode===2&&before!==2){if(actMode==='hands')closeActions();handTicket='';handUntil=0}
+ const now=Date.now();
+ if(!handTicket&&(ready||progress>0||code==='palm'))handTicket=info.actions?.nonce||'';
+ if(!ready&&!progress&&cmd<0&&code!=='palm')handTicket='';
+ if(cmd>=0){
+  handStats[0]++;handSave();
+  handPractice='Распознано → '+bindings().labels[2+cmd];handUntil=now+1650;
+  if(mode===2&&handTicket&&!actMode&&!mixerOpen&&!blockingDialog())runAction('hand'+cmd,handTicket);
+  handTicket=''
+ }
+ const text=now<handUntil?handPractice:(handNames[code]||'')+(progress&&!ready?' · '+progress+'%':'');
+ if(mode===1){
+  if($('handText'))$('handText').textContent=text+'  ·  '+handStats[0]+' распознано';
+  return
+ }
+ const indicator=document.querySelector('.fastbar [data-a="hands"]');
+ indicator?.classList.add('listening');
+ const flag=$('handFlag'),brief=!ready&&!progress&&now>=handUntil;
+ flag.hidden=!!indicator&&brief&&!mixerOpen&&!actMode;
+ if(flag.hidden)return;
+ flag.classList.toggle('small',brief);flag.style.setProperty('--x',pal[d.accent]);flag.style.setProperty('--progress',progress+'%');
+ flag.innerHTML='<span class="lamp">'+ic('hand')+'</span>'+(brief?'':esc(text))
+};
+
+function fastBar(){
+ const m=bindings();
+ return '<div class="fastbar">'+m.quick.map((key,i)=>{
+  const icon=({capture:'crop',delay:'watch',players:'note',waiting:'tasks',recent:'pc',favorite:'star',deck:'box',ai:'code',tracker:'tasks',downloads:'download'})[key]||key;
+  return btn('fast:'+i,ic(icon)+'<span>'+esc(m.labels[i])+'</span>','',m.labels[i]).replace('<button','<button data-key="'+key+'"')
+ }).join('')+btn('hands',ic('hand'),'','Жесты')+'</div>'
+}
+let prevSound='',heldFast=0,skipFast=0,holdAt=null,actMode='',deadline=0,countJob=0,compact=false,posting=false,lastWait=0,missingPlayer=false;
+function statusBar(){
+ const sound=online&&info.sound,a=online&&info.actions;
+ const next=sound?sound.level+'/'+sound.mute:'';
+ if(next&&prevSound&&next!==prevSound)toast((sound.mute?'Звук выключен · ':'Громкость · ')+sound.level+'%');
+ prevSound=next;
+ for(const el of document.querySelectorAll('button[data-a^="aux/"][data-a$="/mute"],button[data-key="mute"],.tile[data-a^="key/"],.tile[data-a^="quick/"]')){
+  const id=Number(el.dataset.a.split('/').pop());
+  if(el.classList.contains('tile')&&(el.dataset.a.startsWith('quick/')?activeRow()?.buttons[id]:d.tiles[id])?.kind!=='mute')continue;
+  el.classList.toggle('masterOn',!!sound?.mute);
+  if(sound)el.setAttribute('aria-pressed',String(sound.mute));else el.removeAttribute('aria-pressed')
+ }
+ for(const b of document.querySelectorAll('[data-key="players"]')){
+  if(!!b.querySelector('.equal')===!!a?.playing)continue;
+  b.firstElementChild.outerHTML=a?.playing?'<b class="equal"><i></i><i></i><i></i></b>':ic('note')
+ }
+ if(!online||actMode&&actRev!==d.rev){if(handMode||handStart)handStop();closeActions()}
+ if(lastWait&&a?.capture)lastWait=0;
+ if(lastWait&&Date.now()-lastWait>3000){lastWait=0;toast('Выделение не найдено · проверьте Lightshot')}
+ if(handMode===2)document.querySelector('.fastbar [data-a="hands"]')?.classList.add('listening');
+ if(a?.capture&&actMode!=='shot'&&actMode!=='hands')actions('shot','Область Lightshot',btn('act:copy',ic('copy')+'Копировать','primary')+btn('act:save',ic('download')+'Сохранить')+btn('act:cancel','Отмена'),'Выберите область на ПК и добавьте пометки мышью.');
+ else if(actMode==='shot'&&!a?.capture)closeActions()
+}
+let actRev='';
+function closeActions(){
+ clearInterval(countJob);actMode='';const box=$('actions');if(box){box.classList.remove('handSetup');box.hidden=true;box.innerHTML=''}
+}
+function actions(key,title,items,help=''){
+ closeActions();actRev=d.rev;actMode=key;const box=$('actions');box.hidden=false;
+ box.style.setProperty('--x',pal[d.accent]);
+ box.innerHTML='<section><div class="between"><strong id="actionTitle">'+esc(title)+'</strong>'+btn('act:close',ic('cross'),'','Закрыть')+'</div>'+(help?'<span class="hint">'+esc(help)+'</span>':'')+'<div class="actrow">'+items+'</div></section>'
+}
+function countdown(sec){
+ if(!info.actions?.ready)return toast(info.actions?.changed?'Обновите клавишу Lightshot в D×E':'Проверьте Lightshot на ПК');
+ actions('timer','Скрин через '+sec+' с',btn('act:close','Отменить'));
+ deadline=Date.now()+sec*1000;
+ countJob=setInterval(()=>{
+  if(!online||d.rev!==actRev||document.hidden||Date.now()-good>2400||Date.now()>deadline+600)return closeActions();
+  const left=Math.ceil((deadline-Date.now())/1000);
+  if(left>0)$('actionTitle').textContent='Скрин через '+left+' с';
+  else{closeActions();runAction('timer')}
+ },100)
+}
+function endFast(){clearTimeout(heldFast);holdAt=null}
+document.addEventListener('pointerdown',e=>{
+ const key=e.target.closest('[data-key]')?.dataset.key;
+ if(!e.isPrimary||!['capture','players'].includes(key))return;
+ endFast();holdAt=[e.clientX,e.clientY];
+ heldFast=setTimeout(()=>{
+  skipFast=Date.now()+700;endFast();
+  if(key==='players'){compact=true;openPanelSheet('players');return}
+  actions('choose','Снимок области',btn('act:3','Через 3 с','primary')+btn('act:5','Через 5 с'),'Пока идёт отсчёт, откройте нужное меню на ПК.')
+ },485)
+},{passive:true});
+document.addEventListener('pointermove',e=>{if(holdAt&&Math.hypot(e.clientX-holdAt[0],e.clientY-holdAt[1])>14)endFast()},{passive:true});
+for(const evt of ['pointerup','pointercancel','blur'])window.addEventListener(evt,endFast);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-key]'))e.preventDefault()});
+async function playSelected(){
+ const id=playerId;
+ if(!id)return openPanelSheet('players');
+ const data=JSON.parse(await api('players')),session=data?.items.find(s=>s.id===id);
+ if(!session||playerId!==id||!session.toggle)return toast('Выберите источник в плеере');
+ if(await api('player/'+id+'/'+(session.playing?'pause':'play'),'POST')!=='ok')toast('Источник сменился')
+}
+async function runAction(cmd,ticket=info?.actions?.nonce){
+ if(posting||!online||!ticket||Date.now()-good>2600)return toast('Дождитесь связи с ПК');
+ const rev=d.rev,source=playerId;posting=true;
+ try{
+  const result=await api('action/'+rev+'/'+ticket+'/'+cmd,'POST');
+  if(!online||rev!==d.rev||document.hidden)return;
+  if(['copy','save','cancel'].includes(cmd))closeActions();
+  if(result==='shot'){lastWait=Date.now();toast('Lightshot · выделите область на ПК');setTimeout(tick,250);return}
+  if(result==='ok')return;
+  if(result==='delay')return countdown(3);
+  if(result==='players'){compact=false;return openPanelSheet('players')}
+  if(result==='recent')return openPanelSheet('windows');
+  if(result==='play'){if(playerId===source)await playSelected();return}
+  if(result==='waiting'||result==='choose'){
+   trackFilter=result==='waiting'?'inbox':'all';trackPage=0;change('tracker');
+   if(result==='choose')toast('Проверьте чат и оставьте одно окно Codex');return
+  }
+  if(['tracker','ai','deck'].includes(result)){change(result);return}
+  if(['mute','calc','downloads','calendar'].includes(result)){
+   if(await api('aux/'+rev+'/'+result,'POST')!=='ok')throw Error();setTimeout(tick,250);return
+  }
+  if(/^tile[0-8]$/.test(result)){
+   const index=Number(result[4]),tile=d.tiles[index];
+   if(tile.kind==='workflow'||tile.kind==='exe'&&cmd.startsWith('hand'))return actions('confirm',tile.name,btn('act:tile'+index,'Запустить','primary')+btn('act:close','Отмена'));
+   return await launchButton(index)
+  }
+  toast(({busy:'Уже выполняется · отпустите клавиши',off:'Действие отключено',blocked:'Жест недоступен в этом окне',changed:'Клавиша Lightshot изменилась · откройте «Режимы»',absent:'Запустите Lightshot и проверьте захват области',stale:'Окно изменилось · команда отменена'})[result]||'Действие недоступно')
+ }catch{toast('Проверьте USB и настройки на ПК')}
+ finally{posting=false;setTimeout(tick,60)}
+}
+async function launchButton(i){
+ try{
+  const result=await api('key/'+d.rev+'/'+i,'POST');
+  if(result.startsWith('{'))return openPanelSheet('windows',JSON.parse(result));
+  if(result!=='ok')toast('Проверьте кнопку на ПК')
+ }catch{toast('Не удалось открыть приложение')}
+}
+function actClick(id){
+ if(actMode==='hands')return handControl(id);
+ if(id==='close'&&actMode==='shot')return runAction('cancel');
+ if(id==='close')return closeActions();
+ if(id==='3'||id==='5')return countdown(Number(id));
+ if(id.startsWith('tile')){closeActions();return launchButton(id[4])}
+ return runAction(id)
+}
+
 function left(){
  const row=(items,cl='')=>`<div class="aud ${cl}">${items.map(([a,i,name])=>btn('aux/'+d.rev+'/'+a,ic(i),'',name)).join('')}</div>`;
- return `<aside class="mast"><div class="between"><div class="row brand">${logo}<b>D×E</b></div><span class="connected" id="link">USB</span></div>
+ return `<aside class="mast">
  ${dateGroup()}
  <div class="meterpair" id="metrics"></div>
  <div class="tools"><div class="aud four">${[['down','down','Тише'],['mute','mute','Без звука'],['up','vol','Громче']].map(([a,i,n])=>btn('aux/'+d.rev+'/'+a,ic(i),'',n)).join('')}${btn('mixer',ic('settings'),'','Микшер приложений')}</div>
@@ -558,7 +833,7 @@ function refreshKeys(){
  if(page!=='deck'||panelHeld||mixerOpen||!$('content'))return;
  applyLayout();
  if(keysShown!==layoutKey()){
-  $('content').innerHTML=tiles();updateLock()
+  $('content').innerHTML=tiles();updateLock();statusBar()
  }
 }
 function actionIcon(t){
@@ -622,7 +897,7 @@ function lockButton(){
  return `<button type="button" class="modeLock" data-a="lock" id="modeLock">${ic('pin')}<span></span></button>`
 }
 function autoPage(){
- if(!g||!g.follow||!g.ticket||g.ticket===lastTicket||dialogTask||finger||waitingEdit||pendingTask||mixerOpen||panelHeld||timer>Date.now())return false;
+ if(actMode||!g||!g.follow||!g.ticket||g.ticket===lastTicket||dialogTask||finger||waitingEdit||pendingTask||mixerOpen||panelHeld||timer>Date.now())return false;
  lastTicket=g.ticket;
  if(lockedMode)return false;
  let next=g.target;
@@ -797,9 +1072,11 @@ function trackTime(s){return Math.floor(s/60)+':'+pad(Math.floor(s)%60)}
 function playerContent(){
  const s=sourceList.find(x=>x.id===playerId);
  const common=`<div class="row">${['prev','play','next'].map((a,i)=>btn('global:'+a,[ic('back'),'Пуск / пауза',ic('next')][i],i===1?'primary':'')).join('')}</div>`;
+ if(!s&&missingPlayer)return '<div class="nowPlaying"><b>Источник недоступен</b><span>Выберите плеер заново</span><div class="row">'+sourceList.map(m=>btn('source:'+m.id,esc(m.app||'Плеер'))).join('')+'</div></div>';
  if(!s)return '<div class="nowPlaying"><b>Общее управление Windows</b><span>Нет доступных источников. Плеер для команды выберет Windows.</span><br>'+common+'</div>';
  const names=sourceList.map(m=>btn('source:'+m.id,'<b>'+esc(m.app||'Плеер')+'</b><span>'+esc(m.title||(m.playing?'Воспроизведение':'Пауза'))+'</span>',s===m?'selected':'')).join('');
  const ctl=(cmd,text,on,cls='')=>`<button class="${cls}" data-a="player:${cmd}" ${on?'':'disabled'}>${text}</button>`;
+ if(compact)return '<div class="nowPlaying"><b>'+esc(s.app)+'</b><span>'+esc(s.title||'')+'</span><div class="row">'+ctl('prev',ic('back'),s.prev)+ctl(s.playing?'pause':'play',s.playing?'Пауза':'Играть',s.toggle,'primary')+ctl('next',ic('next'),s.next)+'</div>'+btn('players','Все источники')+'</div>';
  const pct=s.length?Math.round(s.pos*100/s.length):0;
  return `<div class="nowGrid"><div class="sourceList">${names}</div><div class="nowPlaying">
  <span>${esc(s.app||'Плеер')} · ${s.playing?'Воспроизведение':'Пауза'}</span><b>${esc(s.title||'Без названия')}</b><span>${esc(s.artist||' ')}</span>
@@ -822,7 +1099,8 @@ async function readPlayers(){
   const result=JSON.parse(await api('players'));
   if(epoch!==mixEpoch||panelHeld)return;
   sourceList=result&&result.items||[];
-  if(!sourceList.some(s=>s.id===playerId))playerId=sourceList[0]?.id||'';
+  if(playerId&&!sourceList.some(s=>s.id===playerId)){playerId='';missingPlayer=true}
+   if(!playerId&&!missingPlayer)playerId=sourceList[0]?.id||'';
   paintPlayers();playerAt=Date.now()+950
  }catch{if(epoch===mixEpoch){sourceList=[];paintPlayers()}}
  finally{playerBusy=false}
@@ -923,9 +1201,12 @@ function taskDialog(t){
  const pc=contextPercent(t),modal=dialogMode;
  const pin=btn('edit:'+(t.pinned?'unpin':'pin'),ic('pin')+(t.pinned?'Открепить':'Закрепить в Codex'),'',t.pinned?'Открепить чат':'Всегда показывать этот чат');
  let body;
- if(modal==='label')body='<input maxlength="22" id="taskLabel" autocomplete="off" placeholder="Своя подпись" value="'+esc(t.alias||'')+'">'+btn('edit:save','Сохранить','primary');
+ if(modal==='bind'){
+  const prior=ai.tracker.find(x=>x.favorite);
+  body='<span>Указательный палец · сейчас '+esc(bindings().labels[4])+(prior&&bindings().hand[2]==='favorite'?' · '+esc(prior.name):'')+'. Заменить назначение и разрешить во всех приложениях?</span><div class="ops">'+btn('edit:favorite','Назначить','primary')+btn('edit:more','Назад')+'</div>'
+ }else if(modal==='label')body='<input maxlength="22" id="taskLabel" autocomplete="off" placeholder="Своя подпись" value="'+esc(t.alias||'')+'">'+btn('edit:save','Сохранить','primary');
  else if(modal==='replace')body='<span>Все шесть мест заняты. Какой чат заменить?</span><div class="ops">'+ai.tasks.filter(x=>x.pinned).map(x=>btn('edit:replace'+x.slot,'<span>'+esc(x.name)+'</span>')).join('')+'</div>';
- else if(modal==='more')body='<div class="ops">'+pin+btn('edit:label',ic('pen')+'Подпись')+btn('edit:mute',ic(t.muted?'vol':'mute')+(t.muted?'Включить звук':'Без звука'))+btn('edit:hide','Скрыть задачу')+'</div><span class="dim">'+(ai.sound?'Звук новых ответов включён на ПК':'Общий звук выключен в настройках Codex на ПК')+'</span>';
+ else if(modal==='more')body='<div class="ops">'+pin+btn('edit:label',ic('pen')+'Подпись')+btn('edit:mute',ic(t.muted?'vol':'mute')+(t.muted?'Включить звук':'Без звука'))+btn('edit:hide','Скрыть задачу')+(t.canOpen?btn('edit:bind',t.favorite&&bindings().hand[2]==='favorite'?'На жесте ☝':'Назначить на жест'):'')+'</div><span class="dim">'+(ai.sound?'Звук новых ответов включён на ПК':'Общий звук выключен в настройках Codex на ПК')+'</span>';
  else body=`<div class="between"><span>Заполнение контекста</span><b>${pc==null?'Нет замера':pc+'%'}</b></div>${rail(pc||0)}
  <span class="dim">${pc==null?(t.compressed?'Сжатый журнал · возобновите чат для замера':'Ждём замер контекста'):count(t.used)+' / '+count(t.capacity)+' токенов · Осталось ≈ '+count(Math.max(0,t.capacity-t.used))}</span>
  <div class="between dim"><span>Активность · ${age(t)}</span><span>${t.time?'Замер '+stamp(t.time,true):'Нет замера'}</span></div>`;
@@ -958,7 +1239,7 @@ async function trackEdit(cmd,key=dialogTask){
  const t=ai.tracker.find(x=>x.key===key);
  if(!t&&cmd!=='restore')return trackView('','');
  if(cmd==='open')return requestThread(t,d.rev);
- if(['details','more','label'].includes(cmd)){
+ if(['details','more','label','bind'].includes(cmd)){
   trackView(key,cmd);if(cmd==='label'&&$('taskLabel'))$('taskLabel').focus();return
  }
  if(cmd==='save'){
@@ -973,7 +1254,7 @@ async function trackEdit(cmd,key=dialogTask){
   if(result==='full')return trackView(key,'replace');
   if(result==='ok'){
    trackView('','');nextAI=0;
-   toast(({pin:'Закреплено в Codex',unpin:'Чат откреплён',hide:'Скрыто на панели',restore:'Задачи возвращены',mute:t&&t.muted?'Звук разрешён':'Без звука'})[cmd]||'Сохранено');await tick()
+   toast(({favorite:'Чат назначен на жест',pin:'Закреплено в Codex',unpin:'Чат откреплён',hide:'Скрыто на панели',restore:'Задачи возвращены',mute:t&&t.muted?'Звук разрешён':'Без звука'})[cmd]||'Сохранено');await tick()
   }else toast(({missing:'Список изменился. Повторите выбор',editor:'Сначала закройте настройки D×E на ПК',demo:'Демонстрация · изменения отключены'})[result]||'Не удалось сохранить')
  }catch{toast('Проверьте подключение USB')}finally{waitingEdit=false}
 }
@@ -1063,6 +1344,7 @@ function restored(){
  return 'deck'
 }
 window.dxeStandby=()=>{
+ if(handMode||handStart)handStop();closeActions();
  clearTracking();panelHeld=false;closeMixer();offlineSleep=true;online=false;clearTimeout(hide);
  endPlayback(true);stock.clear();
  $('root').innerHTML='';document.title='DxE Standby'
@@ -1232,6 +1514,7 @@ function canIdle(power,at){
    !(g&&g.active>=0)&&!pendingTask&&!finger&&!dialogTask&&!waitingEdit
 }
 function ambientTick(power,at){
+ if(actMode)return false;
  if(canIdle(power,at)){
   idleFrom=page;clearTracking();page='art';startScene(true);render();return true
  }
@@ -1726,14 +2009,15 @@ function render(){
  }
  const wide=page==='ai'||page==='tracker';
  const contents=page==='tracker'?tracker():page==='deck'?tiles():page==='game'?game():page==='analytics'?rankings():stats();
- $('root').innerHTML=`<div class="screen t3 soft ${wide?'wide':''} ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
- ${wide?'':left()}<div class="main"><div class="chrome">${wide?'<div class="row brand">'+logo+'D×E</div>':''}<nav class="pn">${[0,1,5,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page?'active':'')).join('')}</nav>
- <div class="row corner">${page==='game'?quietDot():''}${lockButton()}${page==='deck'?'<button type="button" id="rowSwitch" data-a="rowSwitch" aria-label="Менять три кнопки по активной программе или оставить девять постоянных" hidden></button>':''}<div class="pcname">${ic('pc')}<span>${esc(info.host)}</span></div></div></div><div style="display:contents" id="content">${contents}</div></div></div>`;
- updateLock();showQuiet();showBack();clock();metrics();refreshAI()
+ $('root').innerHTML=`<div class="screen standard t3 soft ${wide?'wide':''} ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
+ <div class="chrome"><div class="row brand">${logo}D×E<span class="connected" id="link">USB</span></div><nav class="pn">${[0,1,5,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page?'active':'')).join('')}</nav>
+ ${fastBar()}<div class="row corner">${page==='game'?quietDot():''}${lockButton()}${page==='deck'?'<button type="button" id="rowSwitch" data-a="rowSwitch" aria-label="Менять три кнопки по активной программе или оставить девять постоянных" hidden></button>':''}<div class="pcname">${ic('pc')}<span>${esc(info.host)}</span></div></div></div>${wide?'':left()}<div class="main"><div style="display:contents" id="content">${contents}</div></div></div>`;
+ updateLock();showQuiet();showBack();clock();metrics();statusBar();refreshAI()
 }
 function metrics(){
  if(!$('link'))return;
  $('link').textContent=online?'USB':'OFF';$('link').style.color=online?'':'#ffa18d';
+ if(!$('metrics'))return;
  $('metrics').innerHTML=online?meter('CPU',info.cpu)+meter('ОЗУ',info.ram):'<span class="dim">Нет связи с ПК</span>'
 }
 let pendingTask=null,lastThreadTap=-Infinity;
@@ -1789,14 +2073,20 @@ function change(name,auto=false){
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');
+ if(b?.dataset.a==='hands')return handSettings();
+ if(actMode){
+  if(e.target.id==='actions'&&!['hands','shot'].includes(actMode))return closeActions();
+  if(b?.dataset.a.startsWith('act:'))return actClick(b.dataset.a.slice(4));return
+ }
+ if(b?.dataset.a.startsWith('fast:')){if(Date.now()>=skipFast)runAction('quick'+b.dataset.a.slice(-1));return}
  if(mixerOpen){
   if(e.target.id==='mixBox'||(b&&b.dataset.a==='mixclose'))return closeMixer();
   if(!b)return;
   const [mixAction,id]=b.dataset.a.split(':');
   if(mixAction==='sound'){if(mixView){closeMixer();openMixer()}return}
-  if(mixAction==='players')return openPanelSheet('players');
+  if(mixAction==='players'){compact=false;return openPanelSheet('players')}
   if(mixAction==='window')return windowCommand(windowPick?'set/'+windowPick+'/'+id:'window/'+id);
-  if(mixAction==='source'){playerId=id;paintPlayers();return}
+  if(mixAction==='source'){playerId=id;missingPlayer=false;paintPlayers();return}
   if(mixAction==='global'||mixAction==='player')return sendMedia(id,mixAction==='global');
   if(mixAction==='mixprev'||mixAction==='mixnext'){
    mixOffset=Math.max(0,mixOffset+(mixAction==='mixnext'?4:-4));paintMixer();return
@@ -1811,7 +2101,7 @@ document.addEventListener('click',async e=>{
   quietType='';quietAt=0;change('tracker');return
  }
  if(b&&b.dataset.a==='lock'){if(page==='art')showArt();return pinMode()}
- if(b&&b.dataset.a==='mixer')return openMixer();
+ if(b&&b.dataset.a==='mixer'){compact=false;return openMixer()}
  if(b&&b.dataset.a==='rowSwitch'){
   fixedKeys=!fixedKeys;
   try{localStorage.setItem('dxeFixed.'+info.host,fixedKeys?'1':'0')}catch{}
@@ -1854,6 +2144,7 @@ document.addEventListener('click',async e=>{
  if(!online||Date.now()-good>3300)return toast('Проверьте подключение USB');
  try{
   const result=await api(action,'POST');
+  if(action.startsWith('aux/'))setTimeout(tick,180);
   if(action.startsWith('key/')){
    if(result.startsWith('{'))return openPanelSheet('windows',JSON.parse(result));
    if(result!=='ok')toast(({busy:'Сценарий уже запущен',partial:'Часть действий недоступна на ПК',invalid:'Проверьте действия сценария на ПК'})[result]||'Действие недоступно')
@@ -1872,7 +2163,8 @@ async function tick(){
   if(fresh.power&&fresh.power.asleep){window.dxeStandby();return}
   const first=!d,was=online,changed=!d||fresh.deck.rev!==d.rev;
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
-  if(first){loadLock();page=lockedMode||restored()}
+   if((handMode||handStart)&&!handPulse())handStop();
+   if(first){loadLock();page=lockedMode||restored()}
   if(changed){
    clearTracking();usage=null;offset=usageNext=0;picked='';quietType='';quietAt=0;gpuInfo=null;
    icons=[];checked=0;ai=null;nextAI=0;expanded='';
@@ -1888,8 +2180,8 @@ async function tick(){
    powerBeat(power,dim)
   }else if(changed||!was)document.title='TactDeck Online '+d.accent+d.font+d.clock;
   if(iconRev!==d.rev)fetchIcons(d.rev);
-  showBack();
-  refreshExtras();
+   showBack();statusBar();
+   refreshExtras();
   if(info.page&&lastCmd!==info.page){lastCmd=info.page;change(info.page.split('-')[0])}
   else if(changed||!was)render();
   else if(!autoPage()&&!ambientTick(power,Date.now())){
@@ -1901,13 +2193,13 @@ async function tick(){
    if(page==='ai'||page==='tracker'||page==='analytics')refreshAI()
   }
  }catch(err){
-  if(online){clearTracking();glance=null;quietType='';panelHeld=false;gpuInfo=null;online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
+  if(online){if(handMode||handStart)handStop();closeActions();prevSound='';clearTracking();glance=null;quietType='';panelHeld=false;gpuInfo=null;online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}
 }
 document.addEventListener('visibilitychange',()=>{
- const v=document.querySelector('video');if(document.hidden){panelHeld=false;cancelTaskTap();if(v)v.pause();return}
+ const v=document.querySelector('video');if(document.hidden){if(handMode||handStart)handStop();closeActions();panelHeld=false;cancelTaskTap();if(v)v.pause();return}
  if(v&&playable())v.play().catch(()=>{});tick()
 });
 setInterval(tick,1050);tick();

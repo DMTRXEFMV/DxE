@@ -70,7 +70,7 @@ internal sealed partial class StudioWindow {
             var file=ChooseFile("Программа|*.exe");
             if(file!=null)AddRule(Path.GetFileNameWithoutExtension(file));
         });
-        L(page,"Имя процесса",5,141,325,27,9,true);
+        L(page,"Имя процесса",5,141,222,27,9,true);
         L(page,"Вкладка",242,141,160,27,9,true);
         if(list.Count==0)L(page,"Выберите открытое приложение или укажите его EXE.",5,181,696,44,10,true);
         for(int i=ruleStart;i<Math.Min(ruleStart+RuleCount,list.Count);i++){

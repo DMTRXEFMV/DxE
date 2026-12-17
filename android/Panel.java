@@ -12,6 +12,7 @@ public class Panel extends Activity {
     private static final String BASE="http://127.0.0.1:39165/";
     private WebView web;
     private TextView notice;
+    private HandCamera hands;
     private EnergyLog energy;
     private float requestedBrightness=-1f;
     private boolean reportHeat=true;
@@ -41,6 +42,7 @@ public class Panel extends Activity {
             return;
         }
         if(args!=null && java.util.Arrays.asList(args).contains("dxe-performance")){
+            if(hands!=null)out.println(hands.stats());
             out.println("displayHz="+refreshHz+" thermal="+systemHeat+" protection="+guarded+" active="+(foreground&&!resting));
             out.println("video[playing,frames,dropped,width,height]="+playback+" ageMs="+(SystemClock.elapsedRealtime()-playbackAt));
             return;
@@ -54,7 +56,15 @@ public class Panel extends Activity {
     private void immersive(){
         getWindow().getDecorView().setSystemUiVisibility(5894);
     }
-    public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
+    public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();else if(hands!=null)hands.suspend();}
+    @Override public boolean dispatchTouchEvent(MotionEvent event){
+        if(hands!=null&&event.getActionMasked()==MotionEvent.ACTION_DOWN)hands.touch();
+        return super.dispatchTouchEvent(event);
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
+        super.onRequestPermissionsResult(code,names,results);
+        if(code==HandCamera.REQUEST&&hands!=null)hands.permission(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED);
+    }
     public void onCreate(Bundle state){
         super.onCreate(state);
         if(Build.VERSION.SDK_INT>=28){
@@ -71,6 +81,8 @@ public class Panel extends Activity {
         notice.setOnClickListener(v->startActivity(new Intent(this,Home.class)));
         root.addView(web);root.addView(notice);setContentView(root);
         WebSettings ws=web.getSettings();
+        hands=new HandCamera(this,web,root);
+        ws.setUserAgentString(ws.getUserAgentString()+" DxEHands/1");
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowContentAccess(false);ws.setAllowFileAccess(false);
@@ -98,6 +110,12 @@ public class Panel extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onJsPrompt(WebView w,String url,String text,String value,JsPromptResult result){
+                boolean allowed=foreground&&!resting&&!failure&&session.length()==48&&url!=null&&url.startsWith(BASE)&&
+                    w==web&&text!=null&&text.length()<110&&text.startsWith("dxe-hand:");
+                result.confirm(allowed&&hands.command(text.substring(9))?"ok":"off");
+                return true;
+            }
             public void onReceivedTitle(WebView w,String title){
                 online(title);
             }
@@ -130,6 +148,7 @@ public class Panel extends Activity {
             else if(coolSince<0)coolSince=now;
             else if(now-coolSince>=60000)guarded=false;
         }
+        hands.heat(guarded||systemHeat>=3||temp>=425,systemHeat>=2||temp>=395);
         if(before!=guarded)brightness(requestedBrightness);
         String reading=guarded+","+temp+","+systemHeat+","+refreshHz;
         if(!reportHeat&&reading.equals(lastReading))return;
@@ -145,7 +164,7 @@ public class Panel extends Activity {
     }
     private void rest(){
         if(resting)return;
-        resting=true;failure=false;energy.link(2);h.removeCallbacks(monitor);
+        hands.suspend();resting=true;failure=false;energy.link(2);h.removeCallbacks(monitor);
         h.removeCallbacks(retry);h.removeCallbacks(lost);
         web.setKeepScreenOn(false);
         web.evaluateJavascript("window.dxeStandby && window.dxeStandby()",null);
@@ -190,6 +209,7 @@ public class Panel extends Activity {
         if(!key.equals(prefs.getString("look","")))prefs.edit().putString("look",key).apply();
     }
     private void failed(){
+        hands.suspend();
         if(resting)return;
         energy.link(0);failure=true;notice.setVisibility(View.VISIBLE);web.setKeepScreenOn(false);
         h.removeCallbacks(retry);if(foreground)h.postDelayed(retry,2500);
@@ -213,10 +233,10 @@ public class Panel extends Activity {
         h.removeCallbacks(retry);
         if(resting||session.length()!=48)return;
         failure=false;reportHeat=true;
-        web.loadUrl(BASE+"?launch="+SystemClock.elapsedRealtime()+"#"+session);
+        hands.suspend();web.loadUrl(BASE+"?launch="+SystemClock.elapsedRealtime()+"#"+session);
     }
     protected void onResume(){super.onResume();foreground=true;immersive();if(!resting){web.onResume();if(failure)open();startMonitor();}}
-    protected void onPause(){foreground=false;h.removeCallbacks(monitor);h.removeCallbacks(retry);web.onPause();super.onPause();}
+    protected void onPause(){hands.suspend();foreground=false;h.removeCallbacks(monitor);h.removeCallbacks(retry);web.onPause();super.onPause();}
     protected void onNewIntent(Intent i){super.onNewIntent(i);accept(i);}
-    protected void onDestroy(){if(energy!=null)energy.stop();h.removeCallbacksAndMessages(null);web.destroy();super.onDestroy();}
+    protected void onDestroy(){if(hands!=null)hands.suspend();if(energy!=null)energy.stop();h.removeCallbacksAndMessages(null);web.destroy();super.onDestroy();}
 }

@@ -188,6 +188,7 @@ static class Games {
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
     }
+    internal static bool IsGame(string app){lock(gate)return Match(data,app)>=0;}
     internal static bool InFocus { get { lock(gate)return index>=0; } }
     internal static bool LiveGame(string key){lock(gate)return index>=0&&rev==key&&pid!=0&&pid==Foreground();}
     public static bool Press(string path){

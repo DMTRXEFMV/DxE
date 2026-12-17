@@ -1,4 +1,4 @@
-# Build with JDK 17 and Android SDK command-line tools. No Gradle or network step.
+# Build with JDK 17 and Android SDK command-line tools. Downloaded artifacts are pinned and cached.
 [CmdletBinding()]
 param(
     [string]$Sdk = $env:ANDROID_HOME,
@@ -38,13 +38,43 @@ if (!$Unsigned) {
         }
     }
 }
+$deps=Join-Path $PSScriptRoot 'build\hand-deps'
+New-Item $deps -ItemType Directory -Force | Out-Null
+function Get-VerifiedDependency($name,$url,$hash){
+    $file=Join-Path $deps $name
+    if (!(Test-Path $file) -or (Get-FileHash $file).Hash -ne $hash) {
+        $tmp="$stage\$name.part"
+        Invoke-WebRequest -Uri $url -OutFile $tmp -MaximumRetryCount 3
+        if ((Get-FileHash $tmp).Hash -ne $hash) { throw "Checksum mismatch: $name" }
+        Copy-Item $tmp $file -Force
+    }
+}
+$maven='https://repo.maven.apache.org/maven2/org/tensorflow'
+Get-VerifiedDependency 'lite.aar' "$maven/tensorflow-lite/2.14.0/tensorflow-lite-2.14.0.aar" '709DB81FBFBA461B1ED27E9C1E83817C2D7CC60469074EAA36C88FB8DBEA4886'
+Get-VerifiedDependency 'api.aar' "$maven/tensorflow-lite-api/2.14.0/tensorflow-lite-api-2.14.0.aar" '1D1FFFFE9D15969882C856249A3018CCD2199319E195A63B7B58699FC8CB836F'
+Get-VerifiedDependency 'hand_landmark_lite.tflite' 'https://storage.googleapis.com/mediapipe-assets/hand_landmark_lite.tflite' 'D7FDE8AC11F8CE03F8663775BFC323F4FC9F2A38062B4F4EFA142874EF5B2A48'
+Get-VerifiedDependency 'palm_detection_lite.tflite' 'https://storage.googleapis.com/mediapipe-assets/palm_detection_lite.tflite' 'E9A4AADDF90DDA56A87235303CF00E4C2D3FB28725F68FD88772997DAC905C18'
 Push-Location $stage
 try {
-    Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath $androidJar -d classes "$src\Panel.java" "$src\Home.java" "$src\EnergyLog.java"
+    foreach ($n in 'api','lite'){
+        [IO.Compression.ZipFile]::ExtractToDirectory("$deps\$n.aar","$stage\$n")
+    }
+    New-Item 'lib','assets' -ItemType Directory | Out-Null
+    foreach($abi in 'armeabi-v7a','arm64-v8a','x86','x86_64'){ Copy-Item "lite\jni\$abi" "lib\$abi" -Recurse }
+    Copy-Item "$deps\palm_detection_lite.tflite","$deps\hand_landmark_lite.tflite" assets
+    Copy-Item lite\LICENSE assets\TFLITE-LICENSE.txt
+    Copy-Item api\LICENSE assets\TFLITE-API-LICENSE.txt
+    Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath "$androidJar;api\classes.jar;lite\classes.jar" -d classes "$src\Panel.java" "$src\Home.java" "$src\EnergyLog.java" "$src\HandCamera.java" "$src\HandModel.java" "$src\HandGate.java"
+    Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath classes -d checks "$PSScriptRoot\tests\HandGateTest.java"
+    Invoke-BuildTool "$jdk\java.exe" -cp "classes;checks" app.tactdeck.panel.HandGateTest
     Invoke-BuildTool "$jdk\jar.exe" cf code.jar -C classes .
-    Invoke-BuildTool "$jdk\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --min-api 26 --lib $androidJar --output dex code.jar
+    Invoke-BuildTool "$jdk\java.exe" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --min-api 26 --lib $androidJar --output dex code.jar api\classes.jar lite\classes.jar
     Invoke-BuildTool "$bt\aapt.exe" package -f -M "$src\AndroidManifest.xml" -S "$src\res" -A "$src\assets" -I $androidJar -F raw.apk
-    Invoke-BuildTool "$jdk\jar.exe" uf raw.apk -C dex classes.dex
+    Invoke-BuildTool "$jdk\jar.exe" uf raw.apk -C dex classes.dex assets lib
+    # Keep the device candidate and the release byte-identical across packaging runs.
+    $archive=[IO.Compression.ZipFile]::Open((Resolve-Path raw.apk).Path,[IO.Compression.ZipArchiveMode]::Update)
+    try { foreach($e in $archive.Entries) { $e.LastWriteTime=[DateTimeOffset]::new(2000,1,1,0,0,0,[TimeSpan]::Zero) } }
+    finally { $archive.Dispose() }
     Invoke-BuildTool "$bt\zipalign.exe" -f 4 raw.apk aligned.apk
     if ($Unsigned) {
         Copy-Item aligned.apk "$dest\DxE-unsigned.apk"

@@ -5,24 +5,38 @@
 **Turn an Android phone or tablet into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.10.0](https://img.shields.io/badge/D%C3%97E-2.10.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.10.0)
+[![Release 2.11.0](https://img.shields.io/badge/D%C3%97E-2.11.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.11.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
 
 [Русский](README.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-[![D×E ambient mode with four scenes and two custom files](docs/images/ambient.png)](docs/images/ambient.png)
+[![D×E panel with region capture, media player and gesture controls](docs/images/deck.png)](docs/images/deck.png)
 
 **[Download for Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/DxE/releases)
 
 </div>
 
-> **Windows 2.10.0 · Android 2.9.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.11.0 · Android 2.11.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
+
+## D×E 2.11.0 · Region capture and gestures
+
+Keep one hand on the mouse. Tap **Скрин** to select a region in [Lightshot](https://app.prntscr.com/en/hotkeys.html) or hold for a three- or five-second delay. When the capture window is recognised, copy, save and cancel controls appear on the panel. **Плеер** opens the Windows session picker. Hold it for compact playback controls. The master mute indicator follows the current Windows output.
+
+| Lightshot controls | Gesture assignments |
+| --- | --- |
+| [![Capture a region](docs/images/capture.png)](docs/images/capture.png) | [![Configure gestures and two shortcuts](docs/images/gestures.png)](docs/images/gestures.png) |
+
+### Optional gesture preview
+
+Install Android 2.11.0. The camera starts off. Tap the hand, choose a side and a zone, then try **Тренировка**. Training never executes commands. Once you explicitly enable gestures, show a palm followed by a V for Lightshot, a fist for mute, a raised index finger for tasks awaiting attention, or a thumbs-up for recent windows. Tap the highlighted hand to stop.
+
+Processing runs locally on Android. Frames stay in memory. Configure bindings and foreground app filters per profile in **Режимы → Жесты и кнопки**. Long-press a task to link its chat. Recognition speed depends on the device. [Test method and limitations](docs/GESTURES.md).
 
 ## D×E 2.10.0 · Faster switching
 
@@ -184,7 +198,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.10.0 includes Android client 2.9.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.11.0 includes Android client 2.11.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 
