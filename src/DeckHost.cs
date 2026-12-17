@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -68,7 +69,7 @@ partial class DeckHost {
             var next=File.ReadAllText(file);fileStamp=stamp;
             if(next==sourceHtml||!next.Contains("</html>"))return;
             sourceHtml=next;
-            next=next.Replace("/*FONTS*/",Looks.Style());
+            next=next.Replace("/*FONTS*/",Looks.Style()).Replace("{/*SCENE_KEYS*/}",Scenes.Catalogue());
             using(var sha=SHA256.Create()){
                 var v=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(next))).Replace("-","").Substring(0,16);
                 html=next;build=v;
@@ -81,7 +82,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.9.1":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.10.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -109,6 +110,7 @@ partial class DeckHost {
         int cpu=(int)Math.Round(100.0*(1.0-(double)(idle-oldIdle)/Math.Max(1UL,total-oldTotal)));
         oldIdle=idle;oldTotal=total;
         Games.Sample();
+        if(!paused)ExistingWindow.SampleRecent();
         Memory m=new Memory();m.Size=(uint)Marshal.SizeOf(m);GlobalMemoryStatusEx(ref m);
         state=String.Format(CultureInfo.InvariantCulture,"{{\"cpu\":{0},\"ram\":{1},\"time\":\"{2:HH:mm}\",\"host\":\"{3}\"}}",Math.Max(0,Math.Min(100,cpu)),m.Load,DateTime.Now,host);
     }
@@ -250,7 +252,9 @@ partial class DeckHost {
                 var id=CodexStats.LocalThread(key,current);
                 if(rev!=revision||paused||done)return "missing";
                 return NavigateThread(id,CodexProtocol,CodexWindows,url=>{
+                    var prior=ExistingWindow.SampleRecent();
                     using(var launch=Process.Start(new ProcessStartInfo(url){UseShellExecute=true})){}
+                    ExistingWindow.Remember(prior);
                 });
             }catch{return "unsupported";}
         }
@@ -271,11 +275,14 @@ partial class DeckHost {
         },null);
         return answer;
     }
-    static long qualityTime;
+    static long qualityTime,readyTime;
+    static volatile string stockStatus="";
     static volatile string quality="";
     internal static string VideoStatus(){
-        return paused||DateTime.UtcNow.Ticks-Interlocked.Read(ref qualityTime)>16*TimeSpan.TicksPerSecond?
+        var now=DateTime.UtcNow.Ticks;
+        var report=paused||now-Interlocked.Read(ref qualityTime)>16*TimeSpan.TicksPerSecond?
             "Для замера откройте «Фон» на панели. Свои файлы остаются на ПК.":quality;
+        return paused||now-Interlocked.Read(ref readyTime)>20*TimeSpan.TicksPerSecond?report:stockStatus+"\n"+report;
     }
     internal static string Playback(string code,int frames,int drops){
         if(frames<0||drops<0||drops>frames)return "Нет данных";
@@ -313,8 +320,15 @@ partial class DeckHost {
             else if(!done&&auth.Length==48&&auth==token){
                 var path=request.Split(' ');
                 if(path.Length==3&&path[0]=="GET"&&path[1]=="/state"){
-                    body=state.TrimEnd('}')+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)PanelReady();
+                    body=state.TrimEnd('}')+",\"back\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(ExistingWindow.ReturnButton()))+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)PanelReady();
                 }else if(paused){status=403;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/stock/(usb/)?[0-4]/[0-9]{1,3}\z")){
+                    var parts=path[1].Split('/');
+                    stockStatus=parts[2]=="usb"?"Мало места или нет доступа к кэшу · передача по USB":
+                        "Фоны на устройстве · "+parts[2]+" из 4    /    "+parts[3]+" МБ";
+                    Interlocked.Exchange(ref readyTime,DateTime.UtcNow.Ticks);
+                    body="ok";status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
                       Regex.IsMatch(path[1],@"\A/playback/(play|still|wait|eco|hot)/[0-9]{1,9}/[0-9]{1,9}(/[0-9]{1,3}/(0|24|30|60)/(normal|heat|protect|lag|eco|manual|still|wait))?\z")){
                     var detailParts=path[1].Split('/');
@@ -335,6 +349,21 @@ partial class DeckHost {
                     body=status==200?"ok":"failed";
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/quiet"){
                     body=CodexStats.QuietSignal(current);status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/recent"){
+                    body=ExistingWindow.Recent(current.WindowTitles);status=200;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/window/[a-f0-9]{32}\z")){
+                    body=ExistingWindow.Return(path[1].Substring(8));status=200;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/set/[a-f0-9]{32}/[a-f0-9]{32}\z")){
+                    var parts=path[1].Split('/');
+                    body=WorkSet.Select(parts[2],parts[3],t=>current.Profiles[current.Active].Contains(t),Page);status=200;
+                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/players"){
+                    body=Players.Read();status=200;
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/player/[0-9a-f]{32}/(next|prev|play|pause|seek[0-9]{1,3})\z")){
+                    var parts=path[1].Split('/');
+                    body=Players.Send(parts[2],parts[3]);status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/mixer"){
                     body=SessionMixer.Read();status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&current.Gpu&&Regex.IsMatch(path[1],@"\A/gpu/[0-9a-f]{32}\z")){
@@ -376,7 +405,9 @@ partial class DeckHost {
                     body=status==200?"ok":"failed";
                 }else if(path.Length==3&&path[0]=="POST"&&path[1].StartsWith("/key/")&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000){
                     Tile tile=Resolve(path[1].Substring(5));
-                    if(tile!=null){
+                    if(tile!=null&&tile.Kind=="workflow"){
+                        body=WorkSet.Start(tile,current.WindowTitles,Page);status=200;
+                    }else if(tile!=null){
                         try{status=Launch.Run(tile)?200:409;}catch{status=409;}
                         body=status==200?"ok":"failed";
                     }

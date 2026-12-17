@@ -282,7 +282,7 @@ static class CodexStats {
         if(m.LocalThread)editable[m.Key]=m.Path;
         if(m.LocalThread)visible[m.Key]=m.Id;
         return new{key=m.Key,pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
-            phase=phase,at=m.Activity/1000,muted=opt!=null&&opt.Muted,alias=(pin??opt)==null?null:(pin??opt).Label,
+            phase=phase,since=phase=="run"||phase=="ask"?m.TurnAt:0,at=m.Activity/1000,muted=opt!=null&&opt.Muted,alias=(pin??opt)==null?null:(pin??opt).Label,
             slot=pin==null?-1:Array.IndexOf(cfg.Pins,pin),compressed=m.Compressed,unread=m.Unread&&m.Turn!=true,canOpen=m.LocalThread,
             time=m.ContextMs/1000,used=m.Used,capacity=m.Capacity};
     }

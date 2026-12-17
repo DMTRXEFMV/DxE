@@ -61,6 +61,16 @@ internal static class Scenes {
         string key=Slugs[i]+"-"+variant;
         return Hashes.ContainsKey(key)?key:null;
     }
+    internal static string Catalogue(){
+        var values=new Dictionary<string,string>();
+        foreach(int id in Ids){
+            string slug=Slugs[Array.IndexOf(Ids,id)]+"-";
+            foreach(var pair in Hashes.Where(p=>p.Key.StartsWith(slug,StringComparison.Ordinal)))
+                values[id+"/"+pair.Key.Substring(slug.Length)]=pair.Value;
+            values["poster/"+id]=Download.Hash(Looks.Resource("scene"+id+".png"));
+        }
+        return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(values);
+    }
     internal static string Poster(int id){
         if(!Ids.Contains(id))return "";
         var bytes=Looks.Resource("scene"+id+".png");

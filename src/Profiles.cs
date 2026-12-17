@@ -13,6 +13,9 @@ public class Tile {
     public string Kind {get;set;}
     public string Target {get;set;}
     public string IconPath {get;set;}
+    public Tile[] Steps {get;set;}
+    public int Final {get;set;}
+    public string Tab {get;set;}
     public Tile(){}
     public Tile(string name,string kind){Name=name;Kind=kind;Target="";}
 }
@@ -58,13 +61,14 @@ public class DeckConfig {
     public CodexPin[] Pins {get;set;}
     public bool FillRecent {get;set;}
     public bool ShowTitles {get;set;}
+    public bool WindowTitles {get;set;}
     public WorkSchedule Schedule {get;set;}
     public MonitorOptions Monitor {get;set;}
     public DeckConfig(){Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
-    public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app"};
-    public static readonly string[] Names={"Программа или ярлык","Папка","Сайт","Проводник","Диспетчер задач","Калькулятор","Блокнот","Документы","Музыка","Изображения","Назад","Пуск / пауза","Далее","Тише","Без звука","Громче","Пустая кнопка","Календарь","Загрузки","Codex","Telegram Web","MAX","Приложение Windows"};
+    public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app","workflow"};
+    public static readonly string[] Names={"Программа или ярлык","Папка","Сайт","Проводник","Диспетчер задач","Калькулятор","Блокнот","Документы","Музыка","Изображения","Назад","Пуск / пауза","Далее","Тише","Без звука","Громче","Пустая кнопка","Календарь","Загрузки","Codex","Telegram Web","MAX","Приложение Windows","Рабочий сценарий"};
     public static Tile Builtin(string id){return new Tile(Names[Array.IndexOf(Kinds,id)],id);}
     public static DeckConfig Initial(int active){
         return new DeckConfig{Active=active,Profiles=new[]{
@@ -78,7 +82,11 @@ public class DeckConfig {
         if(!String.IsNullOrEmpty(tile.IconPath)&&!Looks.LocalImage(tile.IconPath))return "Выберите локальный PNG или ICO.";
         var s=tile.Target??"";
         if(s.Length>2048||s.Any(char.IsControl))return "Проверьте адрес.";
-        if(tile.Kind=="app"){
+        if(tile.Kind=="workflow"){
+            if(tile.Steps==null||tile.Steps.Length<1||tile.Steps.Length>4||tile.Final<0||tile.Final>=tile.Steps.Length||
+               !ModeRule.Codes.Contains(tile.Tab)||tile.Steps.Any(x=>x==null||!WorkSet.Allowed(x.Kind)||x.Steps!=null||Problem(x,check)!=null))
+                return "Проверьте действия, окно и страницу сценария.";
+        }else if(tile.Kind=="app"){
             if(!RunningApps.PackageId(s))return "Выберите приложение Windows из запущенных.";
         }else if(tile.Kind=="url"){
             Uri u;

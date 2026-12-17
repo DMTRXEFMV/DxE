@@ -45,7 +45,7 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){ClosePrograms();editingSchedule=false;editingRule=null;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
+    internal void Navigate(int n){ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
@@ -76,7 +76,8 @@ internal sealed partial class StudioWindow : Form {
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
         L(bar,Environment.MachineName,20,500,176,32,10);
         connection=L(bar,"",20,534,177,28,8.5f,true);L(bar,"v"+DeckHost.Version()+"  ·  USB",20,566,172,26,9,true);
-        L(this,picking?"Запущенные программы":tab==3&&editingSchedule?"Codex  /  План на день":titles[tab],228,10,348,55,18);
+        L(this,picking?"Запущенные программы":tab==0&&editingFlow?"Рабочий сценарий":tab==3&&editingSchedule?"Codex  /  План на день":titles[tab],228,10,348,55,18);
+        if(tab==0&&!picking)B(this,editingFlow?"К кнопкам":"Сценарии и окна",588,19,174,35,()=>{editingFlow=!editingFlow;Draw();});
         if(tab==3)B(this,editingSchedule?"К задачам":"План на день",588,19,174,35,()=>{editingSchedule=!editingSchedule;Draw();});
         B(this,d.Light?"Тёмная тема":"Светлая тема",777,19,151,35,()=>{d.Light=!d.Light;StyleChangedNow();}).Glyph=d.Light?9:8;
         page=new SurfacePanel{Bounds=R(223,72,722,464),BackColor=back};Controls.Add(page);
@@ -102,7 +103,60 @@ internal sealed partial class StudioWindow : Form {
         var tiles=d.Profiles[d.Active];var temp=tiles[a];tiles[a]=tiles[b];tiles[b]=temp;slot=b;Draw();
     }
     static string Fallback(Tile t){return t.Kind=="url"?"↗":t.Kind=="off"?"+":"•";}
+    bool editingFlow;
+    void BeginFlow(){
+        var old=d.Profiles[d.Active][slot];
+        var first=WorkSet.Allowed(old.Kind)?old:DeckConfig.Builtin("codex");
+        if(old.Kind!="workflow")d.Profiles[d.Active][slot]=new Tile("Начать работу","workflow"){Steps=new[]{first},Tab="keep"};
+        editingFlow=true;Draw();
+    }
+    void FlowPage(){
+        var tile=d.Profiles[d.Active][slot];
+        L(page,DeckConfig.Titles[d.Active]+"  /  Кнопка "+(slot+1).ToString("00"),5,0,320,31,10);
+        if(tile.Kind!="workflow"){
+            L(page,"Одно нажатие откроет до четырёх программ и папок. Выберите последнее окно и вкладку панели.",5,48,668,62,11,true);
+            B(page,"Создать сценарий на этой кнопке",5,130,365,43,BeginFlow,true);
+            L(page,"Сценарий заменит «"+tile.Name+"» после сохранения.",5,186,692,46,10,true);
+        }else{
+            Input(tile.Name,232,0,265,22,s=>tile.Name=s);
+            L(page,"Действия  /  из раскладки, EXE, ярлык или папка",5,43,542,30,9,true);
+            var choices=d.Profiles[d.Active].Where(t=>WorkSet.Allowed(t.Kind)).Concat(
+                new[]{"codex","files","downloads","calc","note","telegram","max"}.Select(DeckConfig.Builtin)).ToArray();
+            for(int i=0;i<4;i++){
+                int k=i,y=78+53*i;
+                if(i==tile.Steps.Length){
+                    B(page,"+  Добавить действие",5,y,278,36,()=>{tile.Steps=tile.Steps.Concat(new[]{DeckConfig.Builtin("files")}).ToArray();Draw();});
+                    break;
+                }
+                var item=tile.Steps[k];
+                L(page,(i+1).ToString("00"),5,y,36,34,10,true);
+                Select(new[]{item.Name}.Concat(choices.Select(t=>t.Name)).ToArray(),0,46,y,277,j=>{
+                    if(j==0)return;
+                    var t=choices[j-1];tile.Steps[k]=new Tile(t.Name,t.Kind){Target=t.Target};Draw();
+                });
+                Action<string,string> set=(path,kind)=>{
+                    if(String.IsNullOrEmpty(path))return;
+                    string name=Path.GetFileNameWithoutExtension(path.TrimEnd('\\'));
+                    if(String.IsNullOrEmpty(name))name="Папка";
+                    tile.Steps[k]=new Tile(name.Substring(0,Math.Min(22,name.Length)),kind){Target=path};Draw();
+                };
+                B(page,"EXE / ярлык",335,y,136,35,()=>set(ChooseFile("Программы и ярлыки|*.exe;*.lnk"),"exe"));
+                B(page,"Папка",483,y,100,35,()=>{using(var f=new FolderBrowserDialog())if(f.ShowDialog()==DialogResult.OK)set(f.SelectedPath,"folder");});
+                B(page,"Убрать",595,y,109,35,()=>{
+                    tile.Steps=tile.Steps.Where((step,n)=>n!=k).ToArray();
+                    if(k<tile.Final||tile.Final>=tile.Steps.Length)tile.Final--;Draw();
+                }).Enabled=tile.Steps.Length>1;
+            }
+            L(page,"Последним открыть окно",5,288,342,28,9,true);
+            L(page,"Вкладка на панели",365,288,334,28,9,true);
+            Select(tile.Steps.Select((s,i)=>(i+1)+"  /  "+s.Name).ToArray(),tile.Final,5,320,338,j=>tile.Final=j);
+            Select(ModeRule.Titles,Array.IndexOf(ModeRule.Codes,tile.Tab),365,320,339,j=>tile.Tab=ModeRule.Codes[j]);
+        }
+        Toggle("Показывать на панели заголовки окон и названия баз 1С",376,d.WindowTitles,x=>d.WindowTitles=x);
+        L(page,"Удерживайте «Пульт» для выбора одного из трёх последних окон.",5,422,697,32,9,true);
+    }
     void Deck(){
+        if(editingFlow){FlowPage();return;}
         if(picking){Programs();return;}
         for(int i=0;i<2;i++){int j=i;B(page,i==0?"Работа":"Дом",5+i*174,4,166,35,()=>{d.Active=j;slot=0;Draw();},i==d.Active);}
         B(page,"Из запущенных",365,4,339,35,OpenPrograms);
@@ -124,13 +178,17 @@ internal sealed partial class StudioWindow : Form {
         B(page,d.Arrows?"Стрелки  •  вкл":"Стрелки  •  выкл",179,412,164,37,()=>{d.Arrows=!d.Arrows;Draw();});
         L(page,"Кнопка "+(slot+1).ToString("00")+"  /  Действие",365,54,332,29,10);
         Select(DeckConfig.Names,Array.IndexOf(DeckConfig.Kinds,tile.Kind),365,89,339,k=>{
+            if(DeckConfig.Kinds[k]=="workflow"){BeginFlow();return;}
             if(DeckConfig.Kinds[k]=="app"){OpenPrograms();return;}
             d.Profiles[d.Active][slot]=DeckConfig.Builtin(DeckConfig.Kinds[k]);Draw();
         });
         L(page,"Подпись",365,128,337,27,9,true);
         Input(tile.Name,365,157,339,22,s=>{tile.Name=s;});
         bool site=tile.Kind=="url",folder=tile.Kind=="folder";
-        if(tile.Kind=="app"){
+        if(tile.Kind=="workflow"){
+            B(page,"Изменить сценарий",365,226,339,41,BeginFlow);
+            L(page,"Действий · "+tile.Steps.Length+"   /   "+ModeRule.Titles[Array.IndexOf(ModeRule.Codes,tile.Tab)],365,270,338,34,9,true);
+        }else if(tile.Kind=="app"){
             L(page,"Приложение Windows",365,201,336,27,9,true);
             L(page,tile.Target,365,229,339,65,10);
         }else if(site||folder||tile.Kind=="exe"){
@@ -392,8 +450,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.9.1",5,269,690,37,12);
-        L(page,"Штатная заставка повторяется из памяти панели. Открытие меню и повторный выбор текущего фона сохраняют воспроизведение. Короткие паузы проходят без всплывающей надписи.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.10.0",5,269,690,37,12);
+        L(page,"Четыре штатных фона остаются на устройстве. Удерживайте «Пульт» для возврата к окну. В настройках пульта появились сценарии, в микшере — выбор плеера. Видно, сколько времени работает задача Codex.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

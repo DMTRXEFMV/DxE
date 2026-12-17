@@ -5,7 +5,7 @@
 **Turn an Android phone or tablet into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.9.1](https://img.shields.io/badge/D%C3%97E-2.9.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.9.1)
+[![Release 2.10.0](https://img.shields.io/badge/D%C3%97E-2.10.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.10.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,13 +18,28 @@
 
 </div>
 
-> **Windows 2.9.1 · Android 2.9.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.10.0 · Android 2.9.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-**In 2.9.1**, tapping the screen opens the controls without restarting the current built-in scene. Brief waits at loop boundaries no longer show a loading message. Only the Windows app needs an update.
+## D×E 2.10.0 · Faster switching
+
+**On a Redmi 9A, the first video frame arrived 6.4× faster.** With all four scenes ready, mean time fell from 1,647 ms to 257 ms. The still image appeared in 18 ms on average. [Method and 40 paired measurements](docs/PERFORMANCE.md).
+
+| Recent windows | Media sessions |
+| --- | --- |
+| [![Recent windows](docs/images/windows.png)](docs/images/windows.png) | [![Choosing a player](docs/images/player.png)](docs/images/player.png) |
+| Hold **Пульт** to pick one of the last three windows. After opening a Codex chat, a shortcut lets you return to your previous window for two minutes. | Open **Микшер → Плеер** to select a source. When there are no individual sessions, the panel labels Windows global playback commands explicitly. |
+
+### One tile for a workspace
+
+[![Windows workspace editor](docs/images/workflow.png)](docs/images/workflow.png)
+
+Under **Пульт → Сценарии и окна**, add up to four programs or folders to one tile. Choose which window to request last and which panel page to show. If multiple 1C databases are open, pick the right one on the phone. Showing window titles is optional and off by default.
+
+Codex and Tasks show how long a task has been running or waiting for your input when the start time is known.
 
 ## D×E 2.9.0 · Tasks that need your attention
 
@@ -60,7 +75,7 @@ Assign a panel tab to a running application or an EXE under **Настройки
 
 [![Night Rain, Above Earth, Mountain Pass and Molten Metal](docs/images/scenes.webp)](docs/images/scenes.webp)
 
-Choose **Night Rain**, **Above Earth**, **Mountain Pass** or **Molten Metal**. Each scene comes in three sizes. On first use, Windows downloads the matching video, checks its SHA-256 and caches it for offline use. Your own photos and videos stay on the PC.
+Choose **Night Rain**, **Above Earth**, **Mountain Pass** or **Molten Metal**. Each scene comes in three sizes. Windows selects a size and frame rate. The panel verifies SHA-256 and stores one variant per scene. The Windows ambient settings show the number of prepared scenes and their size. Personal media stays out of this cache.
 
 [Ambient settings](docs/images/art.png) include night and slideshow options and playback counters on supported WebViews. Economy mode pauses motion after two minutes without touch. Tap to resume. Hiding the clock centers your media.
 
@@ -169,7 +184,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.9.1 includes Android client 2.9.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.10.0 includes Android client 2.9.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

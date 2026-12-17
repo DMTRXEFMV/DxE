@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-internal static class ExistingWindow {
+internal static partial class ExistingWindow {
     internal const string Telegram="web.telegram.org-418B0756_sb0g6fnkn3yk0!App";
     internal const string Max="web.max.ru-B67E795E_j73y7kxtkvwvj!App";
     internal const string Codex="OpenAI.Codex_2p2nqsd0c76g0!App";

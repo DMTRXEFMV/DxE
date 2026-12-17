@@ -237,11 +237,48 @@ class Checks {
     }
     class MediaFixture {public MediaRow[] media;}
     class MediaRow {public string id;public int scene;}
+    class DemoPlayer {
+        public object GetPlaybackInfo(){return new{PlaybackStatus="Playing",Controls=new{
+            IsPlayPauseToggleEnabled=false,IsPreviousEnabled=false,IsNextEnabled=true,IsPauseEnabled=true,IsPlaybackPositionEnabled=true}};}
+        public object GetTimelineProperties(){return new{StartTime=TimeSpan.FromSeconds(10),EndTime=TimeSpan.FromSeconds(110)};}
+    }
+    static void CheckSwitches(string dir){
+        var config=DeckConfig.Initial(0);
+        var flow=new Tile("Workspace","workflow"){
+            Steps=new[]{DeckConfig.Builtin("codex"),new Tile("Local only","folder"){Target=dir},DeckConfig.Builtin("calc")},
+            Final=1,Tab="tracker"
+        };
+        config.Profiles[0][0]=flow;
+        config=DeckConfig.Read(config.Json());
+        Check(!config.WindowTitles&&!config.PublicState("demo").Contains("Local only")&&config.Profiles[0][0].Steps[1].Target==dir,
+            "private scenario steps survive profile round trip without sending names or paths");
+        Check(DeckConfig.Problem(flow,true)==null&&WorkSet.Order(flow).Select(x=>x.Kind).SequenceEqual(new[]{"codex","calc","folder"}),
+            "final window is requested last");
+        flow.Tab="shell";Check(DeckConfig.Problem(flow,false)!=null,"reject unknown scenario page");flow.Tab="keep";
+        flow.Steps[0]=new Tile("nested","workflow");Check(DeckConfig.Problem(flow,false)!=null,"no nested scenarios");
+        flow.Steps[0]=DeckConfig.Builtin("mute");Check(DeckConfig.Problem(flow,false)!=null,"not a media macro");
+        Check(ExistingWindow.IsDatabaseStep(new Tile("Test","exe"){Target=@"C:\x\1cestart.exe"})&&
+              !ExistingWindow.IsDatabaseStep(new Tile("Test","exe"){Target=@"C:\x\start.exe"}),"distinguish database launcher");
+        var a=new ExistingWindow.Target{Hwnd=new IntPtr(1),Pid=15,Class="A",Path="private",Name="Demo"};
+        var b=new ExistingWindow.Target{Hwnd=new IntPtr(2),Pid=15,Class="A",Path="private",Name="Demo"};
+        var cards=ExistingWindow.Cards(new[]{a,b},false,"");
+        Check(a.Key!=b.Key&&!a.Same(b)&&cards.Contains(a.Key)&&cards.Contains(b.Key)&&!cards.Contains("private"),"two windows in one process have separate opaque handles");
+        Check(ExistingWindow.Return(Guid.NewGuid().ToString("N"))=="missing"&&WorkSet.Select("old","old",t=>true,s=>{})=="missing",
+            "reject stale recent windows and scenario picks");
+        var player=new DemoPlayer();string received="";
+        Func<object,string,object[],bool> send=(session,method,args)=>{received=method+(args.Length>0?args[0].ToString():"");return session==player;};
+        Check(Players.Command(player,"prev",send)=="disabled"&&Players.Command(player,"play",send)=="disabled"&&received=="","disabled media actions do not fall through to global commands");
+        Check(Players.Command(player,"pause",send)=="ok"&&received=="TryPauseAsync"&&Players.Command(player,"next",send)=="ok"&&received=="TrySkipNextAsync","media commands sent to selected source");
+        Check(Players.Command(player,"seek101",send)=="disabled"&&Players.Command(player,"seek50",send)=="ok"&&received=="TryChangePlaybackPositionAsync600000000","seek bounded to session timeline");
+        var map=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,string>>(Scenes.Catalogue());
+        Check(map.Count==40&&Scenes.Ids.All(id=>map["poster/"+id]==Download.Hash(Looks.Resource("scene"+id+".png"))&&map[id+"/wide60"].Length==64),"exact four posters and 36 signed video digests");
+        Check(GitHubUpdates.Version(21000)=="2.10.0","two-digit minor release number");
+    }
     [STAThread]static void Main(string[] args){
         StudioWindow.EnableDpi();
         Application.EnableVisualStyles();
         string dir=Path.GetFullPath(args[0]);
-        CheckAmbient(dir);
+        CheckAmbient(dir);CheckSwitches(dir);
         DeckConfig.Config=Path.Combine(dir,"test.json");
         var c=DeckConfig.Initial(0);
         c.Save();

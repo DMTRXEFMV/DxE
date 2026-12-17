@@ -22,7 +22,7 @@ try {
     $shared = @('src\Release.cs','src\ReleaseKey.cs')
     New-Item -ItemType Directory -Force $Destination | Out-Null
     $public = $shared + @('src\Download.cs','src\GitHubUpdates.cs')
-    Build-Executable 'app\DeckApp.exe' winexe ($public + @('src\AndroidUpdate.cs','src\DeckHost.cs','src\Scenes.cs','src\Follow.cs','src\GpuMeter.cs','src\SessionMixer.cs','src\StudioModes.cs','src\StudioScreens.cs','src\Looks.cs','src\FrameRate.cs','src\StudioWindow.cs','src\StudioControls.cs','src\ExistingWindow.cs','src\RunningApps.cs','src\Editor.cs','src\Profiles.cs','src\Games.cs','src\CodexCatalog.cs','src\WeekIndex.cs','src\PhoneMonitor.cs','src\WorkSchedule.cs','src\EnergyHistory.cs','src\EnergyPage.cs','src\CodexStats.cs'))
+    Build-Executable 'app\DeckApp.exe' winexe ($public + @('src\AndroidUpdate.cs','src\DeckHost.cs','src\Scenes.cs','src\Follow.cs','src\GpuMeter.cs','src\SessionMixer.cs','src\WorkSet.cs','src\Players.cs','src\StudioModes.cs','src\StudioScreens.cs','src\Looks.cs','src\FrameRate.cs','src\StudioWindow.cs','src\StudioControls.cs','src\ExistingWindow.cs','src\RunningApps.cs','src\Editor.cs','src\Profiles.cs','src\Games.cs','src\CodexCatalog.cs','src\WeekIndex.cs','src\PhoneMonitor.cs','src\WorkSchedule.cs','src\EnergyHistory.cs','src\EnergyPage.cs','src\CodexStats.cs'))
     $probe=Start-Process -FilePath (Resolve-Path 'app/DeckApp.exe') -ArgumentList '--startup-check' -WindowStyle Hidden -PassThru
     if(!$probe.WaitForExit(30000)){ $probe.Kill(); throw 'Desktop startup timed out.' }
     if($probe.ExitCode -ne 0){throw "Desktop startup failed ($($probe.ExitCode))."}

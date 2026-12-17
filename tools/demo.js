@@ -51,6 +51,12 @@ if(demoMotion&&sample.page==='art-preview'){
 }
 api = async (path, method='GET') => {
   if(path.startsWith('playback/'))return 'ok';
+  if(path==='players')return JSON.stringify({items:[
+    {id:'m1',app:'Яндекс Музыка',title:'Огни города',artist:'Ночная смена',playing:true,prev:true,next:true,toggle:true,seek:true,length:259,pos:108},
+    {id:'m2',app:'Chrome',title:'YouTube · Горы с высоты',artist:'Видео',playing:false,prev:false,next:true,toggle:true,seek:true,length:602,pos:7}
+  ]});
+  if(path==='recent')return JSON.stringify({items:['1С','Проводник','1С'].map((name,i)=>({name,key:'w'+i,index:i+1,
+    title:['Торговля · Учебная база','Материалы проекта','Бухгалтерия · Демобаза'][i],icon:i===1?sampleIcons[3]:null}))});
   if(path==='quiet')return 'new';
   if(path==='glance')return JSON.stringify({run:3,ask:1});
   if(path.startsWith('gpu/'))return JSON.stringify({value:62,values:Array.from({length:60},(_,i)=>Math.round(53+12*Math.sin(i/5)+7*Math.cos(i/1.76)+5*Math.cos(i*1.52)))});
@@ -80,7 +86,7 @@ api = async (path, method='GET') => {
       {key:'four',busy:true,name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000},
       {key:'five',busy:false,phase:'ask',name:'Импорт товаров',time:ts-92,used:122500,capacity:250000},
       {key:'six',busy:true,name:'Заставка',time:ts-63,used:67500,capacity:250000}
-    ].map((t,i)=>({...t,slot:t.pinned?i:-1,phase:t.phase||(t.busy?'run':'done'),canOpen:true})),
+    ].map((t,i)=>({...t,slot:t.pinned?i:-1,since:ts-[480,12,146,340,185,72][i],phase:t.phase||(t.busy?'run':'done'),canOpen:true})),
     tracker:[
       ['five','Импорт товаров','ask',3,49],['three','Тесты API','err',9,84],
       ['two','Дизайн витрины','done',1,19],['ship','Расчёт доставки','done',7,82],
@@ -88,7 +94,7 @@ api = async (path, method='GET') => {
       ['six','Заставка','run',11,27],['shop','Карточка товара','done',19,74],
       ['move','Переезд ноутбука','stop',28,16],['report','Обзор за неделю','done',46,33]
     ].map(([key,name,phase,min,pct],i)=>({key,name,phase,at:ts-min*60,time:ts-min*60-8,
-      busy:phase==='run',unread:i===2||i===3,pinned:['one','two','three'].includes(key),
+      since:ts-[185,88,89,150,480,306,96,603,42,363][i],busy:phase==='run',unread:i===2||i===3,pinned:['one','two','three'].includes(key),
       used:pct*2500,capacity:250000,canOpen:true})).sort((a,b)=>b.at-a.at),
     auto:true,limitsAt:ts-12,showPace:true,pace:{plan:20,spent:6,work:true,measuredToday:true},checkedAt:ts,
     first:{minutes:300,used:27,reset:ts+6480},
