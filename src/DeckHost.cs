@@ -81,7 +81,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.9.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.9.1":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -383,7 +383,7 @@ partial class DeckHost {
                 }
             }
             byte[] data=Encoding.UTF8.GetBytes(body);
-            byte[] header=Encoding.ASCII.GetBytes("HTTP/1.1 "+(status==200?"200 OK":status==409?"409 Conflict":"403 Forbidden")+"\r\nConnection: close\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Type: "+(home?"text/html":"text/plain")+"; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: "+data.Length+"\r\n\r\n");
+            byte[] header=Encoding.ASCII.GetBytes("HTTP/1.1 "+(status==200?"200 OK":status==409?"409 Conflict":"403 Forbidden")+"\r\nConnection: close\r\nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\nContent-Type: "+(home?"text/html":"text/plain")+"; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: "+data.Length+"\r\n\r\n");
             stream.Write(header,0,header.Length);stream.Write(data,0,data.Length);
         }catch{}
     }

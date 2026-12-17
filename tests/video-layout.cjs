@@ -47,16 +47,37 @@ sandbox.document = {
   createElement(){ return { play:async()=>{}, pause(){}, removeAttribute(){}, load(){}, remove(){} }; },
   getElementById(id){ return id==='media'?media:status; }
 };
-sandbox.clearTimeout = ()=>{};
-sandbox.setTimeout = (cb,delay)=>{ if(delay<35000)retry.push(cb); };
+const timers=new Map();
+let timerId=0;
+sandbox.clearTimeout = id=>timers.delete(id);
+sandbox.setTimeout = (cb,delay)=>{
+  if(delay===1200||delay===2400)retry.push(cb);
+  timers.set(++timerId,{cb,delay});
+  return timerId;
+};
 sandbox.media = media;
 (async()=>{
   await vm.runInNewContext("api=async()=> 'a'.repeat(48);g={mediaRev:'media',rev:'game'};d={motion:true};playMovie(media)", sandbox);
   assert.match(video.src,/\/media$/);
   video.onerror();
   assert.equal(retry.length,0);
+  assert.equal(status.hidden,true,'No blocking message during start');
   video.onplaying();
   assert.equal(status.hidden,true);
+  assert.equal(timers.size,0);
+  video.readyState=2;
+  for(let i=0;i<3;i++){
+    video.onwaiting();
+    assert.equal(status.hidden,true,'A short wait at the loop boundary is silent');
+    video.onplaying();
+    assert.equal(timers.size,0);
+  }
+  video.onwaiting();
+  [...timers.values()].find(x=>x.delay===2200).cb();
+  assert.equal(status.hidden,false,'A real stall is still visible');
+  video.onplaying();
+  assert.equal(status.hidden,true);
+  console.log('OK silent loops, visible stalls and timer cleanup');
   let stops=0,plays=0;
   sandbox.document.querySelector=selector=>selector==='video'?video:null;
   video.pause=()=>{stops++};
@@ -74,4 +95,35 @@ sandbox.media = media;
   assert.equal(retry.length,1);
   assert.match(status.textContent,/Повторное подключение/);
   console.log('OK video startup, media revision and automatic retry');
+
+  const urls=[],freed=[];
+  let reads=0;
+  Object.assign(sandbox,{
+    AbortController, URL:{
+      createObjectURL(){const url='blob:'+urls.length;urls.push(url);return url},
+      revokeObjectURL(url){freed.push(url)}
+    },
+    fetch:async()=>{reads++;return {status:200,headers:{get:k=>k==='Content-Type'?'video/mp4':'8'},blob:async()=>({size:8})}}
+  });
+  const source=(id,current=true)=>sandbox.clipSource(id,'/media/'+id,()=>current);
+  assert.equal(await source('a'),'blob:0');
+  assert.equal(await source('a'),'blob:0');
+  assert.equal(reads,1);
+  assert.equal(await source('b'),'blob:1');
+  assert.deepEqual(freed,['blob:0']);
+  assert.equal(await source('c',false),'/media/c');
+  assert.deepEqual(freed,['blob:0','blob:1']);
+  assert.equal(urls.length,2,'stale response cannot replace current scene');
+  sandbox.fetch=async()=>{throw Error('USB')};
+  assert.equal(await source('d'),'/media/d');
+  let shown=0;
+  sandbox.showArt=()=>shown++;
+  vm.runInNewContext("page='art';scene=4;idleFrom='';online=true;d={motion:true,art:{}}",sandbox);
+  assert.equal(sandbox.menuOnly(4),true);
+  assert.equal(shown,1);
+  assert.equal(sandbox.menuOnly(1),false);
+  media.dxeFailed=true;
+  assert.equal(sandbox.menuOnly(4),false);
+  assert.doesNotMatch(panel,/backdrop-filter\s*:\s*blur/);
+  console.log('OK single scene cache, stale requests, direct stream fallback and menu without a restart');
 })().catch(err=>{console.error(err);process.exitCode=1;});

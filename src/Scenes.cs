@@ -78,18 +78,23 @@ internal static class Scenes {
             Item item;
             if(!cache.TryGetValue(name,out item))cache[name]=item=new Item();
             if(item.File!=null&&File.Exists(item.File))return item.Id;
-            if(item.Busy)return "wait";
             if(DateTime.UtcNow<item.Retry)return "offline";
-            item.Busy=true;
-            ThreadPool.QueueUserWorkItem(x=>{
-                string path=null;
-                try{path=Get(name,dir,url=>Download.Scene(url));}catch{}
-                lock(cache){
-                    item.Busy=false;item.File=path;
-                    if(path==null)item.Retry=DateTime.UtcNow.AddSeconds(35);
-                }
-            });
-            return "wait";
+            if(!item.Busy){
+                item.Busy=true;item.File=null;
+                ThreadPool.QueueUserWorkItem(x=>{
+                    string path=null;
+                    try{path=Get(name,dir,url=>Download.Scene(url));}catch{}
+                    lock(cache){
+                        item.Busy=false;item.File=path;
+                        if(path==null)item.Retry=DateTime.UtcNow.AddSeconds(35);
+                        Monitor.PulseAll(cache);
+                    }
+                });
+                // A verified local file normally finishes within the first request.
+                // Release the catalogue lock while hashing. A network fetch runs independently.
+                if(item.Busy)Monitor.Wait(cache,250);
+            }
+            return item.File!=null?item.Id:item.Busy?"wait":"offline";
         }
     }
     internal static string Get(string name,string folder,Func<string,byte[]> fetch){
