@@ -21,9 +21,11 @@ public class MonitorOptions {
     public int Day {get;set;}
     public int Night {get;set;}
     public int Disconnect {get;set;}
-    public MonitorOptions(){Wake=ExitSleep=Lock=Suspend=ResumePage=DimIdle=true;Day=80;Night=20;Disconnect=30;}
+    public int OutsideSeconds {get;set;}
+    public static readonly int[] Timeouts={10,30,60,120,300};
+    public MonitorOptions(){Wake=ExitSleep=Lock=Suspend=ResumePage=DimIdle=true;Day=80;Night=20;Disconnect=30;OutsideSeconds=10;}
     public void Validate(){
-        if(Day<5||Day>100||Night<5||Night>100||!new[]{15,30,60}.Contains(Disconnect))
+        if(Day<5||Day>100||Night<5||Night>100||!new[]{15,30,60}.Contains(Disconnect)||!Timeouts.Contains(OutsideSeconds))
             throw new FormatException("Проверьте яркость и время ожидания.");
     }
     public int Brightness(int hour,bool warm){
@@ -218,17 +220,26 @@ partial class DeckHost {
                     File.WriteAllText(backup,stay+" "+idle);
                 }
                 if(stay!=0&&!SetCharging(0))throw new IOException();
-                if(idle!=10000)Shell("settings put system screen_off_timeout 10000");
-                if(Shell("settings get system screen_off_timeout")!="10000")throw new IOException();
+                int target=Options.OutsideSeconds*1000;
+                string value=target.ToString(CultureInfo.InvariantCulture);
+                if(idle!=target)Shell("settings put system screen_off_timeout "+value);
+                if(Shell("settings get system screen_off_timeout")!=value)throw new IOException();
+                // Keep the original two-field backup readable by previous releases.
+                string appliedFile=backup+".timeout";
+                if(!File.Exists(appliedFile)||File.ReadAllText(appliedFile)!=value)File.WriteAllText(appliedFile,value);
                 applied=true;
             }else{
                 var old=File.ReadAllText(backup).Split(' ');
                 int saved,savedTimeout;
                 if(old.Length!=2||!int.TryParse(old[0],out saved)||!int.TryParse(old[1],out savedTimeout)||saved<0||saved>15||savedTimeout<=0)
                     throw new IOException();
-                if(idle==10000&&savedTimeout!=idle)Shell("settings put system screen_off_timeout "+savedTimeout);
+                int managedTimeout=10000;
+                string appliedFile=backup+".timeout";
+                if(File.Exists(appliedFile)&&!int.TryParse(File.ReadAllText(appliedFile),out managedTimeout))throw new IOException();
+                if(idle==managedTimeout&&savedTimeout!=idle)Shell("settings put system screen_off_timeout "+savedTimeout);
                 if(stay==0&&saved!=stay&&!SetCharging(saved))throw new IOException();
-                if(idle==10000&&Shell("settings get system screen_off_timeout")!=old[1])throw new IOException();
+                if(idle==managedTimeout&&Shell("settings get system screen_off_timeout")!=old[1])throw new IOException();
+                File.Delete(appliedFile);
                 File.Delete(backup);powerMessage="Исходные настройки сна восстановлены";
             }
         }catch{powerMessage="Не удалось настроить тайм-аут сна. Проверьте разрешения Android.";}
@@ -304,7 +315,7 @@ partial class DeckHost {
     }
     static void OnSettings(DeckConfig old,DeckConfig data){
         if(old!=null&&old.Monitor.Lock&&!data.Monitor.Lock){power.Unlock();SyncPower();}
-        if(old==null||old.Monitor.Enabled!=data.Monitor.Enabled||data.Monitor.Enabled&&!applied){
+        if(old==null||old.Monitor.Enabled!=data.Monitor.Enabled||data.Monitor.Enabled&&(!applied||old.Monitor.OutsideSeconds!=data.Monitor.OutsideSeconds)){
             configPending=true;
             if(old!=null){
                 if(!data.Monitor.Enabled){power.Manual=power.Suspended=false;power.Unlock();paused=false;}

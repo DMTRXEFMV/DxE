@@ -45,7 +45,7 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){tips.Dispose();timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
+    internal void Navigate(int n){ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;showHandLog=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
@@ -76,7 +76,7 @@ internal sealed partial class StudioWindow : Form {
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
         L(bar,Environment.MachineName,20,500,176,32,10);
         connection=L(bar,"",20,534,177,28,8.5f,true);L(bar,"v"+DeckHost.Version()+"  ·  USB",20,566,172,26,9,true);
-        if(tab==8)B(this,actionSettings?"К режимам":"Жесты и кнопки",588,19,174,35,()=>{actionSettings=!actionSettings;Draw();});
+        if(tab==8)B(this,actionSettings?"К режимам":"Жесты и кнопки",588,19,174,35,()=>{actionSettings=!actionSettings;showHandLog=false;Draw();});
         L(this,actionSettings?"Жесты и кнопки":picking?"Запущенные программы":tab==0&&editingFlow?"Рабочий сценарий":tab==3&&editingSchedule?"Codex  /  План на день":titles[tab],228,10,348,55,18);
         if(tab==0&&!picking)B(this,editingFlow?"К кнопкам":"Сценарии и окна",588,19,174,35,()=>{editingFlow=!editingFlow;Draw();});
         if(tab==3)B(this,editingSchedule?"К задачам":"План на день",588,19,174,35,()=>{editingSchedule=!editingSchedule;Draw();});
@@ -412,7 +412,9 @@ internal sealed partial class StudioWindow : Form {
         B(page,"Разбудить",5,76,220,40,DeckHost.WakePanel,true);
         B(page,"Погасить экран",237,76,221,40,DeckHost.SleepPanel);
         B(page,"Перезагрузить",470,76,234,40,DeckHost.RebootPhone);
-        Toggle("Режим «Монитор»   ·   тайм-аут Android вне панели 10 с",134,o.Enabled,x=>o.Enabled=x);
+        SmallSwitch("Режим «Монитор»",5,134,o.Enabled,x=>o.Enabled=x);
+        L(page,"Вне панели",369,134,150,35,10,true);
+        Select(new[]{"10 секунд","30 секунд","1 минута","2 минуты","5 минут"},Array.IndexOf(MonitorOptions.Timeouts,o.OutsideSeconds),530,134,174,i=>o.OutsideSeconds=MonitorOptions.Timeouts[i]);
         SmallSwitch("Будить при запуске и по USB",5,187,o.Wake,x=>o.Wake=x);
         SmallSwitch("Гасить при выходе и выкл. ПК",369,187,o.ExitSleep,x=>o.ExitSleep=x);
         SmallSwitch("При блокировке ПК через 15 с",5,230,o.Lock,x=>o.Lock=x);
@@ -451,8 +453,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.11.2",5,269,690,37,12);
-        L(page,"Четыре жеста без предварительной ладони. Ускорен предпросмотр, исправлен вылет тренировки. CPU и ОЗУ обходят вырез камеры. Установите Android 2.11.2.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.12.0",5,269,690,37,12);
+        L(page,"Указательный палец запускает Lightshot, V открывает «Ждут меня». В «Режимах» появились наборы жестов и журнал. На телефоне настройте рамку, скорость и режим «Отошёл».",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

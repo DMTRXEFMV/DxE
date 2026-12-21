@@ -5,7 +5,7 @@
 **Turn an Android phone or tablet into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.11.2](https://img.shields.io/badge/D%C3%97E-2.11.2-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.11.2)
+[![Release 2.12.0](https://img.shields.io/badge/D%C3%97E-2.12.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.12.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,15 +18,23 @@
 
 </div>
 
-> **Windows 2.11.2 · Android 2.11.2** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.12.0 · Android 2.12.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
-## D×E 2.11.2 · Four direct gestures
+## D×E 2.12.0 · Gesture tuning and away mode
 
-**Update both apps to 2.11.2.** The training preview now runs independently of recognition. This patch fixes a crash when drawing the first training frame on Android and keeps CPU and memory readouts clear of the display cutout.
+**Update both apps to 2.12.0.** Drag the camera frame, calibrate it using two poses and adjust the hold time for each gesture. Select a different action set for Codex, YouTube or games in Windows. The last 30 events are available in memory until the app exits.
+
+**Weekly usage** appears next to the [task filters](docs/images/tracker.png). Tap **Неделя** for the [remaining quota, reset and daily plan](docs/images/weekly.png) without losing your filter.
+
+**Away mode** is optional. Tap the hand and select **Отошёл**. Choose the delay, brightness and background. Tap **Проверить с камерой**, check the face indicator and enable the selected modes. After a face disappears from the frame, the panel dims and shows the selected background. Return to the camera or tap once to restore the previous screen. Presence detection is local and can work with gesture commands disabled.
+
+| Gesture timing | Away mode |
+| --- | --- |
+| ![Per-pose timing](docs/images/hand-speed.png) | ![Presence controls](docs/images/hand-away.png) |
 
 Keep one hand on the mouse. Tap **Скрин** to select a region in [Lightshot](https://app.prntscr.com/en/hotkeys.html) or hold for a three- or five-second delay. When the capture window is recognised, copy, save and cancel controls appear on the panel. **Плеер** opens the Windows session picker. Hold it for compact playback controls. The master mute indicator follows the current Windows output.
 
@@ -36,7 +44,7 @@ Keep one hand on the mouse. Tap **Скрин** to select a region in [Lightshot]
 
 ### Optional gesture preview
 
-Install Android 2.11.2. The camera starts off. Tap the hand, choose a side and a zone, then try **Тренировка**. Training never executes commands. Once you explicitly enable gestures, hold a V for Lightshot, a fist for mute, a raised index finger for tasks awaiting attention, or a thumbs-up for recent windows. Remove your hand before repeating a command. To require an open palm first, turn off **Все четыре жеста без ладони** in Windows. Tap the highlighted hand to stop.
+Install Android 2.12.0. The camera starts off. Tap the hand, choose **Жесты**, adjust your hand and region under **Рамка**, then tap **Проверить с камерой**. Training never executes commands. Once you explicitly enable gestures, hold a raised index finger for Lightshot, a fist for mute, a V for tasks awaiting attention, or a thumbs-up for recent windows. Remove your hand before repeating a command. To require an open palm first, turn off **Все четыре жеста без ладони** in Windows. Tap the highlighted hand to stop or hold it to pause for 5, 15 or 60 minutes.
 
 Processing runs locally on Android. Frames stay in memory. Configure bindings and foreground app filters per profile in **Режимы → Жесты и кнопки**. Long-press a task to link its chat. Recognition speed depends on the device. [Test method and limitations](docs/GESTURES.md).
 
@@ -149,7 +157,7 @@ Track up to six tasks with individual context estimates and timestamps. Tap a ca
 
 Analytics ranks chats by their share of local token usage over seven days. Account credits and quota consumption per chat are unavailable in these logs. Pin tasks by name or section and see task status when lifecycle events are available.
 
-With both apps on 2.5.0 or later, enable **Устройство → Монитор** on a dedicated phone to follow Windows lock, sleep, resume and shutdown. It sets the Android display timeout to 10 seconds and disables staying awake on power. Use the same PC to restore previous settings before uninstalling. A wake request requires a running Android device with authorized USB debugging.
+With both apps on 2.5.0 or later, enable **Устройство → Монитор** on a dedicated phone to follow Windows lock, sleep, resume and shutdown. In 2.12.0, **Вне панели** sets the Android screen timeout outside the panel from 10 seconds to 5 minutes. Monitor mode disables staying awake on power. Use the same PC to restore previous settings before uninstalling. A wake request requires a running Android device with authorized USB debugging.
 
 ## On Windows
 
@@ -200,7 +208,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.11.2 includes Android client 2.11.2. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.12.0 includes Android client 2.12.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

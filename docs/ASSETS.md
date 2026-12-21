@@ -7,6 +7,7 @@
 Сборка не меняет веса моделей. [build-android.ps1](../build-android.ps1) содержит точные адреса, версии и SHA-256. В APK входят следующие материалы Google.
 
 - [MediaPipe Hands](https://github.com/google-ai-edge/mediapipe/tree/master/mediapipe/modules/hand_landmark) и [Palm Detection](https://github.com/google-ai-edge/mediapipe/tree/master/mediapipe/modules/palm_detection) — [hand_landmark_lite.tflite](https://storage.googleapis.com/mediapipe-assets/hand_landmark_lite.tflite) и [palm_detection_lite.tflite](https://storage.googleapis.com/mediapipe-assets/palm_detection_lite.tflite). [Лицензия MediaPipe](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE).
+- [BlazeFace Short Range](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector) для локального определения присутствия. В сборке используется [модель float16, версия 1](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite). Контрольная сумма закреплена в `build-android.ps1`.
 - [TensorFlow Lite](https://github.com/tensorflow/tensorflow/tree/v2.14.0/tensorflow/lite) и API 2.14.0 из Maven Central. Лицензии поставщика сохранены внутри APK в `assets/TFLITE-LICENSE.txt` и `assets/TFLITE-API-LICENSE.txt`. [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 Утилита Lightshot устанавливается отдельно. Её исполняемые файлы в D×E не входят.

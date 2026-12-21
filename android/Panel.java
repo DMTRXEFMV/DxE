@@ -57,8 +57,13 @@ public class Panel extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(5894);
     }
     public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();else if(hands!=null)hands.suspend();}
+    private boolean restoring;
     @Override public boolean dispatchTouchEvent(MotionEvent event){
-        if(hands!=null&&event.getActionMasked()==MotionEvent.ACTION_DOWN)hands.touch();
+        if(hands!=null&&event.getActionMasked()==MotionEvent.ACTION_DOWN)restoring=hands.touch();
+        if(restoring){
+            if(event.getActionMasked()==MotionEvent.ACTION_UP||event.getActionMasked()==MotionEvent.ACTION_CANCEL)restoring=false;
+            return true;
+        }
         return super.dispatchTouchEvent(event);
     }
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
@@ -82,7 +87,7 @@ public class Panel extends Activity {
         root.addView(web);root.addView(notice);setContentView(root);
         WebSettings ws=web.getSettings();
         hands=new HandCamera(this,web,root);
-        ws.setUserAgentString(ws.getUserAgentString()+" DxEHands/1.2");
+        ws.setUserAgentString(ws.getUserAgentString()+" DxEHands/2.0");
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowContentAccess(false);ws.setAllowFileAccess(false);
@@ -112,7 +117,7 @@ public class Panel extends Activity {
         web.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onJsPrompt(WebView w,String url,String text,String value,JsPromptResult result){
                 boolean allowed=foreground&&!resting&&!failure&&session.length()==48&&url!=null&&url.startsWith(BASE)&&
-                    w==web&&text!=null&&text.length()<110&&text.startsWith("dxe-hand:");
+                    w==web&&text!=null&&text.length()<190&&text.startsWith("dxe-hand:");
                 result.confirm(allowed&&hands.command(text.substring(9))?"ok":"off");
                 return true;
             }
@@ -161,8 +166,16 @@ public class Panel extends Activity {
         web.evaluateJavascript("window.dxeThermal && window.dxeThermal("+reading+")",null);
         lastReading=reading;reportHeat=false;
     }
+    private int presenceLevel=100;
+    void dimForAbsence(int value){presenceLevel=value;brightness(requestedBrightness);}
     private void brightness(float fraction){
         requestedBrightness=fraction;
+        if(presenceLevel<100){
+            float base=fraction;
+            if(base<0)base=android.provider.Settings.System.getInt(getContentResolver(),android.provider.Settings.System.SCREEN_BRIGHTNESS,110)/255f;
+            base=Math.min(1f,Math.max(.015f,base));
+            fraction=Math.min(base,Math.max(.015f,base*presenceLevel/100f));
+        }
         if(guarded||(energy!=null&&energy.isHot()))fraction=fraction<0?.15f:Math.min(.15f,fraction);
         WindowManager.LayoutParams p=getWindow().getAttributes();
         if(Math.abs(p.screenBrightness-fraction)<0.001f)return;

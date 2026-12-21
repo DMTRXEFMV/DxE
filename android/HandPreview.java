@@ -16,7 +16,7 @@ final class HandPreview {
         Bitmap image=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         image.setPixels(pixels,0,w,0,0,w,h);
         Canvas canvas=new Canvas(image);
-        canvas.drawRect((.03f+zone*.20f)*w,.085f*h,(.57f+zone*.20f)*w,.84f*h,pen);
+        if(zone>=0)canvas.drawRect((.03f+zone*.20f)*w,.085f*h,(.57f+zone*.20f)*w,.84f*h,pen);
         if(x>0)canvas.drawCircle(x*w,y*h,4,pen);
         return image;
     }

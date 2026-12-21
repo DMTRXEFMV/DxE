@@ -191,6 +191,9 @@ static class Games {
     internal static bool IsGame(string app){lock(gate)return Match(data,app)>=0;}
     internal static bool InFocus { get { lock(gate)return index>=0; } }
     internal static bool LiveGame(string key){lock(gate)return index>=0&&rev==key&&pid!=0&&pid==Foreground();}
+    internal static bool GestureSlot(int slot){
+        lock(gate)return index>=0&&Press(rev+"/"+index+"/"+slot);
+    }
     public static bool Press(string path){
         lock(gate){
             string[] parts=path.Split('/');int slot;

@@ -50,6 +50,7 @@ function Get-VerifiedDependency($name,$url,$hash){
     }
 }
 $maven='https://repo.maven.apache.org/maven2/org/tensorflow'
+Get-VerifiedDependency 'blaze_face_short_range.tflite' 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite' 'B4578F35940BF5A1A655214A1CCE5CAB13EBA73C1297CD78E1A04C2380B0152F'
 Get-VerifiedDependency 'lite.aar' "$maven/tensorflow-lite/2.14.0/tensorflow-lite-2.14.0.aar" '709DB81FBFBA461B1ED27E9C1E83817C2D7CC60469074EAA36C88FB8DBEA4886'
 Get-VerifiedDependency 'api.aar' "$maven/tensorflow-lite-api/2.14.0/tensorflow-lite-api-2.14.0.aar" '1D1FFFFE9D15969882C856249A3018CCD2199319E195A63B7B58699FC8CB836F'
 Get-VerifiedDependency 'hand_landmark_lite.tflite' 'https://storage.googleapis.com/mediapipe-assets/hand_landmark_lite.tflite' 'D7FDE8AC11F8CE03F8663775BFC323F4FC9F2A38062B4F4EFA142874EF5B2A48'
@@ -61,10 +62,10 @@ try {
     }
     New-Item 'lib','assets' -ItemType Directory | Out-Null
     foreach($abi in 'armeabi-v7a','arm64-v8a','x86','x86_64'){ Copy-Item "lite\jni\$abi" "lib\$abi" -Recurse }
-    Copy-Item "$deps\palm_detection_lite.tflite","$deps\hand_landmark_lite.tflite" assets
+    Copy-Item "$deps\palm_detection_lite.tflite","$deps\hand_landmark_lite.tflite","$deps\blaze_face_short_range.tflite" assets
     Copy-Item lite\LICENSE assets\TFLITE-LICENSE.txt
     Copy-Item api\LICENSE assets\TFLITE-API-LICENSE.txt
-    Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath "$androidJar;api\classes.jar;lite\classes.jar" -d classes "$src\Panel.java" "$src\Home.java" "$src\EnergyLog.java" "$src\HandCamera.java" "$src\HandPreview.java" "$src\HandModel.java" "$src\HandGate.java"
+    Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath "$androidJar;api\classes.jar;lite\classes.jar" -d classes "$src\Panel.java" "$src\Home.java" "$src\EnergyLog.java" "$src\HandCamera.java" "$src\HandPreview.java" "$src\HandModel.java" "$src\HandGate.java" "$src\HandSettings.java" "$src\HandWindow.java" "$src\AwayGate.java" "$src\Presence.java"
     Invoke-BuildTool "$jdk\javac.exe" -encoding UTF-8 --release 8 -classpath classes -d checks "$PSScriptRoot\tests\HandGateTest.java"
     Invoke-BuildTool "$jdk\java.exe" -cp "classes;checks" app.tactdeck.panel.HandGateTest
     Invoke-BuildTool "$jdk\jar.exe" cf code.jar -C classes .

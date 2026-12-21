@@ -126,4 +126,30 @@ sandbox.media = media;
   assert.equal(sandbox.menuOnly(4),false);
   assert.doesNotMatch(panel,/backdrop-filter\s*:\s*blur/);
   console.log('OK single scene cache, stale requests, direct stream fallback and menu without a restart');
+
+  // On Redmi WebView an error event can precede playback with media.error still null.
+  const away={
+    window:{addEventListener(){}},location:{hash:''},sessionStorage:{},history:{replaceState(){}},
+    setInterval(){},clearInterval(){},clearTimeout(){},setTimeout(){throw Error('spurious retry')},
+    document:{hidden:true,addEventListener(){}}
+  };
+  vm.runInNewContext(script,away,{timeout:1000});
+  let box,awayPlayer;
+  const layer={append(v){awayPlayer=v}};
+  Object.assign(away.document,{
+    hidden:false,body:{append(el){box=el;box.isConnected=true}},
+    getElementById(id){if(id==='awayScreen')return box},
+    createElement(tag){
+      if(tag==='div')return {querySelector:s=>s==='#media'?layer:awayPlayer,remove(){box=null}};
+      return {error:null,async play(){this.onerror();this.started=true},pause(){this.paused=true},
+        remove(){awayPlayer=null},removeAttribute(){},load(){}}
+    }
+  });
+  vm.runInNewContext("online=true;d={motion:true};g={media:[{scene:3,video:true,id:'a'.repeat(32)}]};hc.scene=3;page='tracker';handMode=2;api=async()=> 'b'.repeat(48)",away);
+  await away.window.dxeAway(true);
+  assert.ok(awayPlayer?.started&&box);
+  assert.equal(vm.runInNewContext("page",away),'tracker');
+  await away.window.dxeAway(false);
+  assert.ok(awayPlayer.paused&&!box);
+  console.log('OK custom away video survives transient WebView event and releases the player on return');
 })().catch(err=>{console.error(err);process.exitCode=1;});

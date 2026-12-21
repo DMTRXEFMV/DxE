@@ -432,7 +432,7 @@ static class CodexStats {
                 if(action=="favorite"){
                     string id;
                     if(!visible.TryGetValue(key,out id)||String.IsNullOrEmpty(id))return "missing";
-                    var binding=copy.Bindings[copy.Active];binding.Favorite=id;binding.Hand[2]="favorite";binding.OnlyIn[2]="";
+                    var binding=copy.Bindings[copy.Active];binding.Favorite=id;binding.Hand[0]="favorite";binding.OnlyIn[0]="";
                 }else if(action=="hide")option.Hidden=true;
                 else if(action=="mute")option.Muted=!option.Muted;
                 else if(action.StartsWith("label-")){

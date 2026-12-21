@@ -7,7 +7,23 @@ using System.Text.RegularExpressions;
 using System.Collections.Generic;
 using Microsoft.Win32;
 
+public sealed class GestureLayer {
+    public string[] Hand {get;set;}
+    public string[] OnlyIn {get;set;}
+    public GestureLayer(){Hand=new[]{"","","",""};OnlyIn=new[]{"","","",""};}
+}
 public sealed class PanelBindings {
+    public int MappingVersion {get;set;}
+    public GestureLayer[] Layers {get;set;}
+    internal static readonly string[] ContextNames={"Windows","Codex","YouTube","Игры"};
+    internal static readonly string[] VideoKeys={"ytplay","ytnext","ytfull"};
+    internal static readonly string[] GameKeys={"slot1","slot2","slot3","slot4","slot5","slot6"};
+    internal string Action(int layer,int i){
+        return layer==0||Layers[layer-1].Hand[i]==""?Hand[i]:Layers[layer-1].Hand[i];
+    }
+    internal string Filter(int layer,int i){
+        return layer==0||Layers[layer-1].Hand[i]==""?OnlyIn[i]:Layers[layer-1].OnlyIn[i];
+    }
     public string[] Quick {get;set;}
     public string[] Hand {get;set;}
     public string[] OnlyIn {get;set;}
@@ -15,13 +31,19 @@ public sealed class PanelBindings {
     public bool InGames {get;set;}
     public bool RequirePalm {get;set;}
     public PanelBindings(){
-        Quick=new[]{"capture","players"};Hand=new[]{"capture","mute","waiting","recent"};
+        Layers=new[]{new GestureLayer(),new GestureLayer(),new GestureLayer()};
+        Quick=new[]{"capture","players"};Hand=new[]{"waiting","mute","capture","recent"};
         OnlyIn=new[]{"","","",""};
     }
     internal static readonly string[] Ids={"off","capture","delay","players","play","mute","waiting","recent","favorite","deck","ai","tracker","calc","downloads","calendar"};
     internal static readonly string[] Titles={"Отключено","Скрин","Скрин · 3 с","Плеер","Пуск / пауза","Звук","Ждут меня","Окна","Мой чат","Пульт","Codex","Задачи","Калькулятор","Загрузки","Календарь"};
     internal static bool ValidId(string id){return Ids.Contains(id)||Regex.IsMatch(id??"",@"\Atile[0-8]\z");}
     internal static string Title(string id,Tile[] tiles){
+        if(id=="")return "Как в Windows";
+        if(id=="ytplay")return "YouTube · Пауза";
+        if(id=="ytnext")return "Следующее видео";
+        if(id=="ytfull")return "На весь экран";
+        if(GameKeys.Contains(id))return "Кнопка игры "+id[4];
         int i=Array.IndexOf(Ids,id);
         return i>=0?Titles[i]:tiles[id[4]-'0'].Name;
     }
@@ -29,6 +51,21 @@ public sealed class PanelBindings {
         if(Quick==null||Quick.Length!=2||Hand==null||Hand.Length!=4||OnlyIn==null||OnlyIn.Length!=4||
            Quick.Concat(Hand).Any(a=>!ValidId(a))||OnlyIn.Any(x=>x==null||x.Length>100||x.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0))
             throw new FormatException("Проверьте кнопки, жесты и имена процессов без путей.");
+        if(MappingVersion==0){
+            if(Hand[0]=="capture"&&Hand[2]=="waiting"){
+                Hand[0]="waiting";Hand[2]="capture";
+                var tmp=OnlyIn[0];OnlyIn[0]=OnlyIn[2];OnlyIn[2]=tmp;
+            }
+            MappingVersion=1;
+        }
+        if(Layers==null||Layers.Length!=3)throw new FormatException("Проверьте наборы жестов.");
+        for(int i=0;i<3;i++){
+            var layer=Layers[i];
+            if(layer==null||layer.Hand==null||layer.Hand.Length!=4||layer.OnlyIn==null||layer.OnlyIn.Length!=4||
+                layer.Hand.Any(a=>a!=""&&!ValidId(a)&&!(i==1&&VideoKeys.Contains(a))&&!(i==2&&GameKeys.Contains(a)))||
+                layer.OnlyIn.Any(x=>x==null||x.Length>100||x.IndexOfAny(System.IO.Path.GetInvalidFileNameChars())>=0))
+                throw new FormatException("Проверьте жесты и фильтры для "+ContextNames[i+1]+".");
+        }
     }
     internal object Public(Tile[] tiles){
         return new{quick=Quick,hand=Hand,labels=Quick.Concat(Hand).Select(k=>Title(k,tiles)).ToArray(),games=InGames,direct=!RequirePalm};
@@ -44,7 +81,52 @@ internal static class PanelActions {
     [StructLayout(LayoutKind.Sequential)]struct Rect {internal int x,y,r,b;}
     static readonly object gate=new object();
     static long lastShot,lastHand;
-    static IntPtr shot;
+    static IntPtr shot,scopeWindow;
+    static uint scopePid;
+    static int scopeLayer;
+    static string scope="";
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder name,int len);
+    internal static int Classify(string app,string caption,bool game){
+        if(game)return 3;
+        var name=Games.Normal(app??"").ToLowerInvariant();
+        if(name=="codex")return 1;
+        if(new[]{"chrome","msedge","firefox","opera","browser","brave","vivaldi"}.Contains(name)&&
+            Regex.IsMatch(caption??"",@"(?:^| - | · |\) )YouTube(?: Music)?(?:$| - | — | – | · )",RegexOptions.IgnoreCase))return 2;
+        return 0;
+    }
+    static int Layer(IntPtr h,string app){
+        var caption=new StringBuilder(1024);
+        GetWindowText(h,caption,caption.Capacity);
+        return Classify(app,caption.ToString(),Games.IsGame(app));
+    }
+    static readonly Queue<string[]> history=new Queue<string[]>();
+    internal static string[][] History(){lock(gate)return history.Reverse().ToArray();}
+    internal static void Record(int i,string action,int ms,string result){
+        if(i<0||i>3)return;
+        lock(gate){
+            string state;
+            switch(result){
+                case "busy":state="Занято";break;
+                case "stale":state="Окно или пауза";break;
+                case "off":state="Отключено";break;
+                case "blocked":state="Запрещено";break;
+                case "absent":case "changed":case "failed":state="Сбой";break;
+                case "wrong":state="Другая рука";break;
+                case "zone":state="Вне рамки";break;
+                case "distance":state="Расстояние";break;
+                case "two":state="Две руки";break;
+                case "moved":state="Смещение";break;
+                case "weak":state="Неуверенно";break;
+                case "other":case "none":state="Отмена";break;
+                case "ok":state="Выполнено";break;
+                case "shot":state="Вызвано";break;
+                default:state="Передано";break;
+            }
+            history.Enqueue(new[]{DateTime.Now.ToString("HH:mm:ss"),new[]{"V","Кулак","Указат.","Большой"}[i],
+                action,ms+" мс",state});
+            while(history.Count>30)history.Dequeue();
+        }
+    }
 
     internal static int Hotkey(){
         try{
@@ -108,20 +190,34 @@ internal static class PanelActions {
         }
     }
     // Opaque, short-lived tickets. Consume before dispatch and never replay on reconnect.
-    sealed class Ticket {internal long At;internal IntPtr Window;internal string Rev;internal uint Pid;}
+    sealed class Ticket {internal long At;internal IntPtr Window;internal string Rev;internal uint Pid;internal int Layer;}
     static readonly Dictionary<string,Ticket> tickets=new Dictionary<string,Ticket>();
     internal static void Clear(){lock(gate){tickets.Clear();}}
     internal static object State(DeckConfig cfg,string revision){
         lock(gate){
             long now=Now;var h=GetForegroundWindow();uint pid;GetWindowThreadProcessId(h,out pid);
+            int layer=Layer(h,App(h));
+            if(scope==""||h!=scopeWindow||pid!=scopePid||scopeLayer!=layer){
+                scope=Guid.NewGuid().ToString("N");scopeWindow=h;scopePid=pid;scopeLayer=layer;tickets.Clear();
+            }
+            var map=cfg.Bindings[cfg.Active];
+            var labels=Enumerable.Range(0,4).Select(n=>PanelBindings.Title(map.Action(layer,n),cfg.Profiles[cfg.Active])).ToArray();
             foreach(string k in tickets.Where(t=>now-t.Value.At>4900||t.Value.Window!=h||t.Value.Pid!=pid||t.Value.Rev!=revision).Select(t=>t.Key).ToArray())tickets.Remove(k);
             if(tickets.Count>=24)tickets.Clear();
-            string nonce=Guid.NewGuid().ToString("N");tickets.Add(nonce,new Ticket{At=now,Window=h,Pid=pid,Rev=revision});
+            string nonce=Guid.NewGuid().ToString("N");tickets.Add(nonce,new Ticket{At=now,Window=h,Pid=pid,Rev=revision,Layer=layer});
             int hot=Hotkey();bool changed=hot!=cfg.ShotKey;
-            return new{nonce=nonce,capture=Overlay(),changed=changed,ready=hot!=0&&!changed&&Running(),playing=Players.Playing};
+            return new{nonce=nonce,scope=scope,layer=layer,labels=labels,capture=Overlay(),changed=changed,ready=hot!=0&&!changed&&Running(),playing=Players.Playing};
         }
     }
-    internal static string Resolve(DeckConfig cfg,string rev,string nonce,string command){
+    internal static string EventTitle(DeckConfig cfg,string key,int i){
+        lock(gate){
+            Ticket t;
+            if(!tickets.TryGetValue(key,out t))return "—";
+            string id=cfg.Bindings[cfg.Active].Action(t.Layer,i);
+            return id.StartsWith("tile")?"Кнопка "+(id[4]-'0'+1):PanelBindings.Title(id,cfg.Profiles[cfg.Active]);
+        }
+    }
+    internal static string Resolve(DeckConfig cfg,string rev,string nonce,string command,int repeat=1500){
         lock(gate){
             Ticket ticket;
             if(!tickets.TryGetValue(nonce,out ticket))return "stale";
@@ -140,10 +236,17 @@ internal static class PanelActions {
             }else if(command.StartsWith("hand",StringComparison.Ordinal)){
                 int i=command[4]-'0';uint pid;
                 var h=GetForegroundWindow();GetWindowThreadProcessId(h,out pid);
-                if(ticket.Window!=h||ticket.Pid!=pid||h==IntPtr.Zero||now-lastHand<1500)return "stale";
+                if(ticket.Window!=h||ticket.Pid!=pid||h==IntPtr.Zero||now-lastHand<Math.Max(500,Math.Min(3000,repeat)))return "stale";
                 string app=App(h);
-                if(app==""||(!map.InGames&&Games.IsGame(app))||!Matches(map.OnlyIn[i],app))return "blocked";
-                lastHand=now;id=map.Hand[i];
+                int layer=Layer(h,app);
+                if(layer!=ticket.Layer||GetForegroundWindow()!=h)return "stale";
+                if(app==""||(!map.InGames&&layer==3)||!Matches(map.Filter(layer,i),app))return "blocked";
+                lastHand=now;id=map.Action(layer,i);
+                if(PanelBindings.GameKeys.Contains(id))return layer==3&&Games.GestureSlot(id[4]-'1')?"ok":"blocked";
+                if(PanelBindings.VideoKeys.Contains(id)){
+                    if(layer!=2||GetForegroundWindow()!=h||Layer(h,app)!=2)return "blocked";
+                    return Keys(id=="ytplay"?75:id=="ytfull"?70:1024+78)?"ok":"busy";
+                }
             }else id=map.Quick[command[5]-'0'];
             if(id=="capture")return Capture(cfg.ShotKey);
             return id;

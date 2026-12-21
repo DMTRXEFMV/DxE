@@ -74,7 +74,7 @@ class Checks {
             DeckConfig next;
             DeckConfig favorite;
             Check(CodexStats.Edit(cfg,marked.key,"favorite",out favorite)=="ok"&&favorite.Bindings[favorite.Active].Favorite==id&&
-                favorite.Bindings[favorite.Active].Hand[2]=="favorite"&&CodexStats.FavoriteKey(favorite)==marked.key&&
+                favorite.Bindings[favorite.Active].Hand[0]=="favorite"&&CodexStats.FavoriteKey(favorite)==marked.key&&
                 !favorite.PublicState("probe").Contains(id),"favorite follows local chat identity without exposing it to the panel");
             Check(CodexStats.Edit(cfg,marked.key,"pin",out next)=="ok"&&next.Pins[0].File==path,"pin from tracker");
             for(int i=1;i<6;i++)next.Pins[i]=new CodexPin{File=Path.Combine(logs,"rollout-test"+i+".jsonl")};
@@ -480,6 +480,13 @@ class Checks {
             energyLog.WithCurrent(currentMeter).Read(end,end+120).Known==120&&energyLog.Samples.Length==6,"fresh connected endpoint leaves the Android journal intact");
         currentMeter.At=end+1300;
         Check(energyLog.WithCurrent(currentMeter)==energyLog,"no extension into missing history");
+        Check(oldConfig.Monitor.OutsideSeconds==10,"existing monitor keeps its 10 second timeout");
+        var longer=new MonitorOptions{OutsideSeconds=300};
+        longer.Validate();
+        Check(js.Deserialize<MonitorOptions>(js.Serialize(longer)).OutsideSeconds==300,"five minute Android timeout survives reload");
+        bool rejectedTimeout=false;
+        try{new MonitorOptions{OutsideSeconds=-1}.Validate();}catch(FormatException){rejectedTimeout=true;}
+        Check(rejectedTimeout,"unsupported screen timeout rejected");
         var options=settings.Monitor;
         Check(!options.Enabled&&options.Brightness(21,false)==80&&options.Brightness(22,false)==20&&options.Brightness(6,false)==20&&options.Brightness(7,false)==80,"monitor opt-in and night boundaries");
         Check(options.Brightness(12,true)==15&&new MonitorOptions{Night=5}.Brightness(1,true)==5,"temperature cap never raises brightness");
@@ -507,7 +514,20 @@ class Checks {
         live.Session=@"C:\local\private-log-path";var wire=live.PublicState("b");
         Check(!wire.Contains("private")&&wire.Contains("\"font\":2")&&wire.Contains("\"clock\":3")&&wire.Contains("\"accent\":4")&&wire.Contains(Environment.MachineName),"theme and computer name without targets or log file");
         var controls211=DeckConfig.Initial(0);
-        Check(controls211.Bindings[0].Hand.SequenceEqual(new[]{"capture","mute","waiting","recent"})&&
+        var legacy212=new PanelBindings{Hand=new[]{"capture","mute","waiting","recent"},OnlyIn=new[]{"a","","b",""}};
+        legacy212.Validate();legacy212.Validate();
+        Check(legacy212.Hand[2]=="capture"&&legacy212.OnlyIn[2]=="a"&&legacy212.OnlyIn[0]=="b","one migration with filters");
+        legacy212.Hand[0]="capture";legacy212.Hand[2]="waiting";legacy212.Validate();
+        Check(legacy212.Hand[0]=="capture","user can reverse migration");
+        var custom212=new PanelBindings{Hand=new[]{"tile1","mute","favorite","recent"}};
+        custom212.Validate();Check(custom212.Hand[0]=="tile1"&&custom212.Hand[2]=="favorite","retain custom gesture actions");
+        Check(PanelActions.Classify("Codex.exe","",false)==1&&PanelActions.Classify("msedge","Video - YouTube - Edge",false)==2&&
+              PanelActions.Classify("Excel","YouTube",false)==0&&PanelActions.Classify("game","",true)==3,"foreground gesture contexts");
+        custom212.Layers[1].Hand[0]="ytplay";custom212.Validate();
+        Check(custom212.Action(2,0)=="ytplay"&&custom212.Action(1,0)=="tile1"&&custom212.Action(2,2)=="favorite","per-pose inheritance");
+        for(int i=0;i<36;i++)PanelActions.Record(0,"test",i,"ok");
+        Check(PanelActions.History().Length==30&&PanelActions.History()[0][3]=="35 мс","bounded event log");
+        Check(controls211.Bindings[0].Hand.SequenceEqual(new[]{"waiting","mute","capture","recent"})&&
            !controls211.Bindings[0].RequirePalm&&!controls211.Bindings[0].InGames,"safe gesture defaults");
         controls211.Bindings[0].Favorite=@"C:\private\test";
         controls211.Bindings[0].OnlyIn[1]="Editor.exe";controls211.Bindings[0].Quick[1]="tile2";

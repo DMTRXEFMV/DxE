@@ -136,3 +136,13 @@ assert.match(run("trackFilter='new';tracker()"),/task:c11/);
 assert.match(run("trackFilter='ask';tracker()"),/task:c1"/);
 assert.doesNotMatch(run("online=false;tracker()"),/task:c/);
 console.log('OK tracker priority, recent ten, older unread, disconnected state and six context slots');
+
+const weekView=code=>run("online=true; dialogMode='week'; ai.first=ai.second=null; ai.checkedAt=5000; ai.limitsAt=4900; "+code+";tracker()");
+assert.match(weekView("ai.first={minutes:10080,used:22.7}"),/Неделя <b>77%/);
+assert.match(weekView("ai.first={minutes:300,used:18};ai.second={minutes:10080,used:100}"),/Неделя <b>0%/);
+assert.match(weekView("ai.first={minutes:300,used:18}"),/Неделя <b>—/);
+assert.match(weekView("ai.second={minutes:10080,used:6,reset:4800}"),/Ждём замер после сброса/);
+assert.match(weekView("ai.second={minutes:10080,used:6};ai.limitsAt=4050"),/Данные старше 10 мин/);
+assert.match(weekView("ai.first={minutes:10080,used:18};online=false"),/Неделя <b>—/);
+assert.equal(run("trackFilter"),'ask');
+console.log('OK weekly quota in task filters, stale and missing limits, offline and reset');

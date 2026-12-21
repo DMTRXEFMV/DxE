@@ -82,7 +82,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.11.2":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.12.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -327,17 +327,26 @@ partial class DeckHost {
                     body=state.TrimEnd('}')+",\"sound\":"+(paused?"null":master)+",\"actions\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(PanelActions.State(current,revision)))+",\"back\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(ExistingWindow.ReturnButton()))+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)PanelReady();
                 }else if(paused){status=403;
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
-                      Regex.IsMatch(path[1],@"\A/action/[a-f0-9]{32}/[a-f0-9]{32}/(quick[01]|hand[0-3]|timer|copy|save|cancel)\z")){
+                      Regex.IsMatch(path[1],@"\A/reject/[a-f0-9]{32}/[0-3]/(two|weak|wrong|moved|zone|distance|blocked|none|other)/[0-9]{1,4}\z")){
+                    var parts=path[1].Split('/');
+                    if(parts[2]==revision){
+                        PanelActions.Record(parts[3][0]-'0',"—",Int32.Parse(parts[5]),parts[4]);body="ok";status=200;
+                    }
+                }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
+                      Regex.IsMatch(path[1],@"\A/action/[a-f0-9]{32}/[a-f0-9]{32}/(quick[01]|hand[0-3](/[0-9]{1,4}/[0-9]{3,4})?|timer|copy|save|cancel)\z")){
                     var parts=path[1].Split('/');
                     var config=current;
                     if(parts[2]==revision){
-                        body=PanelActions.Resolve(config,parts[2],parts[3],parts[4]);status=200;
+                        int gesture=parts[4].StartsWith("hand")?parts[4][4]-'0':-1;
+                        string title=gesture<0?"":PanelActions.EventTitle(config,parts[3],gesture);
+                        body=PanelActions.Resolve(config,parts[2],parts[3],parts[4],parts.Length==7?Int32.Parse(parts[6]):1500);status=200;
                         if(body=="mute"){
                             try{body=Launch.Run(DeckConfig.Builtin("mute"))?"ok":"failed";}catch{body="failed";}
                         }else if(body=="favorite"){
                             var k=CodexStats.FavoriteKey(config);
                             body=k!=null&&OpenThread(parts[2],k)=="requested"?"ok":"choose";
                         }
+                        if(gesture>=0)PanelActions.Record(gesture,title,parts.Length==7?Int32.Parse(parts[5]):0,body);
                     }
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
                       Regex.IsMatch(path[1],@"\A/stock/(usb/)?[0-4]/[0-9]{1,3}\z")){
