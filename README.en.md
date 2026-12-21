@@ -4,8 +4,8 @@
 
 **Turn an Android phone or tablet into a USB touch controller for Windows**
 
-[![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.15.1](https://img.shields.io/badge/TaktDex-2.15.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1)
+[![Build and test](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml)
+[![Release 2.15.1](https://img.shields.io/badge/TaktDex-2.15.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -14,7 +14,7 @@
 
 [![TaktDex Focus with a Codex task, queue and timer](docs/images/focus.png)](docs/images/focus.png)
 
-**[Download for Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/DxE/releases)
+**[Download for Windows](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/TaktDex/releases)
 
 </div>
 
@@ -51,7 +51,7 @@ After a restart, the task tracker now continues searching older log blocks for t
 
 > Upgrades preserve profiles and settings. The updater uses the original filenames `DxE-Setup.exe`, `DxE.apk` and `DxE.deck`.
 
-[Setup guide in Russian](docs/FOCUS.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1) · [Roadmap](ROADMAP.md)
+[Setup guide in Russian](docs/FOCUS.md) · [Release notes](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1) · [Roadmap](ROADMAP.md)
 
 ## Quick controls
 
@@ -65,7 +65,7 @@ Swipe up from the bottom edge to mute a microphone, adjust output volume, start 
 
 Tap **Плеер** for playback controls and the title to switch sessions. Under Tasks, jump to the next chat that needs attention or go back to the last one. Windows stores prompt templates and sends only their labels and groups to the panel. Pasting never presses Enter.
 
-Clipboard history and the screenshot gallery are **off by default**. Enable them separately under **Команды → Обмен**. Approve text on the PC one item at a time or opt in to automatic sharing of new copies for a specific phone. Keyboard-triggered Lightshot copies have their own switch. Turn history off before copying sensitive data. [Setup and limitations in Russian](docs/QUICK.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1)
+Clipboard history and the screenshot gallery are **off by default**. Enable them separately under **Команды → Обмен**. Approve text on the PC one item at a time or opt in to automatic sharing of new copies for a specific phone. Keyboard-triggered Lightshot copies have their own switch. Turn history off before copying sensitive data. [Setup and limitations in Russian](docs/QUICK.md) · [Release notes](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1)
 
 ## Workday
 
@@ -239,19 +239,19 @@ When unplugged, the phone can use the optional [TaktDex landscape home screen](d
 
 ## Install the stable release
 
-1. Run [DxE-Setup.exe](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe) on each PC. The installer downloads Android Platform Tools from Google if needed.
+1. Run [DxE-Setup.exe](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE-Setup.exe) on each PC. The installer downloads Android Platform Tools from Google if needed.
 2. Connect one phone with a USB data cable. Enable USB debugging and authorise only a trusted PC.
 3. Choose the install action under **Android · APK** in the tray menu. If MIUI blocks USB installation, confirm the transferred APK in Downloads on the phone.
 
-The installer has no Authenticode signature. Check the [release checksums](https://github.com/DMTRXEFMV/DxE/releases/latest) and local policies before running. The app checks GitHub Releases at startup and every six hours, verifies signed packages and serves the panel UI from Windows. An APK update may need confirmation on the phone.
+The installer has no Authenticode signature. Check the [release checksums](https://github.com/DMTRXEFMV/TaktDex/releases/latest) and local policies before running. The app checks GitHub Releases at startup and every six hours, verifies signed packages and serves the panel UI from Windows. An APK update may need confirmation on the phone.
 
 ## Offline preview
 
 Use PowerShell 7 on Windows. The preview uses local sample data and never triggers PC actions.
 
 ```powershell
-git clone https://github.com/DMTRXEFMV/DxE.git
-Set-Location DxE
+git clone https://github.com/DMTRXEFMV/TaktDex.git
+Set-Location TaktDex
 .\tools\preview.ps1
 Start-Process .\build\preview\focus.html
 ```

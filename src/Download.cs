@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 
 internal static class Download {
-    internal const string Latest="https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.deck";
+    internal const string Latest="https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE.deck";
     internal const string Sdk="https://dl.google.com/android/repository/platform-tools_r37.0.4-win.zip";
     internal static string Hash(byte[] value){
         using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(value)).Replace("-","");

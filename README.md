@@ -4,8 +4,8 @@
 
 **Сенсорный USB-пульт для Windows из Android-телефона или планшета**
 
-[![Сборка и тесты](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Версия 2.15.1](https://img.shields.io/badge/TaktDex-2.15.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1)
+[![Сборка и тесты](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml)
+[![Версия 2.15.1](https://img.shields.io/badge/TaktDex-2.15.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -14,7 +14,7 @@
 
 [![TaktDex · Выбранный чат Codex, очередь и таймер на 25 минут](docs/images/focus.png)](docs/images/focus.png)
 
-**[Скачать для Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Скачать APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [Все выпуски](https://github.com/DMTRXEFMV/DxE/releases)
+**[Скачать для Windows](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE-Setup.exe)** · **[Скачать APK](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE.apk)** · [Все выпуски](https://github.com/DMTRXEFMV/TaktDex/releases)
 
 </div>
 
@@ -51,7 +51,7 @@
 
 > Профили и настройки сохраняются при обновлении. Для совместимости с загрузчиком файлы называются `DxE-Setup.exe`, `DxE.apk` и `DxE.deck`.
 
-[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1) · [Планы на 2.16.0](ROADMAP.md#2160--раскладки-и-снимок-в-чат)
+[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1) · [Планы на 2.16.0](ROADMAP.md#2160--раскладки-и-снимок-в-чат)
 
 ## Быстрые действия
 
@@ -68,7 +68,7 @@
 
 **История текста и галерея выключены по умолчанию.** Их можно включить независимо в **Команды → Обмен**. Подтверждайте текст вручную или включите автопоказ новых копий на выбранном устройстве. Для Lightshot с клавиатуры есть отдельный переключатель. Перед копированием паролей отключайте историю.
 
-[Настройка восьми функций](docs/QUICK.md) · [Обновление Lightshot](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1) · [Дальнейшие планы](ROADMAP.md)
+[Настройка восьми функций](docs/QUICK.md) · [Обновление Lightshot](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1) · [Дальнейшие планы](ROADMAP.md)
 
 ## Рабочий день
 
@@ -278,11 +278,11 @@
 
 ## Установка стабильной версии
 
-1. Запустите [DxE-Setup.exe](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe) на каждом ПК. При необходимости установщик загрузит Android Platform Tools с сайта Google.
+1. Запустите [DxE-Setup.exe](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE-Setup.exe) на каждом ПК. При необходимости установщик загрузит Android Platform Tools с сайта Google.
 2. Подключите телефон кабелем с передачей данных. Включите отладку по USB и подтвердите доступ только для доверенного ПК.
 3. Откройте меню TaktDex в области уведомлений и выберите **Android · APK → Установить или обновить по USB**. Если MIUI запросит подтверждение, откройте переданный APK в «Загрузках» на телефоне.
 
-Установщик Windows пока без подписи Authenticode. Если SmartScreen покажет предупреждение, сверьте [источник и контрольные суммы](https://github.com/DMTRXEFMV/DxE/releases/latest). Отключать защиту не нужно.
+Установщик Windows пока без подписи Authenticode. Если SmartScreen покажет предупреждение, сверьте [источник и контрольные суммы](https://github.com/DMTRXEFMV/TaktDex/releases/latest). Отключать защиту не нужно.
 
 TaktDex проверяет GitHub Releases при запуске и каждые шесть часов. Windows проверяет подпись пакета обновления. Телефон получает интерфейс с ПК, а для нового APK может потребоваться подтверждение. [Подробнее об обновлениях и MIUI](docs/UPDATES.md).
 
@@ -291,8 +291,8 @@ TaktDex проверяет GitHub Releases при запуске и каждые
 Откройте PowerShell 7 в Windows. В демонстрации нет доступа к приложениям ПК, ADB или журналам Codex.
 
 ```powershell
-git clone https://github.com/DMTRXEFMV/DxE.git
-Set-Location DxE
+git clone https://github.com/DMTRXEFMV/TaktDex.git
+Set-Location TaktDex
 .\tools\preview.ps1
 Start-Process .\build\preview\focus.html
 ```
@@ -302,7 +302,7 @@ Start-Process .\build\preview\focus.html
 ## Разработка
 
 - [Сборка Windows и Android](docs/SETUP.md) · [Архитектура и протокол USB](docs/ARCHITECTURE.md)
-- [Конфиденциальность и подписи](SECURITY.md) · [Сообщить об ошибке](https://github.com/DMTRXEFMV/DxE/issues) · [Планы версий](ROADMAP.md)
+- [Конфиденциальность и подписи](SECURITY.md) · [Сообщить об ошибке](https://github.com/DMTRXEFMV/TaktDex/issues) · [Планы версий](ROADMAP.md)
 
 Раскладки и пути к программам хранятся на каждом ПК отдельно. Телефон получает показатели, время, временные идентификаторы карточек и выбранные подписи. Для названий чатов без подписи есть отдельный переключатель. По умолчанию они скрыты. Пути и тексты диалогов остаются на компьютере.
 

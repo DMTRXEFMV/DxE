@@ -1,8 +1,8 @@
 # TaktDex · Дорожная карта
 
-[Главная](README.md) · [Выпуски](https://github.com/DMTRXEFMV/DxE/releases) · [Предложить идею](https://github.com/DMTRXEFMV/DxE/issues/new)
+[Главная](README.md) · [Выпуски](https://github.com/DMTRXEFMV/TaktDex/releases) · [Предложить идею](https://github.com/DMTRXEFMV/TaktDex/issues/new)
 
-[Последний стабильный выпуск](https://github.com/DMTRXEFMV/DxE/releases/latest) доступен в GitHub Releases. Галочка означает, что функция реализована в коде. Номера следующих версий предварительные.
+[Последний стабильный выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/latest) доступен в GitHub Releases. Галочка означает, что функция реализована в коде. Номера следующих версий предварительные.
 
 ## 2.2.0 · Пульт и единое окно Windows
 
@@ -220,7 +220,7 @@
 
 ## 2.15.0 · [TaktDex и рабочий экран](docs/FOCUS.md)
 
-[Стабильный выпуск для Windows и Android](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.0)
+[Стабильный выпуск для Windows и Android](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.0)
 
 - [x] Перейти на название TaktDex и знак «Контакт». Сохранить настройки и совместимость с установленными версиями.
 - [x] Добавить конструктор из пяти секций на сетке 12 × 6, 12 вариантов виджетов, перестановку и предпросмотр.
@@ -231,7 +231,7 @@
 - [x] Восстанавливать статус длинной задачи после перезапуска, даже если с начала работы накопилось больше 32 МиБ событий.
 - [x] Проверить обновление Windows с 2.14.0, подключение Redmi 9A по USB и переключение четырёх новых страниц на 1600 × 720. Проверить макеты 1280 × 800 и 1024 × 768 в браузере.
 
-## 2.15.1 · [Копии Lightshot](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1)
+## 2.15.1 · [Копии Lightshot](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1)
 
 - [x] Распознавать копию изображения при закрытии окна Lightshot, даже если у буфера больше нет владельца. Сохранить привязку к телефону и ограничения на источники.
 - [x] Проверить копирование реального выделения Lightshot и текста из Windows. Открыть «Снимки» и «Буфер» на Redmi 9A по USB.

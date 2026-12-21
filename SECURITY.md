@@ -2,9 +2,9 @@
 
 ## Сообщить о проблеме
 
-Воспользуйтесь [закрытой формой GitHub Security](https://github.com/DMTRXEFMV/DxE/security/advisories/new). Укажите версию или коммит, среду и наблюдаемое поведение. Исключите персональные данные, токены, ключи подписи и журналы Codex. Подробности уязвимости лучше оставить в закрытом сообщении до исправления.
+Воспользуйтесь [закрытой формой GitHub Security](https://github.com/DMTRXEFMV/TaktDex/security/advisories/new). Укажите версию или коммит, среду и наблюдаемое поведение. Исключите персональные данные, токены, ключи подписи и журналы Codex. Подробности уязвимости лучше оставить в закрытом сообщении до исправления.
 
-Please use [private vulnerability reporting](https://github.com/DMTRXEFMV/DxE/security/advisories/new). Include the affected commit, environment and observed impact. Omit credentials, identifying details and raw session logs.
+Please use [private vulnerability reporting](https://github.com/DMTRXEFMV/TaktDex/security/advisories/new). Include the affected commit, environment and observed impact. Omit credentials, identifying details and raw session logs.
 
 ## Камера и снимки
 
@@ -65,6 +65,6 @@ Windows-программа слушает локальный адрес. Дос�
 
 ## Code signing policy
 
-The Windows installer and executables have no Authenticode signature. The installed updater verifies the entire package with a pinned RSA-3072 public key. This protects subsequent updates and does not establish a Windows publisher identity for the initial installer. Download the installer only from the [official releases](https://github.com/DMTRXEFMV/DxE/releases). Android release builds use the original panel certificate. Android development builds use a separate local key. CI builds the Android client without signing it.
+The Windows installer and executables have no Authenticode signature. The installed updater verifies the entire package with a pinned RSA-3072 public key. This protects subsequent updates and does not establish a Windows publisher identity for the initial installer. Download the installer only from the [official releases](https://github.com/DMTRXEFMV/TaktDex/releases). Android release builds use the original panel certificate. Android development builds use a separate local key. CI builds the Android client without signing it.
 
 Never commit private keys, passwords, release credentials, local configurations or signed packages. The [update tests](tests/ChannelTest.cs) use temporary keys. See [the update design](docs/ARCHITECTURE.md#обновления-windows) and [release plans](ROADMAP.md).

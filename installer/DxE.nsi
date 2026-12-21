@@ -95,7 +95,7 @@ Section "TaktDex"
   WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\DxE.exe"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegStr HKCU "${APPKEY}" "URLInfoAbout" "https://github.com/DMTRXEFMV/DxE"
+  WriteRegStr HKCU "${APPKEY}" "URLInfoAbout" "https://github.com/DMTRXEFMV/TaktDex"
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
   IfErrors 0 +3
