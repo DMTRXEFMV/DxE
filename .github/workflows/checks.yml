@@ -37,6 +37,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Codex checks failed' }
           node tests/modes.cjs
           if ($LASTEXITCODE) { throw 'Mode checks failed' }
+          node tests/commands.cjs
+          if ($LASTEXITCODE) { throw 'Command checks failed' }
       - name: Build Android without signing keys
         shell: pwsh
         run: |

@@ -27,14 +27,24 @@ public class Panel extends Activity {
         sendHeat();
         if(SystemClock.elapsedRealtime()-playbackAt>=9000){
             playbackAt=SystemClock.elapsedRealtime();
+            web.evaluateJavascript("window.dxeIndicators ? window.dxeIndicators() : []",
+                v->{tools=v!=null&&v.matches("\\[[0-9,]*\\]")?v:"[]";});
             web.evaluateJavascript("(function(){var v=document.querySelector('#media video'),q=v&&v.getVideoPlaybackQuality&&v.getVideoPlaybackQuality();return v?[v.paused?0:1,q?q.totalVideoFrames:-1,q?q.droppedVideoFrames:-1,v.videoWidth,v.videoHeight]:[]})()",
                 v->{playback=v!=null&&v.matches("\\[[-0-9,]*\\]")?v:"unavailable";});
         }
         h.postDelayed(this,3000);
     }};
+    private String tools="[]";
     private void startMonitor(){
         h.removeCallbacks(monitor);
         if(foreground&&!resting)h.post(monitor);
+    }
+    private int memoryWarnings,lastPressure;
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        lastPressure=level;
+        if(level!=TRIM_MEMORY_UI_HIDDEN)memoryWarnings++;
+        if(web!=null)web.evaluateJavascript("window.dxeTrim && window.dxeTrim()",null);
     }
     public void dump(String prefix,java.io.FileDescriptor fd,java.io.PrintWriter out,String[] args){
         if(args!=null && java.util.Arrays.asList(args).contains("dxe-energy")){
@@ -43,6 +53,10 @@ public class Panel extends Activity {
         }
         if(args!=null && java.util.Arrays.asList(args).contains("dxe-performance")){
             if(hands!=null)out.println(hands.stats());
+            Runtime vm=Runtime.getRuntime();
+            out.println("pssKB="+android.os.Debug.getPss()+" heapKB="+((vm.totalMemory()-vm.freeMemory())/1024)
+                +" nativeKB="+(android.os.Debug.getNativeHeapAllocatedSize()/1024)+" warnings="+memoryWarnings+" lastPressure="+lastPressure);
+            out.println("ui[online,ribbon,dock,library,entries]="+tools);
             out.println("displayHz="+refreshHz+" thermal="+systemHeat+" protection="+guarded+" active="+(foreground&&!resting));
             out.println("video[playing,frames,dropped,width,height]="+playback+" ageMs="+(SystemClock.elapsedRealtime()-playbackAt));
             return;
@@ -255,7 +269,7 @@ public class Panel extends Activity {
         hands.suspend();web.loadUrl(BASE+"?launch="+SystemClock.elapsedRealtime()+"#"+session);
     }
     protected void onResume(){super.onResume();foreground=true;immersive();if(!resting){web.onResume();if(failure)open();startMonitor();}}
-    protected void onPause(){hands.suspend();foreground=false;h.removeCallbacks(monitor);h.removeCallbacks(retry);web.onPause();super.onPause();}
+    protected void onPause(){hands.suspend();foreground=false;h.removeCallbacks(monitor);h.removeCallbacks(retry);web.evaluateJavascript("window.dxeConceal && window.dxeConceal()",null);web.onPause();super.onPause();}
     protected void onNewIntent(Intent i){super.onNewIntent(i);accept(i);}
     protected void onDestroy(){if(hands!=null)hands.suspend();if(energy!=null)energy.stop();h.removeCallbacksAndMessages(null);web.destroy();super.onDestroy();}
 }

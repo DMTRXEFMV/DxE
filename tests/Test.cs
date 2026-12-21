@@ -8,8 +8,9 @@ internal sealed partial class StudioWindow {
     internal void VerifyLayout(){
         foreach(int dpi in new[]{96,120,144,168}){
             SizeEditor(dpi,new Rectangle(0,0,3200,1800));
-            for(int i=0;i<15;i++){
-                Navigate(i<10?i:i==10?8:i==11?3:i==12?0:10);
+            for(int i=0;i<20;i++){
+                Navigate(i>=15?11:i<10?i:i==10?8:i==11?3:i==12?0:10);
+                if(i>=15)toolTab=i-15;
                 if(i==10)actionSettings=true;
                 if(i==11)editingSchedule=true;
                 if(i==12)editingFlow=true;
@@ -25,6 +26,8 @@ internal sealed partial class StudioWindow {
     }
 }
 class Checks {
+    class Library214 {public string ticket;public Picture214[] entries;}
+    class Picture214 {public string id,thumb;}
     class Board { public Card[] tasks,tracker; public Limit first,second; public long limitsAt; }
     class Card { public string name,key,phase; public long time; public int? used,capacity; public bool pinned,unread,canOpen;public bool? busy; }
     class Limit { public int minutes,used; }
@@ -614,6 +617,44 @@ class Checks {
         var live=DeckConfig.Read(c.Json());live.Active=0;live.Accent=4;live.Face=2;live.Clock=3;
         live.Session=@"C:\local\private-log-path";var wire=live.PublicState("b");
         Check(!wire.Contains("private")&&wire.Contains("\"font\":2")&&wire.Contains("\"clock\":3")&&wire.Contains("\"accent\":4")&&wire.Contains(Environment.MachineName),"theme and computer name without targets or log file");
+        var settings214=DeckConfig.Initial(0);
+        var tools214=settings214.Tools[0];
+        Check(tools214.Swipe&&tools214.Ribbon.SequenceEqual(ToolOptions.Actions.Take(8))&&
+              !tools214.History&&!tools214.Shots&&tools214.Covers&&tools214.PlayerVolume,"ribbon defaults and opt-in data transfer");
+        tools214.Phrases[0].Body="private template";tools214.Input="private input";
+        tools214.Ribbon[0]="queue";
+        Check(settings214.Tools[1].Ribbon[0]=="mic"&&DeckConfig.Read(settings214.Json()).Tools[0].Phrases[0].Body=="private template"&&
+            !settings214.PublicState("probe").Contains("private"),"separate ribbon profiles, private source id and template body");
+        tools214.Ribbon[0]=tools214.Ribbon[1];bool duplicateRibbon=false;
+        try{settings214.Validate();}catch(FormatException){duplicateRibbon=true;}
+        Check(duplicateRibbon,"reject duplicate commands");
+        tools214.Ribbon=ToolOptions.Actions.Take(12).ToArray();
+        settings214.Validate();
+        Check(PanelBindings.ValidId("mic")&&PanelBindings.ValidId("queue")&&!PanelBindings.ValidId("lock"),"gesture commands and no gesture lock");
+        Check(Transfers.Excluded("KeePassXC")&&Transfers.Excluded("1Password")&&Transfers.Excluded("")&&!Transfers.Excluded("notepad")&&
+            !Transfers.SafeText("123456")&&!Transfers.SafeText("password: sample")&&!Transfers.SafeText(new string('t',4097)),"exclude secrets, unknown sources and oversized text");
+        Transfers.Configure(settings214);
+        Check(Transfers.Run("clips",tools214)=="off"&&Transfers.Run("shots",tools214)=="off"&&!Transfers.CollectText("test","sample"),"both stores disabled");
+        tools214.History=tools214.Shots=true;Transfers.Configure(settings214);
+        for(int i=0;i<20;i++)Transfers.CollectText("notepad","private"+i);
+        var clip=Transfers.Texts().First()[0];
+        Check(Transfers.Texts().Length==15&&!Transfers.Run("clips",tools214).Contains("private"),"only approved excerpts leave Windows");
+        Transfers.Share(clip,true);
+        string clips=Transfers.Run("clips",tools214);
+        Check(clips.Contains("private19")&&!clips.Contains("private18"),"per-excerpt confirmation");
+        Func<string,string> ticket214=x=>(string)js.Deserialize<System.Collections.Generic.Dictionary<string,object>>(x)["ticket"];
+        string pin214="clips/"+ticket214(clips)+"/pin/"+clip;
+        Check(Transfers.Run(pin214,tools214)=="ok"&&Transfers.Run(pin214,tools214)=="stale","one-use ticket");
+        using(var bmp=new Bitmap(60,40))for(int i=0;i<10;i++)Transfers.Picture(bmp);
+        var shots=js.Deserialize<Library214>(Transfers.Run("shots",tools214));
+        Check(shots.entries.Length==8&&shots.entries[0].thumb.StartsWith("data:image/jpeg;base64,")&&
+            Transfers.Run("shots/"+shots.ticket+"/preview/"+shots.entries[1].id,tools214).StartsWith("data:image/jpeg;base64,"),"gallery limit and preview");
+        Check(Transfers.Run("shots/"+shots.ticket+"/delete/"+shots.entries[0].id+"."+shots.entries[1].id,tools214)=="ok"&&Transfers.Count==6&&
+            Transfers.Run("shots/"+ticket214(Transfers.Run("shots",tools214))+"/undo/0",tools214)=="ok"&&Transfers.Count==8,"gallery multiselect and undo");
+        Transfers.Locked=true;
+        Check(Transfers.Run("shots",tools214)=="locked","no snapshots on lock");
+        Transfers.Locked=false;settings214.Active=1;Transfers.Configure(settings214);
+        Check(Transfers.Count==0&&Transfers.Texts().Length==0,"profile switch clears gallery and history");
         var controls211=DeckConfig.Initial(0);
         var legacy212=new PanelBindings{Hand=new[]{"capture","mute","waiting","recent"},OnlyIn=new[]{"a","","b",""}};
         legacy212.Validate();legacy212.Validate();

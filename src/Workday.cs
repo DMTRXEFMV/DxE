@@ -180,7 +180,7 @@ internal static class Workday {
             var recent=events.Where(e=>last.ContainsKey(e.key)).Take(50).Select(e=>new{id=e.id,key=e.key,name=last[e.key].name,phase=e.phase,at=e.at,signal=e.signal}).ToArray();
             return new JavaScriptSerializer().Serialize(new{session=session,at=checkedAt,serial=serial,events=recent,summary=summary,
                 names=last.Values.Where(t=>changedKeys.Contains(t.key)).Select(t=>new{key=t.key,name=t.name,phase=t.phase,unread=t.unread,at=t.at}).ToArray(),
-                running=last.Values.Count(r=>r.phase=="run"),asking=last.Values.Count(r=>r.phase=="ask"),
+                fresh=last.Values.Count(r=>r.unread),running=last.Values.Count(r=>r.phase=="run"),asking=last.Values.Count(r=>r.phase=="ask"),
                 remaining=limitEnd>now&&now-limitTime<=600?(double?)(100-used):null,reset=limitEnd});
         }
     }

@@ -74,6 +74,8 @@ internal sealed partial class StudioWindow {
         string fixture=Encoding.UTF8.GetString(Looks.Resource("demo.js"))
             .Replace("DEMO_PAGE",ModeRule.Codes[tabIndex]).Replace("DEMO_ICONS",js.Serialize(icons))
             .Replace("DEMO_ART",js.Serialize(posters)).Replace("DEMO_MOTION","false");
+        var opt=cfg.Tools[cfg.Active];
+        fixture+="\nsample.deck.tools=Object.assign(sample.deck.tools,"+js.Serialize(new{ribbon=opt.Ribbon,flags=opt.Flags,swipe=opt.Swipe,volume=opt.PlayerVolume,covers=opt.Covers,size=opt.Size})+");";
         fixture+="\nsample.deck.accent="+cfg.Accent+";sample.deck.font="+cfg.Face+";sample.deck.clock="+cfg.Clock+
             ";sample.power={enabled:false,display:"+js.Serialize(pref.Public())+"};\n";
         string boot="setInterval(tick,1050);tick();";

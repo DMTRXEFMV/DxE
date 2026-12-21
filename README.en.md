@@ -5,7 +5,7 @@
 **Turn an Android phone or tablet into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.13.0](https://img.shields.io/badge/D%C3%97E-2.13.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.13.0)
+[![Release 2.14.0](https://img.shields.io/badge/D%C3%97E-2.14.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.14.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,11 +18,25 @@
 
 </div>
 
-> **Windows 2.13.0 · Android 2.13.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.14.0 · Android 2.14.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
+
+## D×E 2.14.0 · Quick controls
+
+Swipe up from the bottom edge to mute a microphone, adjust output volume, start a timer, or return to a recent window. The ribbon opens over the current tab. In the Windows **Команды** section, choose up to twelve actions per profile and set the input device.
+
+[![Eight controls with separate mic and system volume sliders](docs/images/ribbon.png)](docs/images/ribbon.png)
+
+| Pinned player | Lightshot gallery |
+|---|---|
+| [![Player below ten tasks](docs/images/dock.png)](docs/images/dock.png) | [![Multi-select screenshot viewer](docs/images/gallery.png)](docs/images/gallery.png) |
+
+Tap **Плеер** for playback controls and the title to switch sessions. Under Tasks, jump to the next chat that needs attention or go back to the last one. Windows stores prompt templates and sends only their labels and groups to the panel. Pasting never presses Enter.
+
+Clipboard history and the screenshot gallery are **off by default**. Enable them separately under **Команды → Обмен**. Each text excerpt requires explicit approval on the PC before it appears on the phone. [Setup and limitations in Russian](docs/QUICK.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.14.0)
 
 ## D×E 2.13.0 · Workday
 
@@ -38,7 +52,7 @@ Hold a task to set a position, reminder or completion alert. Tap the clock icon 
 
 Tap the hand and **Запустить** to reuse your camera settings. Open **Сценарии** in Windows to set startup and event rules per profile, disable collection or clear local counters.
 
-[Workday guide in Russian](docs/WORKDAY.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.13.0)
+[Workday guide in Russian](docs/WORKDAY.md) · [2.13.0 release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.13.0)
 
 ## D×E 2.12.0 · Gesture tuning and away mode
 
@@ -52,7 +66,7 @@ Drag the camera frame, calibrate it using two poses and adjust the hold time for
 | --- | --- |
 | ![Per-pose timing](docs/images/hand-speed.png) | ![Presence controls](docs/images/hand-away.png) |
 
-Keep one hand on the mouse. Tap **Скрин** to select a region in [Lightshot](https://app.prntscr.com/en/hotkeys.html) or hold for a three- or five-second delay. When the capture window is recognised, copy, save and cancel controls appear on the panel. **Плеер** opens the Windows session picker. Hold it for compact playback controls. The master mute indicator follows the current Windows output.
+Keep one hand on the mouse. Tap **Скрин** to select a region in [Lightshot](https://app.prntscr.com/en/hotkeys.html) or hold for a three- or five-second delay. When the capture window is recognised, copy, save and cancel controls appear on the panel. Tap the music note for the mini-player. Hold it to pick a Windows session. The master mute indicator follows the current Windows output.
 
 | Lightshot controls | Gesture assignments |
 | --- | --- |
@@ -60,7 +74,7 @@ Keep one hand on the mouse. Tap **Скрин** to select a region in [Lightshot]
 
 ### Optional gesture preview
 
-Install Android 2.13.0. The camera starts off. Tap the hand, choose **Жесты**, adjust your hand and region under **Рамка**, then tap **Проверить с камерой**. Training never executes commands. Once you explicitly enable gestures, hold a raised index finger for Lightshot, a fist for mute, a V for tasks awaiting attention, or a thumbs-up for recent windows. Remove your hand before repeating a command. To require an open palm first, turn off **Все четыре жеста без ладони** in Windows. Tap the highlighted hand and choose **Выключить** to stop or select a pause of 5, 15 or 60 minutes.
+Install Android 2.14.0. The camera starts off. Tap the hand, choose **Жесты**, adjust your hand and region under **Рамка**, then tap **Проверить с камерой**. Training never executes commands. Once you explicitly enable gestures, hold a raised index finger for Lightshot, a fist for mute, a V for tasks awaiting attention, or a thumbs-up for recent windows. Remove your hand before repeating a command. To require an open palm first, turn off **Все четыре жеста без ладони** in Windows. Tap the highlighted hand and choose **Выключить** to stop or select a pause of 5, 15 or 60 minutes.
 
 Processing runs locally on Android. Frames stay in memory. Configure bindings and foreground app filters per profile in **Режимы → Жесты и кнопки**. Long-press a task to link its chat. Recognition speed depends on the device. [Test method and limitations](docs/GESTURES.md).
 
@@ -224,7 +238,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.13.0 includes Android client 2.13.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.14.0 includes Android client 2.14.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

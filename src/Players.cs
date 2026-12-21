@@ -62,6 +62,30 @@ internal static class Players {
             prev=Has(c,"Previous"),next=Has(c,"Next"),toggle=Has(c,playing?"Pause":"Play")||Has(c,"PlayPauseToggle"),
             seek=Has(c,"PlaybackPosition")&&to>from,length=Math.Max(0,to-from),pos=Math.Min(Math.Max(0,to-from),Math.Max(0,pos-from))};
     }
+    static readonly Dictionary<string,string> covers=new Dictionary<string,string>();
+    static readonly Dictionary<string,string> tracks=new Dictionary<string,string>();
+    static string Cover(object meta){
+        try{
+            object thumb=Get(meta,"Thumbnail");if(thumb==null)return "";
+            Type streamType=Type.GetType("Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType=WindowsRuntime",true);
+            object stream=Await(Call(thumb,"OpenReadAsync"),streamType);
+            var ext=Type.GetType("System.IO.WindowsRuntimeStreamExtensions, System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",true);
+            var method=ext.GetMethods().First(a=>a.Name=="AsStreamForRead"&&a.GetParameters().Length==1);
+            using(var src=(System.IO.Stream)method.Invoke(null,new[]{stream}))
+            using(var ms=new System.IO.MemoryStream()){
+                byte[] buffer=new byte[16384];int n;
+                while((n=src.Read(buffer,0,buffer.Length))>0){
+                    if(ms.Length+n>3000000)return "";
+                    ms.Write(buffer,0,n);
+                }
+                ms.Position=0;
+                using(var bitmap=System.Drawing.Image.FromStream(ms,false,false)){
+                    if((long)bitmap.Width*bitmap.Height>12000000)return "";
+                    return Transfers.Preview(bitmap,160);
+                }
+            }
+        }catch{return "";}
+    }
     internal static volatile bool Playing;
     static int probing;
     static DateTime next;
@@ -74,7 +98,7 @@ internal static class Players {
             finally{System.Threading.Interlocked.Exchange(ref probing,0);}
         });
     }
-    internal static string Read(){
+    internal static string Read(bool withArt=false){
         lock(gate)try{
             var now=DateTime.UtcNow;
             var sessions=All();
@@ -87,9 +111,14 @@ internal static class Players {
                     meta=Await(Call(s,"TryGetMediaPropertiesAsync"),W("MediaProperties"));
                 }catch{}
                 items.Add(Row(s,id,meta));next[id]=s;
+                if(withArt&&meta!=null){
+                    string key=Text(meta,"Artist")+"\n"+Text(meta,"Title");
+                    if(!tracks.ContainsKey(id)||tracks[id]!=key){tracks[id]=key;covers[id]=Cover(meta);}
+                }
             }catch{}
             handles=next;last=now;
-            return new JavaScriptSerializer().Serialize(new{items=items});
+            foreach(var k in covers.Keys.Except(next.Keys).ToArray()){tracks.Remove(k);covers.Remove(k);}
+            return new JavaScriptSerializer().Serialize(new{items=items,covers=withArt?covers:null});
         }catch{manager=null;handles.Clear();return "null";}
     }
     internal static string Command(object session,string command,Func<object,string,object[],bool> send){

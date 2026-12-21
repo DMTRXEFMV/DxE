@@ -1,8 +1,11 @@
 // Static fixture injected into offline previews. It never talks to ADB or the local host.
 const sample = {
+  mic:{level:83,mute:false,peak:32},shots:8,
   actions:{nonce:'preview',ready:true,playing:true,capture:false},sound:{level:43,mute:false},
   build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
+    tools:{flags:[true,true,true,true,true,true,true],history:true,shots:true,covers:true,volume:true,
+      phrases:['Продолжить','Согласовать','Только план','Обновить документацию'].map((label,i)=>({label,group:i===3?'Выпуск':'Работа'}))},
     collect:true,profile:'STUDIO-PC',workdays:31,routine:{Do:['off','off','off','off','off','summary','off'],Delay:[0,0,0,0,0,0,0],If:[0,0,0,0,0,0,0],Low:10,Night:22},
     active: 0, rev: 'demo', labels: true, arrows: true, accent: 3, font: 0, clock: 0,
     scene: 1, art:{glance:true,rate:0}, favorites:[{kind:"prev",name:"Назад"},{kind:"play",name:"Пуск / пауза"},{kind:"next",name:"Далее"}], gpu:true, quiet:true, motion: true, night: false, fps: true, alerts: true, check: true, pinned: true,
@@ -76,7 +79,21 @@ api = async (path, method='GET') => {
     return sample.actions.capture?'shot':'ok'
   }
   if(path.startsWith('playback/'))return 'ok';
-  if(path==='players')return JSON.stringify({items:[
+  if(path.startsWith('tool/demo/')){
+    const [kind,ticket,cmd,id]=path.slice(10).split('/');
+    if(kind==='mic'||kind==='sound'){
+      if(ticket==='mute'||ticket==='unmute')sample[kind].mute=ticket==='mute';
+      else sample[kind].level=+ticket;
+      return JSON.stringify(sample[kind])
+    }
+    const art=Object.values(demoArt).filter(Boolean);
+    if(cmd==='preview')return art[Number(id)%art.length]||'';
+    if(cmd)return 'ok';
+    const entries=kind==='shots'?Array.from({length:8},(_,i)=>({id:String(i),time:'16:'+pad(24-i*3),pin:i===0,thumb:art[i%art.length]||sampleIcons[0],width:1600,height:720})):
+      [{id:'demo',text:'Проверь результат и подведи итоги.',time:'16:23',pin:true}];
+    return JSON.stringify({entries,ticket:'demo',canPaste:true,count:entries.length});
+  }
+  if(path==='players')return JSON.stringify({covers:{m1:Object.values(demoArt).filter(Boolean)[0]},items:[
     {id:'m1',app:'Яндекс Музыка',title:'Огни города',artist:'Ночная смена',playing:true,prev:true,next:true,toggle:true,seek:true,length:259,pos:108},
     {id:'m2',app:'Chrome',title:'YouTube · Горы с высоты',artist:'Видео',playing:false,prev:false,next:true,toggle:true,seek:true,length:602,pos:7}
   ]});

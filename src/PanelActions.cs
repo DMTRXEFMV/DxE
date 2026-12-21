@@ -35,8 +35,8 @@ public sealed class PanelBindings {
         Quick=new[]{"capture","players"};Hand=new[]{"waiting","mute","capture","recent"};
         OnlyIn=new[]{"","","",""};
     }
-    internal static readonly string[] Ids={"off","capture","delay","players","play","mute","waiting","recent","favorite","deck","ai","tracker","calc","downloads","calendar"};
-    internal static readonly string[] Titles={"Отключено","Скрин","Скрин · 3 с","Плеер","Пуск / пауза","Звук","Ждут меня","Окна","Мой чат","Пульт","Codex","Задачи","Калькулятор","Загрузки","Календарь"};
+    internal static readonly string[] Ids={"off","capture","delay","players","play","mute","waiting","recent","favorite","deck","ai","tracker","calc","downloads","calendar","mic","ribbon","templates","queue","previous","shots"};
+    internal static readonly string[] Titles={"Отключено","Скрин","Скрин · 3 с","Плеер","Пуск / пауза","Звук","Ждут меня","Окна","Мой чат","Пульт","Codex","Задачи","Калькулятор","Загрузки","Календарь","Микрофон","Шторка","Шаблоны","Следующая","Назад в чат","Снимки"};
     internal static bool ValidId(string id){return Ids.Contains(id)||Regex.IsMatch(id??"",@"\Atile[0-8]\z");}
     internal static string Title(string id,Tile[] tiles){
         if(id=="")return "Как в Windows";
@@ -81,6 +81,7 @@ internal static class PanelActions {
     [StructLayout(LayoutKind.Sequential)]struct Rect {internal int x,y,r,b;}
     static readonly object gate=new object();
     static long lastShot,lastHand;
+    internal static volatile int openedMs;
     static IntPtr shot,scopeWindow;
     static uint scopePid;
     static int scopeLayer;
@@ -170,6 +171,7 @@ internal static class PanelActions {
         return shot==h;
     }
     static long Now {get{return Stopwatch.GetTimestamp()*1000L/Stopwatch.Frequency;}}
+    internal static bool Paste(){return Keys(512+86);}
     static bool Keys(int key){
         if(new[]{16,17,18,91,92,key&255}.Any(k=>(GetAsyncKeyState(k)&0x8000)!=0))return false;
         var seq=new List<byte>();
@@ -187,7 +189,18 @@ internal static class PanelActions {
             if(hot==0||!Running())return "absent";
             if(hot!=expected)return "changed";
             if(Now-lastShot<1600||ShotWindow(GetForegroundWindow())||!Keys(hot))return "busy";
-            lastShot=Now;shot=IntPtr.Zero;return "shot";
+            lastShot=Now;openedMs=0;shot=IntPtr.Zero;Transfers.Arm();
+            long start=lastShot;
+            System.Threading.ThreadPool.QueueUserWorkItem(_=>{
+                for(int i=0;i<80;i++){
+                    System.Threading.Thread.Sleep(25);
+                    lock(gate){
+                        if(lastShot!=start)return;
+                        if(Overlay()){openedMs=(int)(Now-start);return;}
+                    }
+                }
+            });
+            return "shot";
         }
     }
     // Opaque, short-lived tickets. Consume before dispatch and never replay on reconnect.
@@ -207,7 +220,7 @@ internal static class PanelActions {
             if(tickets.Count>=24)tickets.Clear();
             string nonce=Guid.NewGuid().ToString("N");tickets.Add(nonce,new Ticket{At=now,Window=h,Pid=pid,Rev=revision,Layer=layer});
             int hot=Hotkey();bool changed=hot!=cfg.ShotKey;
-            return new{nonce=nonce,scope=scope,layer=layer,labels=labels,capture=Overlay(),changed=changed,ready=hot!=0&&!changed&&Running(),playing=Players.Playing};
+            return new{nonce=nonce,scope=scope,layer=layer,labels=labels,capture=Overlay(),changed=changed,openedMs=openedMs,ready=hot!=0&&!changed&&Running(),playing=Players.Playing};
         }
     }
     internal static string EventTitle(DeckConfig cfg,string key,int i){
@@ -227,6 +240,7 @@ internal static class PanelActions {
             if(command=="copy"||command=="save"||command=="cancel"){
                 if(!Overlay()||shot!=ticket.Window||GetForegroundWindow()!=shot)return "stale";
                 if(!Keys(command=="cancel"?27:512+(command=="copy"?67:83)))return "busy";
+                if(command!="copy")Transfers.Disarm();
                 shot=IntPtr.Zero;lastShot=0;return "ok";
             }
             if(Overlay())return "busy";

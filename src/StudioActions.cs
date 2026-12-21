@@ -26,7 +26,7 @@ internal sealed partial class StudioWindow {
         L(page,"Страница "+(handLogPage+1)+" из "+(max+1),5,416,276,34,10,true);
         if(handLogPage>0)B(page,"Новее",405,416,140,34,()=>{handLogPage--;Draw();});
         if(handLogPage<max)B(page,"Старее",555,416,149,34,()=>{handLogPage++;Draw();});
-        feedback.Text="Журнал хранится в памяти до перезапуска. Отклик измеряется на телефоне.";
+        feedback.Text=PanelActions.openedMs>0?"Команда ПК → область Lightshot   /   "+PanelActions.openedMs+" мс":"Журнал хранится в памяти до перезапуска. Отклик измеряется на телефоне.";
     }
     void ActionsPage(){
         if(showHandLog){HandLog();return;}

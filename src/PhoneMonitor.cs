@@ -308,7 +308,7 @@ partial class DeckHost {
     static void QueueConnect(){ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void Standby(bool sync){
         if(!MonitorOn||mode!=1||String.IsNullOrEmpty(token))return;
-        Workday.Disconnect(true);paused=true;page="";
+        Workday.Disconnect(true);paused=true;PurgeTransfers();page="";
         var id=token;
         Action request=()=>{
             try{
@@ -347,7 +347,12 @@ partial class DeckHost {
             }
         }
     }
+    static void PurgeTransfers(){
+        if(settingsContext!=null)settingsContext.Post(_=>Transfers.Clear(),null);
+    }
     static void LockEvent(object sender,SessionSwitchEventArgs e){
+        if(e.Reason==SessionSwitchReason.SessionLock){Transfers.Locked=true;PurgeTransfers();}
+        if(e.Reason==SessionSwitchReason.SessionUnlock)Transfers.Locked=false;
         if(e.Reason==SessionSwitchReason.SessionLock||e.Reason==SessionSwitchReason.SessionUnlock)
             Workday.Presence(true,e.Reason==SessionSwitchReason.SessionLock,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         if(!Options.Enabled)return;
