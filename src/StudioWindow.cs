@@ -18,8 +18,8 @@ internal sealed partial class StudioWindow : Form {
     Color back,nav,surface,ink,muted,accent;
     readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
     readonly Timer timer=new Timer{Interval=1200};
-    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны","Сценарии","Команды"};
-    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны","Сценарии","Команды"};
+    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны","Сценарии","Команды","Конструктор","Пространства"};
+    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны","Сценарии","Команды","Конструктор","Пространства"};
     static Color C(string code){return ColorTranslator.FromHtml(code);}
     void ResetControls(Control ctrl){
         while(ctrl.Controls.Count>0){
@@ -35,7 +35,7 @@ internal sealed partial class StudioWindow : Form {
     }
     public StudioWindow(DeckConfig cfg,GameData g,Action<DeckConfig,GameData> commit){
         d=cfg;games=g;apply=commit;Looks.Style();
-        Text="D×E   /   Настройки     "+DeckHost.Version();
+        Text="TaktDex   /   Настройки     "+DeckHost.Version();
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
@@ -65,12 +65,12 @@ internal sealed partial class StudioWindow : Form {
         edge=C(d.Light?"#c5cedd":"#424f64");
         muted=C(d.Light?"#526176":"#afbdd1");accent=C(Looks.Colors[d.Accent]);BackColor=back;
         bar=new SurfacePanel{Bounds=R(0,0,202,613),BackColor=nav};Controls.Add(bar);
-        var logo=L(bar,"D×E",22,13,157,49,17);
+        var logo=L(bar,"TaktDex",22,13,157,49,17);
         using(var stream=new MemoryStream(Looks.Resource("logo.png")))using(var image=Image.FromStream(stream))logo.Image=new Bitmap(image);
         var mark=logo.Image;logo.Disposed+=(s,e)=>mark.Dispose();
         for(int i=0;i<pages.Length;i++){
-            int j=i;var b=B(bar,pages[i],11,61+i*35,179,32,()=>Navigate(j),tab==j);
-            b.Glyph=j==6?10:j==7?11:j==8?12:j==9?10:j==10?12:j==11?0:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
+            int j=i;var b=B(bar,pages[i],11,58+i*30,179,28,()=>Navigate(j),tab==j);
+            b.Glyph=j==6?10:j==7?11:j==8?12:j==9?10:j==10?12:j==11?0:j==12?0:j==13?3:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
             b.ForeColor=tab==i?(d.Light?ink:accent):muted;
         }
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
@@ -87,14 +87,14 @@ internal sealed partial class StudioWindow : Form {
             feedback.Text=DeckConfig.Titles[d.Active]+"  /  Кнопка "+(slot+1).ToString("00")+"  ·  Выберите программу по названию или EXE";
             B(this,"Отмена",753,550,175,44,BackToDeck);
         }else B(this,"Сохранить",753,550,175,44,Save,true);
-        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;case 8:if(actionSettings)ActionsPage();else ModePage();break;case 9:ScreenPage();break;case 10:DayPage();break;case 11:ToolsPage();break;}
+        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;case 8:if(actionSettings)ActionsPage();else ModePage();break;case 9:ScreenPage();break;case 10:DayPage();break;case 11:ToolsPage();break;case 12:DeskPage();break;case 13:SpacesPage();break;}
         RefreshState();ResumeLayout(true);
         Invalidate(true);
     }
     void Save(){SaveChanges();}
     bool SaveChanges(){
         try{apply(DeckConfig.Read(d.Json()),new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<GameData>(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(games)));Say("Настройки сохранены. Панель обновится по USB.");return true;}
-        catch(Exception ex){MessageBox.Show(this,ex.Message,"D×E",MessageBoxButtons.OK,MessageBoxIcon.Information);return false;}
+        catch(Exception ex){MessageBox.Show(this,ex.Message,"TaktDex",MessageBoxButtons.OK,MessageBoxIcon.Information);return false;}
     }
     void StyleChangedNow(){
         try{DeckHost.SaveAppearance(d);Draw();Say("Оформление сохранено и передано панели.");}
@@ -300,7 +300,7 @@ internal sealed partial class StudioWindow : Form {
         L(page,"При простое",369,251,150,34,10,true);
         Select(idle.Select(minutes).ToArray(),Array.IndexOf(idle,d.ArtDelay),521,251,183,i=>d.ArtDelay=idle[i]);
         L(page,"Поля без часов",5,292,150,34,10,true);
-        Select(new[]{"Чёрные","Размытие","Графит D×E"},d.ArtFill,158,292,182,i=>d.ArtFill=i);
+        Select(new[]{"Чёрные","Размытие","Графит TaktDex"},d.ArtFill,158,292,182,i=>d.ArtFill=i);
         SmallSwitch("Экономичный режим",369,292,d.ArtEco,x=>d.ArtEco=x);
         SmallSwitch("Движение и видео",5,335,d.Animate,x=>d.Animate=x);
         SmallSwitch("Затемнять ночью",369,335,d.Night,x=>d.Night=x);
@@ -453,8 +453,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.14.0",5,269,690,37,12);
-        L(page,"Свайп снизу открывает шторку. В «Командах» настройте микрофон, плеер, шаблоны, галерею Lightshot и передачу выбранного текста. В «Задачах» можно переходить к следующему чату.",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.15.0",5,269,690,37,12);
+        L(page,"D×E теперь называется TaktDex. В «Конструкторе» соберите панель из секций и откройте сводку телефона. В «Пространствах» свяжите чаты с программами и настройте фокус.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

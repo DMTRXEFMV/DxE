@@ -23,6 +23,12 @@ const sample = {
 };
 const sampleIcons = DEMO_ICONS, demoArt=DEMO_ART, demoMotion=DEMO_MOTION;
 if(!demoMotion)sample.deck.motion=false;
+sample.deck.desk={blocks:['clock','device','limits','tasks','apps'],reverse:false,silent:true,minutes:25,allowed:[1,2,3,4,5,6,7,8]};
+sample.focus={mode:'idle',left:0,quiet:false};
+const demoLinks={one:[1,4,3],two:[7,2],three:[4,1],four:[6,4],five:[2,3],six:[8]};
+let demoEnd=0;
+function demoPhone(){window.tdDevice(516,1850,87,325,124,true,false,0,60,0)}
+demoPhone();setInterval(demoPhone,3000);
 if(sample.page==='deck-preview')sample.game.row={id:'demo',buttons:[{name:'Назад',kind:'keys',hint:'Alt+Left'},{name:'Вернуть вкладку',kind:'keys',hint:'Ctrl+Shift+T'},{name:'Найти',kind:'keys',hint:'Ctrl+F'}]};
 if(demoMotion&&sample.page==='art-preview'){
  const slugs=['','neon','relay','','leo','foundry'];
@@ -55,9 +61,23 @@ if(demoMotion&&sample.page==='art-preview'){
  }
 }
 api = async (path, method='GET') => {
+  if(path==='device-cpu')return '51';
+  if(path.startsWith('tool/demo/space/')){
+    const parts=path.split('/'),key=parts[3],cmd=parts[4];
+    if(cmd==='open')return 'demo';
+    if(cmd.startsWith('bind'))demoLinks[key]=Array.from(cmd.slice(4),Number);
+    return 'ok'
+  }
+  if(path.startsWith('tool/demo/focus/')){
+    const f=sample.focus,op=path.split('/')[3];
+    if(op==='reset')Object.assign(f,{mode:'idle',left:0,quiet:false});
+    if(op==='pause')Object.assign(f,{mode:'pause',quiet:false});
+    if(op==='start'){demoEnd=Date.now()+1000*(f.mode==='pause'?f.left:sample.deck.desk.minutes*60);f.mode='run';f.quiet=sample.deck.desk.silent}
+    return 'ok'
+  }
   if(path.startsWith('day/')){
     const at=Math.floor(Date.now()/1000);
-    const events=['Импорт товаров','Тесты API','Дизайн витрины','Расчёт доставки','D×E · Панель','Документация'].map((name,i)=>({
+    const events=['Импорт товаров','Тесты API','Дизайн витрины','Расчёт доставки','TaktDex · Панель','Документация'].map((name,i)=>({
       key:['five','three','two','ship','one','four'][i],name,phase:['ask','err','done','done','run','run'][i],at:at-(i+1)*82,id:10-i,signal:0
     }));
     return JSON.stringify({at,session:'demo',serial:11,events,names:events,running:3,asking:1,remaining:52,
@@ -111,31 +131,36 @@ api = async (path, method='GET') => {
   const now=new Date(), ts=Math.floor(now.getTime()/1000);
   if(path.startsWith('poster/'))return demoArt[path.split('/')[1]]||'';
   if (path === 'state') {
+    const f=sample.focus;
+    if(f.mode==='run'){
+      f.left=Math.max(0,Math.ceil((demoEnd-Date.now())/1000));
+      if(!f.left){f.mode='done';f.quiet=false}
+    }
     sample.time=pad(now.getHours())+':'+pad(now.getMinutes());
     return JSON.stringify(sample);
   }
   if (path === 'icons/demo') return JSON.stringify(sampleIcons);
   if (path === 'analytics') {
-    const rows=['D×E · Сенсорная панель','Дизайн магазина','Новый сайт','Переезд проекта','Документация API','Тесты приложения','Настройка среды']
+    const rows=['TaktDex · Сенсорная панель','Дизайн магазина','Новый сайт','Переезд проекта','Документация API','Тесты приложения','Настройка среды']
       .map((name,i)=>({name,key:'c'+i,tokens:[2841650,1550228,720920,486020,308930,201428,85654][i],busy:i===0}));
     return JSON.stringify({rows,total:rows.reduce((n,x)=>n+x.tokens,0),count:rows.length,at:ts-12})
   }
   if (path === 'codex') return JSON.stringify({
     tasks:[
-      {key:'one',busy:true,name:'D×E · Панель',pinned:true,time:ts-41,used:160000,capacity:250000},
+      {key:'one',busy:true,name:'TaktDex · Панель',pinned:true,time:ts-41,used:160000,capacity:250000},
       {key:'two',busy:false,unread:true,name:'Дизайн витрины',pinned:true,time:ts-12,used:47500,capacity:250000},
       {key:'three',busy:false,phase:'err',name:'Тесты API',pinned:true,time:ts-146,used:210000,capacity:250000},
       {key:'four',busy:true,name:'Документация',pinned:false,time:ts-82,used:77500,capacity:250000},
       {key:'five',busy:false,phase:'ask',name:'Импорт товаров',time:ts-92,used:122500,capacity:250000},
       {key:'six',busy:true,name:'Заставка',time:ts-63,used:67500,capacity:250000}
-    ].map((t,i)=>({...t,slot:t.pinned?i:-1,since:ts-[480,12,146,340,185,72][i],phase:t.phase||(t.busy?'run':'done'),canOpen:true})),
+    ].map((t,i)=>({...t,links:demoLinks[t.key]||[],slot:t.pinned?i:-1,since:ts-[480,12,146,340,185,72][i],phase:t.phase||(t.busy?'run':'done'),canOpen:true})),
     tracker:[
       ['five','Импорт товаров','ask',3,49],['three','Тесты API','err',9,84],
       ['two','Дизайн витрины','done',1,19],['ship','Расчёт доставки','done',7,82],
-      ['one','D×E · Панель','run',0,64],['four','Документация','run',4,31],
+      ['one','TaktDex · Панель','run',0,64],['four','Документация','run',4,31],
       ['six','Заставка','run',11,27],['shop','Карточка товара','done',19,74],
       ['move','Переезд ноутбука','stop',28,16],['report','Обзор за неделю','done',46,33]
-    ].map(([key,name,phase,min,pct],i)=>({key,name,phase,at:ts-min*60,time:ts-min*60-8,
+    ].map(([key,name,phase,min,pct],i)=>({key,name,phase,links:demoLinks[key]||[],at:ts-min*60,time:ts-min*60-8,
       since:ts-[185,88,89,150,480,306,96,603,42,363][i],busy:phase==='run',unread:i===2||i===3,pinned:['one','two','three'].includes(key),
       used:pct*2500,capacity:250000,canOpen:true})).sort((a,b)=>b.at-a.at),
     forecast:{average:14,balance:18,days:[12,16,6,null,null,null,null].map((spent,i)=>({date:'2026-12-'+(14+i),work:i<5,spent}))},

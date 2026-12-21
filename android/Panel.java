@@ -25,6 +25,7 @@ public class Panel extends Activity {
     private final Runnable monitor=new Runnable(){public void run(){
         if(!foreground||resting||isFinishing()||isDestroyed())return;
         sendHeat();
+        reportDevice();
         if(SystemClock.elapsedRealtime()-playbackAt>=9000){
             playbackAt=SystemClock.elapsedRealtime();
             web.evaluateJavascript("window.dxeIndicators ? window.dxeIndicators() : []",
@@ -34,6 +35,25 @@ public class Panel extends Activity {
         }
         h.postDelayed(this,3000);
     }};
+    // Process time belongs to this Android process only. The WebView renderer runs separately.
+    private long sampledCpu=-1,sampledAt=-1;
+    private void reportDevice(){
+        if(web==null||energy==null||hands==null)return;
+        long now=SystemClock.elapsedRealtime(),cpu=android.os.Process.getElapsedCpuTime();
+        long elapsed=now-sampledAt;
+        int use=sampledAt<0||elapsed<900||elapsed>12000||cpu<sampledCpu?-1:
+            (int)Math.min(1000,Math.round((cpu-sampledCpu)*1000.0/elapsed/Math.max(1,Runtime.getRuntime().availableProcessors())));
+        sampledCpu=cpu;sampledAt=now;
+        long free=-1,total=-1;
+        try{
+            android.app.ActivityManager.MemoryInfo info=new android.app.ActivityManager.MemoryInfo();
+            ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(info);
+            free=info.availMem/1048576;total=info.totalMem/1048576;
+        }catch(RuntimeException ignored){}
+        String values=free+","+total+","+energy.percent()+","+energy.batteryTenths()+","+use+","+
+            hands.cameraActive()+","+guarded+","+systemHeat+","+refreshHz+","+memoryWarnings;
+        web.evaluateJavascript("window.tdDevice && window.tdDevice("+values+")",null);
+    }
     private String tools="[]";
     private void startMonitor(){
         h.removeCallbacks(monitor);
@@ -57,6 +77,7 @@ public class Panel extends Activity {
             out.println("pssKB="+android.os.Debug.getPss()+" heapKB="+((vm.totalMemory()-vm.freeMemory())/1024)
                 +" nativeKB="+(android.os.Debug.getNativeHeapAllocatedSize()/1024)+" warnings="+memoryWarnings+" lastPressure="+lastPressure);
             out.println("ui[online,ribbon,dock,library,entries]="+tools);
+            out.println("deviceSampleAgeMs="+(sampledAt<0?-1:SystemClock.elapsedRealtime()-sampledAt));
             out.println("displayHz="+refreshHz+" thermal="+systemHeat+" protection="+guarded+" active="+(foreground&&!resting));
             out.println("video[playing,frames,dropped,width,height]="+playback+" ageMs="+(SystemClock.elapsedRealtime()-playbackAt));
             return;
@@ -96,7 +117,7 @@ public class Panel extends Activity {
         notice=new TextView(this);
         notice.setGravity(Gravity.CENTER);notice.setTextColor(0xffd1fb62);
         notice.setTextSize(20);notice.setBackgroundColor(0xff101216);
-        notice.setText("D×E\n\nПодключите USB и запустите D×E на ПК\n\nОткрыть рабочий стол  ›");
+        notice.setText("TaktDex\n\nПодключите USB и запустите TaktDex на ПК\n\nОткрыть рабочий стол  ›");
         notice.setOnClickListener(v->startActivity(new Intent(this,Home.class)));
         root.addView(web);root.addView(notice);setContentView(root);
         WebSettings ws=web.getSettings();

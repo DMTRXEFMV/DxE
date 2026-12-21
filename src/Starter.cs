@@ -8,7 +8,7 @@ using System.Text;
 using System.Security.Cryptography;
 
 class Starter {
-    const string title="D×E";
+    const string title="TaktDex";
     static string root=Release.Root, cache=Release.Cache, feed;
     static string StatusFile=Path.Combine(root,"update.txt");
     static void Report(string s){

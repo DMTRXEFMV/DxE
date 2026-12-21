@@ -32,7 +32,7 @@ static class CodexStats {
         public long Length, Modified, ContextMs, LimitMs;
         public bool Worker,Compressed,Unread,LocalThread;
         public bool? Turn;
-        public long TurnAt,Updated;
+        public long TurnAt,Updated,TurnCursor;
         public string Phase;
         public long Activity {get{return Math.Max(Updated,Math.Max(ContextMs,TurnAt*1000));}}
         public string Id,Title,Section;
@@ -78,9 +78,37 @@ static class CodexStats {
     static readonly Regex StateEvent=new Regex(@"^\{""timestamp"":""([^""]+)"",.{0,135}""type"":""event_msg"",""payload"":\{""type"":""(task_started|task_complete|turn_aborted|task_cancelled|task_failed|turn_failed)""",RegexOptions.CultureInvariant);
     // Only explicit request/reply markers count as a question. Silence is never a signal.
     static readonly Regex Question=new Regex(@"^\{""timestamp"":""([^""]+)"",.{0,100}""type"":""response_item"",""payload"":\{""type"":""(?:function_call"",[^{}]{0,160}""name"":""request_user_input_async""|message"",[^{}]{0,120}""role"":""user"",""content"":\[\{""type"":""input_text"",""text"":""<send_user_message_question_reply>)");
-    // Seek backwards to a lifecycle event, including past large tool outputs. Never extract message bodies.
+    // Only search the appended bytes after the initial pass. Keep the unsearched prefix
+    // when a long-running turn starts beyond the recent window, even across a live append.
+    const long TurnWindow=32L*1024*1024;
     static void FindTurn(FileStream f,Sample m,Sample old){
-        long pos=m.Length,stop=old!=null&&old.Length<m.Length&&old.Turn!=null?Math.Max(0,old.Length-512):Math.Max(0,m.Length-32*1024*1024);
+        bool append=old!=null&&old.Modified>0&&old.Length<m.Length;
+        long from=append?Math.Max(0,old.Length-512):0;
+        long stop=Math.Max(from,m.Length-TurnWindow);
+        ScanTurn(f,m,m.Length,stop);
+        if(append&&stop==from&&m.Turn==null){
+            m.Turn=old.Turn;m.TurnAt=old.TurnAt;m.Phase=old.Phase;m.TurnCursor=old.TurnCursor;
+        }
+    }
+    // Bound the extra I/O for all sessions together. A marker is authoritative only
+    // after scanning all newer records. A recent token count alone cannot imply "running".
+    static void ResumeTurns(){
+        long budget=128L*1024*1024;
+        foreach(var m in samples.Values.Where(s=>!s.Worker&&s.Turn==null&&s.TurnCursor>0)
+                .OrderByDescending(s=>s.Activity).ThenByDescending(s=>s.Modified)){
+            if(budget<=0)break;
+            try{
+                using(var f=new FileStream(m.Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+                    if(f.Length<m.Length)continue;
+                    long pos=m.TurnCursor,stop=Math.Max(0,pos-budget);
+                    budget-=pos-stop;
+                    ScanTurn(f,m,pos,stop);
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+    }
+    // Seek backwards to a lifecycle event, including past large tool outputs.
+    static void ScanTurn(FileStream f,Sample m,long pos,long stop){
         byte[] block=new byte[(int)Math.Min(131072+512,m.Length)];
         while(pos>stop){
             long start=Math.Max(stop,pos-131072);
@@ -98,11 +126,11 @@ static class CodexStats {
                 string kind=hit.Groups.Count>2?hit.Groups[2].Value:"";
                 m.Phase=kind==""?(prefix.Contains("<send_user_message_question_reply>")?"run":"ask"):
                     kind=="task_started"?"run":kind=="task_complete"?"done":kind.EndsWith("failed")?"err":"stop";
-                m.Turn=m.Phase=="run"||m.Phase=="ask";m.TurnAt=when.ToUnixTimeSeconds();return;
+                m.Turn=m.Phase=="run"||m.Phase=="ask";m.TurnAt=when.ToUnixTimeSeconds();m.TurnCursor=0;return;
             }
             pos=start;
         }
-        if(old!=null&&old.Length<m.Length){m.Turn=old.Turn;m.TurnAt=old.TurnAt;m.Phase=old.Phase;}
+        m.TurnCursor=stop;
     }
     static bool? Busy(Sample m){
         if(m.Phase=="ask")return false;
@@ -288,7 +316,7 @@ static class CodexStats {
         string phase=busy==null?"none":m.Phase;
         if(m.LocalThread)editable[m.Key]=m.Path;
         if(m.LocalThread)visible[m.Key]=m.Id;
-        return new{key=m.Key,favorite=m.LocalThread&&!String.IsNullOrEmpty(m.Id)&&Paths.Equals(cfg.Bindings[cfg.Active].Favorite,m.Id),pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
+        return new{key=m.Key,links=m.LocalThread?cfg.Desk.Links(m.Id,cfg.Profiles[cfg.Active]):new int[0],favorite=m.LocalThread&&!String.IsNullOrEmpty(m.Id)&&Paths.Equals(cfg.Bindings[cfg.Active].Favorite,m.Id),pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
             phase=phase,since=phase=="run"||phase=="ask"?m.TurnAt:0,at=m.Activity/1000,muted=opt!=null&&opt.Muted,alias=(pin??opt)==null?null:(pin??opt).Label,
             position=opt==null?0:opt.Position,alarm=opt==null?0:opt.RemindAt,signal=opt==null?0:opt.Signal,
             watching=opt!=null&&Workday.Watching(m.Key,opt.WatchFrom),
@@ -348,7 +376,9 @@ static class CodexStats {
         foreach(var m in pool)if(journal.Contains(m.Key))visible[m.Key]=m.Id;
         var tracker=pool.Where((m,i)=>i<10||held.Contains(m.Path)||m.Unread&&m.Turn!=true||Busy(m)==true||m.Phase=="ask"||m.Phase=="err")
             .Select(m=>Card(m,config.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path)),config)).ToArray();
-        return new JavaScriptSerializer().Serialize(new{tasks=cards,tracker=tracker,forecast=forecast,hidden=hidden.Count,sound=config.TaskSound,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
+        // Keep configured spaces reachable after their chat leaves the recent ten.
+        var spaces=pool.Where(m=>config.Desk.HasSpace(m.Id)).Select(m=>Card(m,config.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path)),config)).ToArray();
+        return new JavaScriptSerializer().Serialize(new{tasks=cards,tracker=tracker,spaces=spaces,forecast=forecast,hidden=hidden.Count,sound=config.TaskSound,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
             first=limits==null?null:limits.First,second=limits==null?null:limits.Second});
     }
     // Do not call Poll here: a background check must never play the chat sound.
@@ -382,7 +412,7 @@ static class CodexStats {
             if(json=="null")return json;
             var fresh=new HashSet<string>(samples.Values.Where(m=>m.LocalThread&&!m.Worker&&m.Unread&&m.Turn!=true&&
                 !cfg.Tracker.Any(o=>Paths.Equals(o.File,m.Path)&&(o.Muted||o.Hidden||o.Signal!=0))).Select(m=>m.Id),Paths);
-            if(cfg.TaskSound&&!Workday.Silent&&unreadKeys!=null&&DateTime.UtcNow-lastPoll<TimeSpan.FromSeconds(20)&&fresh.Except(unreadKeys).Any())
+            if(cfg.TaskSound&&!FocusSession.Quiet&&!Workday.Silent&&unreadKeys!=null&&DateTime.UtcNow-lastPoll<TimeSpan.FromSeconds(20)&&fresh.Except(unreadKeys).Any())
                 try{System.Media.SystemSounds.Asterisk.Play();}catch{}
             unreadKeys=fresh;lastPoll=DateTime.UtcNow;
             return json;
@@ -419,6 +449,7 @@ static class CodexStats {
             }
             samples[path]=m;
         }
+        ResumeTurns();
         cache=Compose(samples.Values,cfg,DateTimeOffset.UtcNow.ToUnixTimeSeconds(),ref previous);
         selected=cfg;next=DateTime.UtcNow.AddSeconds(5);
     }
@@ -510,6 +541,7 @@ static class CodexStats {
     }
     public class Choice {
         public string File,Title,Section,Start,Measured;
+        internal string Thread;
         public bool? Busy;
         public bool Compressed;
         public string Text {get{return (Busy==true?"●  ":"")+Title+"   ·   "+(Compressed?"Сжатый журнал":Measured);}}
@@ -520,7 +552,7 @@ static class CodexStats {
                 Update(cfg);
                 return samples.Values.Where(m=>!m.Worker&&(m.Modified>0||m.Compressed)).OrderByDescending(m=>Busy(m)==true).ThenByDescending(m=>m.ContextMs)
                     .ThenByDescending(m=>m.Path).Select(m=>new Choice{
-                    File=m.Path,Title=String.IsNullOrEmpty(m.Title)?Started(m.Path):m.Title,Section=m.Section??"Без раздела",
+                    Thread=m.LocalThread?m.Id:null,File=m.Path,Title=String.IsNullOrEmpty(m.Title)?Started(m.Path):m.Title,Section=m.Section??"Без раздела",
                     Busy=Busy(m),Start=Started(m.Path),Compressed=m.Compressed,
                     Measured=m.ContextMs==0?"Нет замера":DateTimeOffset.FromUnixTimeMilliseconds(m.ContextMs).LocalDateTime.ToString("dd.MM HH:mm:ss")
                 }).ToArray();

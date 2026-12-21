@@ -40,7 +40,8 @@ internal sealed partial class StudioWindow {
             Select(names,Array.IndexOf(DeckConfig.FavoriteKinds,display.Favorites[n]),5+i*237,85,224,j=>{display.Favorites[n]=DeckConfig.FavoriteKinds[j];d.Displays[key]=display;});
         }
         L(page,"Предпросмотр",5,144,392,39,13);
-        Select(ModeRule.Titles.Take(6).ToArray(),screenTab,429,144,275,i=>screenTab=i);
+        int[] modes=Enumerable.Range(0,ModeRule.Codes.Length).Where(i=>ModeRule.Codes[i]!="keep").ToArray();
+        Select(modes.Select(i=>ModeRule.Titles[i]).ToArray(),Array.IndexOf(modes,screenTab),429,144,275,i=>screenTab=modes[i]);
         for(int i=0;i<4;i++){
             int n=i;
             B(page,ScreenSizes[n],5+i*177,195,168,39,()=>{screenIndex=n;Draw();},n==screenIndex);
@@ -74,6 +75,7 @@ internal sealed partial class StudioWindow {
         string fixture=Encoding.UTF8.GetString(Looks.Resource("demo.js"))
             .Replace("DEMO_PAGE",ModeRule.Codes[tabIndex]).Replace("DEMO_ICONS",js.Serialize(icons))
             .Replace("DEMO_ART",js.Serialize(posters)).Replace("DEMO_MOTION","false");
+        fixture+="\nsample.deck.desk="+js.Serialize(cfg.Desk.Public(DeckConfig.Initial(0).Profiles[0]))+";sample.deck.desk.allowed=[1,2,3,4,5,6,7,8];";
         var opt=cfg.Tools[cfg.Active];
         fixture+="\nsample.deck.tools=Object.assign(sample.deck.tools,"+js.Serialize(new{ribbon=opt.Ribbon,flags=opt.Flags,swipe=opt.Swipe,volume=opt.PlayerVolume,covers=opt.Covers,size=opt.Size})+");";
         fixture+="\nsample.deck.accent="+cfg.Accent+";sample.deck.font="+cfg.Face+";sample.deck.clock="+cfg.Clock+
@@ -83,9 +85,9 @@ internal sealed partial class StudioWindow {
             .Replace("sessionStorage.session=token;history.replaceState(null,'','/');","")
             .Replace("<head>","<head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:\">")
             .Replace(boot,fixture+boot);
-        return "<!doctype html><html lang='ru'><meta charset='utf-8'><title>D×E · Предпросмотр · "+ScreenSizes[size]+
+        return "<!doctype html><html lang='ru'><meta charset='utf-8'><title>TaktDex · Предпросмотр · "+ScreenSizes[size]+
             "</title><style>body{margin:0;display:grid;place-items:center;height:100vh;background:#080b0f;overflow:hidden}iframe{position:absolute;left:50%;top:50%;border:0;transform-origin:top left}</style>"+
-            "<iframe sandbox='allow-scripts' title='D×E' width='"+viewW[size]+"' height='"+viewH[size]+"'></iframe>"+
+            "<iframe sandbox='allow-scripts' title='TaktDex' width='"+viewW[size]+"' height='"+viewH[size]+"'></iframe>"+
             "<script>const f=document.querySelector('iframe');function fit(){f.style.transform='scale('+Math.min(innerWidth/f.width,innerHeight/f.height)+') translate(-50%,-50%)'}"+
             "onresize=fit;fit();f.srcdoc=new TextDecoder().decode(Uint8Array.from(atob('"+Convert.ToBase64String(Encoding.UTF8.GetBytes(inner))+"'),v=>v.charCodeAt(0)));</script></html>";
     }

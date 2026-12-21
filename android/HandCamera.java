@@ -53,6 +53,7 @@ final class HandCamera {
         this.owner=owner;this.web=web;this.root=root;
     }
     private static long now(){return SystemClock.elapsedRealtime();}
+    boolean cameraActive(){return active!=null && pauseUntil==0;}
     String stats(){
         return "camera="+(pauseUntil>0?"paused":active==null?"off":practice?"practice":"live")+" frames="+frames+
             " recognitions="+detected+" elapsedMs="+(active==null?0:now()-started)+" previews="+previews+" crops="+crops+" latencyMs="+latency+" away="+absent+" departures="+departures+" returns="+returns;

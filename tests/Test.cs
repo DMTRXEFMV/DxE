@@ -8,9 +8,9 @@ internal sealed partial class StudioWindow {
     internal void VerifyLayout(){
         foreach(int dpi in new[]{96,120,144,168}){
             SizeEditor(dpi,new Rectangle(0,0,3200,1800));
-            for(int i=0;i<20;i++){
-                Navigate(i>=15?11:i<10?i:i==10?8:i==11?3:i==12?0:10);
-                if(i>=15)toolTab=i-15;
+            for(int i=0;i<22;i++){
+                Navigate(i>=20?i-8:i>=15?11:i<10?i:i==10?8:i==11?3:i==12?0:10);
+                if(i>=15&&i<20)toolTab=i-15;
                 if(i==10)actionSettings=true;
                 if(i==11)editingSchedule=true;
                 if(i==12)editingFlow=true;
@@ -120,7 +120,7 @@ class Checks {
         Func<string,string> title=x=>"A long program name\nthat will fit the tile";
         var w=new ExistingWindow.Window{Class="",Path=self,ProcessId="",AppId="",WebId=""};
         var own=RunningApps.Identify(w,false,self,title);
-        Check(own.Button.Target==@"C:\DxE\DxE.exe"&&own.Button.Name=="D×E"&&own.Matches("dxe"),"D×E pins stable launcher outside versioned directory");
+        Check(own.Button.Target==@"C:\DxE\DxE.exe"&&own.Button.Name=="TaktDex"&&own.Matches("dxe"),"TaktDex pins stable launcher outside versioned directory");
         w.Path=@"C:\Apps\Alpha.exe";
         var exe=RunningApps.Identify(w,false,self,title);
         Check(exe.Button.Name.Length<=22&&DeckConfig.Problem(exe.Button,false)==null&&exe.Matches("ALPHA.exe")&&exe.Matches("LONG"),"file name or product search, validation and caption length");
@@ -401,11 +401,41 @@ class Checks {
         DailyStats.Clear();Workday.Reset();
         Check(!File.Exists(file)&&Workday.Feed(at).Contains("\"events\":[]"),"clear local counters and event log");
     }
+    static void CheckDesk(){
+        var data=DeckConfig.Initial(0);
+        data.Validate();
+        Check(data.Desk.Blocks.SequenceEqual(new[]{"clock","device","limits","tasks","apps"})&&data.Desk.Minutes==25&&data.Desk.Silence,"approved sections and focus defaults");
+        var tiles=data.Profiles[0];
+        tiles[1]=new Tile("Site","url"){Target="https://example.org/private"};
+        string thread="local-private-thread";
+        Check(!data.Desk.Assign(thread,tiles,new[]{1,1})&&!data.Desk.Assign(thread,tiles,new[]{-1})&&!data.Desk.Assign(thread,tiles,new[]{8})&&
+            !data.Desk.Assign(thread,tiles,new[]{0,1,2,3,4,5}),"reject repeated, foreign, non-launch and excessive workspace slots");
+        Check(data.Desk.Assign(thread,tiles,new[]{1,0})&&data.Desk.HasSpace(thread),"bind two local buttons");
+        var saved=DeckConfig.Read(data.Json());
+        Check(!saved.Json().Contains(thread)&&!saved.PublicState("rev").Contains("private")&&!saved.PublicState("rev").Contains("Spaces"),"no chat or executable targets in layout payload");
+        tiles=saved.Profiles[0];var tmp=tiles[1];tiles[1]=tiles[3];tiles[3]=tmp;
+        Check(saved.Desk.Links(thread,tiles).SequenceEqual(new[]{3,0}),"workspace follows a moved button");
+        tiles[3].Target="https://example.org/replaced";
+        Check(saved.Desk.Links(thread,tiles).SequenceEqual(new[]{0})&&!saved.Panels[1].HasSpace(thread),"no implicit target replacement or profile crossover");
+        Check(saved.Desk.Assign(thread,tiles,new int[0])&&!saved.Desk.HasSpace(thread),"remove a workspace");
+        var old=new DailyTotals{date="2026-12-20",modes=new[]{1,2,3,4,5,6}};
+        Check(old.Valid()&&old.modes.Length==10&&old.modes[5]==6&&old.modes[9]==0,"preserve pre-2.15 daily totals");
+        long total,idle;
+        Check(DeckHost.CpuCounters("cpu  10 5 7 110 3 2 4 1 11 0",out total,out idle)&&total==142&&idle==113&&
+          !DeckHost.CpuCounters("cpu 2 3 ? 5 6",out total,out idle),"phone CPU counts include iowait and exclude guest duplication");
+        FocusSession.Configure(data.Desk,true);
+        Check(FocusSession.Do("start",data.Desk)=="ok"&&FocusSession.Quiet&&FocusSession.Do("start",data.Desk)=="busy","focus session and double tap");
+        Check(FocusSession.Do("pause",data.Desk)=="ok"&&!FocusSession.Quiet&&FocusSession.Do("start",data.Desk)=="ok"&&FocusSession.Quiet,"pause and resume focus");
+        Check(FocusSession.Do("reset",data.Desk)=="ok"&&!FocusSession.Quiet,"reset restores notifications");
+        data.Desk.Silence=false;
+        Check(FocusSession.Do("start",data.Desk)=="ok"&&!FocusSession.Quiet,"respect opt-out for focus silence");
+        FocusSession.Configure(data.Desk,true);
+    }
     [STAThread]static void Main(string[] args){
         StudioWindow.EnableDpi();
         Application.EnableVisualStyles();
         string dir=Path.GetFullPath(args[0]);
-        CheckAmbient(dir);CheckSwitches(dir);CheckWorkday(dir);
+        CheckDesk();CheckAmbient(dir);CheckSwitches(dir);CheckWorkday(dir);
         DeckConfig.Config=Path.Combine(dir,"test.json");
         var c=DeckConfig.Initial(0);
         c.Save();
@@ -489,9 +519,16 @@ class Checks {
         File.AppendAllText(Path.Combine(home,"session_index.jsonl"),js.Serialize(new{id=8.ToString("D36"),thread_name="Split session"})+"\n");
         Func<string,string> turn=name=>js.Serialize(new{timestamp=now.ToString("o"),ordinal=500,type="event_msg",payload=new{type=name}})+"\n";
         File.WriteAllText(split,js.Serialize(new{type="session_meta",payload=new{id=8.ToString("D36")}})+"\n"+turn("task_started")+new string('x',650000)+"\n"+metric(-1,500,0));
+        // Simulate a restart during a long turn, with the marker outside the recent scan.
+        using(var largeTurn=new FileStream(split,FileMode.Append,FileAccess.Write)){
+            largeTurn.SetLength(largeTurn.Length+34L*1024*1024);
+        }
+        File.AppendAllText(split,"\n"+metric(-1,500,0));
         var settings=DeckConfig.Initial(0);
         settings.Pins[0]=new CodexPin{File=split};
         Check(board(settings).tasks[0].busy==true&&!CodexStats.Read(settings).Contains("Split session"),"working status past large output with default title privacy");
+        File.AppendAllText(split,metric(0,540,0));
+        Check(board(settings).tasks[0].phase=="run","long turn survives a new usage reading without scanning earlier output again");
         settings.ShowTitles=true;
         Check(board(settings).tasks[0].name=="Split session","two IDs use metadata ID instead of trailing ID");
         File.AppendAllText(split,turn("task_complete"));
@@ -636,6 +673,28 @@ class Checks {
         Transfers.Configure(settings214);
         Check(Transfers.Run("clips",tools214)=="off"&&Transfers.Run("shots",tools214)=="off"&&!Transfers.CollectText("test","sample"),"both stores disabled");
         tools214.History=tools214.Shots=true;Transfers.Configure(settings214);
+        var panelA=ToolOptions.PanelTag("testA");var panelB=ToolOptions.PanelTag("testB");
+        Check(!Transfers.AcceptShot("lightshot",panelA),"keyboard screenshots require opt-in");
+        tools214.KeyboardPanel=tools214.TextPanel=panelA;Transfers.Configure(settings214);
+        Check(Transfers.AcceptShot("lightshot",panelA)&&!Transfers.AcceptShot("lightshot",panelB)&&!Transfers.AcceptShot("other",panelA)&&
+            !settings214.PublicState("1").Contains(panelA),"only the paired panel can receive keyboard Lightshot copies");
+        Transfers.CollectText("notepad","Local note",panelB);
+        Check(!Transfers.Run("clips",tools214).Contains("Local note"),"a different phone cannot see automatic copies");
+        Check(!Transfers.AutoText("Код входа 123 567")&&!Transfers.AutoText("123456")&&!Transfers.AutoText("Пароль для сайта")&&
+            !Transfers.AutoText("Api_key: sample")&&!Transfers.AutoText("sample29!")&&Transfers.AutoText("Черновик готов"),
+            "filter likely codes and passwords before automatic display");
+        Transfers.CollectText("notepad","Черновик готов",panelA);
+        var visible=Transfers.Run("clips",tools214);
+        var liveTicket=(string)js.Deserialize<System.Collections.Generic.Dictionary<string,object>>(visible)["ticket"];
+        Transfers.CollectText("notepad","Вторая строка",panelA);
+        var clipRefresh=Transfers.Run("clips/"+liveTicket+"/sync/0",tools214);
+        Check(visible.Contains("Черновик готов")&&clipRefresh.Contains("Вторая строка")&&clipRefresh.Contains(liveTicket)&&Transfers.VisibleTexts==2,
+            "refreshing the open drawer keeps the original paste ticket");
+        Transfers.Share(Transfers.Texts().First()[0],false);
+        Transfers.CollectText("notepad","Вторая строка",panelA);
+        Check(!Transfers.Run("clips",tools214).Contains("Вторая строка"),"manual hide survives repeated copying");
+        tools214.KeyboardPanel=tools214.TextPanel=null;Transfers.Configure(settings214);
+        Check(Transfers.VisibleTexts==0&&!Transfers.AcceptShot("lightshot",panelA),"withdraw device consent and clear shared history");
         for(int i=0;i<20;i++)Transfers.CollectText("notepad","private"+i);
         var clip=Transfers.Texts().First()[0];
         Check(Transfers.Texts().Length==15&&!Transfers.Run("clips",tools214).Contains("private"),"only approved excerpts leave Windows");

@@ -19,6 +19,13 @@ public sealed class ToolOptions {
     public bool Swipe {get;set;}
     public bool History {get;set;}
     public bool Shots {get;set;}
+    // Local, per-profile consent. Neither the USB identifier nor its tag is sent to WebView.
+    public string TextPanel {get;set;}
+    public string KeyboardPanel {get;set;}
+    internal static string PanelTag(string id){
+        return String.IsNullOrEmpty(id)?"":Download.Hash(System.Text.Encoding.UTF8.GetBytes("TaktDex panel\n"+id));
+    }
+    internal static bool Matches(string saved,string tag){return !String.IsNullOrEmpty(tag)&&saved==tag;}
     public bool Covers {get;set;}
     public bool PlayerVolume {get;set;}
     public int Size {get;set;}
@@ -39,6 +46,8 @@ public sealed class ToolOptions {
     internal void Validate(){
         if(Ribbon==null||Ribbon.Length<1||Ribbon.Length>12||Ribbon.Distinct().Count()!=Ribbon.Length||Ribbon.Except(Actions).Any())
             throw new FormatException("Выберите от 1 до 12 разных кнопок шторки.");
+        foreach(string tag in new[]{TextPanel,KeyboardPanel})
+            if(!String.IsNullOrEmpty(tag)&&(tag.Length!=64||!tag.All(Uri.IsHexDigit)))throw new FormatException("Заново выберите устройство для обмена.");
         if(Flags==null||Flags.Length!=Lights.Length||Size<0||Size>2||Input==null||Input.Length>512)
             throw new FormatException("Проверьте параметры панели.");
         if(Phrases==null||Phrases.Count>20||Phrases.Any(p=>p==null||String.IsNullOrWhiteSpace(p.Label)||p.Label.Length>32||

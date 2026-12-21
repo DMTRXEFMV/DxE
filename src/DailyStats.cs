@@ -8,14 +8,16 @@ using System.Web.Script.Serialization;
 // Local totals only. No chat identifiers, window titles, URLs or content go to disk.
 public sealed class DailyTotals {
     public string date;
-    public int[] modes=new int[6],tiles=new int[18],hands=new int[4],latency=new int[4],reasons=new int[9],hours=new int[24],buttons=new int[10];
+    public int[] modes=new int[10],tiles=new int[18],hands=new int[4],latency=new int[4],reasons=new int[9],hours=new int[24],buttons=new int[10];
     public int limited,charge=-1,starts,done,errors,parallel,seconds,timed,connected,camera,video,loss,boot,bootSamples,peak,wrong,shots,windows,active,returns;
     public double? spent;
     public long reset,measured;
     public bool Valid(){
         DateTime ignored;
+        // 2.14 and older stored the first six tabs. Keep their accumulated time.
+        if(modes!=null&&modes.Length==6)Array.Resize(ref modes,10);
         return DateTime.TryParseExact(date,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out ignored)&&
-            modes!=null&&modes.Length==6&&tiles!=null&&tiles.Length==18&&hands!=null&&hands.Length==4&&
+            modes!=null&&modes.Length==10&&tiles!=null&&tiles.Length==18&&hands!=null&&hands.Length==4&&
             latency!=null&&latency.Length==4&&reasons!=null&&reasons.Length==9&&hours!=null&&hours.Length==24&&buttons!=null&&buttons.Length==10;
     }
     static void Add(int[] to,int[] values){for(int i=0;i<to.Length;i++)to[i]+=values[i];}

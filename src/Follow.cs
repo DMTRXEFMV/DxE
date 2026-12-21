@@ -13,8 +13,8 @@ public sealed class ModeRule {
             rules.Add(new ModeRule{Exe=exe,Page="keep",Row=QuickAction.Preset(exe=="Code"?2:exe=="Spotify"?3:1)});
         return rules;
     }
-    internal static readonly string[] Codes={"deck","ai","tracker","analytics","game","art","keep"};
-    internal static readonly string[] Titles={"Пульт","Codex","Задачи","Аналитика","Игры","Фон","Без смены"};
+    internal static readonly string[] Codes={"deck","ai","tracker","analytics","game","art","keep","focus","panel","health","spaces"};
+    internal static readonly string[] Titles={"Пульт","Codex","Задачи","Аналитика","Игры","Фон","Без смены","Фокус","Моя панель","Сводка телефона","Пространства"};
     internal bool Valid(){
         return !String.IsNullOrWhiteSpace(Exe)&&Exe.Length<=128&&Exe.IndexOfAny(Path.GetInvalidFileNameChars())<0
             &&Games.Normal(Exe.Trim()).Length>0&&Codes.Contains(Page)&&(Row==null||Row.Length==3&&Row.All(a=>a!=null&&a.Valid()));

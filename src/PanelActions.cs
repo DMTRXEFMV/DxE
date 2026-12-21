@@ -151,7 +151,7 @@ internal static class PanelActions {
     }
     internal static string Status(int expected){
         int now=Hotkey();
-        return !Running()?"Запустите Lightshot":now==0?"Проверьте клавишу области в Lightshot":expected!=0&&expected!=now?"Изменено на "+KeyName(now)+" · подтвердите в D×E":"Lightshot · "+KeyName(now);
+        return !Running()?"Запустите Lightshot":now==0?"Проверьте клавишу области в Lightshot":expected!=0&&expected!=now?"Изменено на "+KeyName(now)+" · подтвердите в TaktDex":"Lightshot · "+KeyName(now);
     }
     static string App(IntPtr h){
         try{uint id;GetWindowThreadProcessId(h,out id);using(var p=Process.GetProcessById((int)id))return p.ProcessName;}catch{return "";}

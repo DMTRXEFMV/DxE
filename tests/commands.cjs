@@ -22,3 +22,25 @@ assert.equal(run('libSelection.add("b").add("a");previewSelection().join()'),'b,
 assert.ok(run('library={canPaste:false};!textPage(false,[{text:"<script>",time:"10:00",id:"x"}]).includes("<script>")'));
 assert.ok(run('d.tools.flags=Array(7).fill(false);toolBadges().length===0'));
 console.log("OK selection order, escaped clipboard and optional indicators");
+
+// The phone sees one entry per openable thread, even when it is on multiple pages.
+run('ai={tasks:[{key:"one",canOpen:true}],tracker:[{key:"one",canOpen:true},{key:"two",canOpen:true},{key:"hidden"}],spaces:[{key:"three",canOpen:true}]}');
+assert.equal(run('tdList().map(t=>t.key).join()'),'one,two,three');
+assert.equal(run('tdSelect="three";tdCurrent().key'),'three');
+assert.equal(run('tdSelect="removed";tdCurrent().key'),'one');
+assert.equal(run('tdOptions().blocks.join()'),'clock,device,limits,tasks,apps');
+assert.equal(run('tdCountdown()'),'25:00');
+assert.equal(run('info.focus={mode:"pause",left:77};tdCountdown()'),'01:17');
+assert.equal(run('tdPct({used:300,capacity:250})'),100);
+assert.equal(run('tdPct({used:0,capacity:0})'),null);
+console.log("OK Codex spaces, section defaults and focus countdown");
+
+// Stale CPU or Android samples must never masquerade as current measurements.
+run('online=false;window.tdDevice(724,1777,90,351,17,false,false,0,60,0);tdCpu=18;tdCpuStamp=Date.now()');
+assert.equal(run('tdCpuValue()'),null);
+assert.equal(run('online=true;tdCpuValue()'),18);
+assert.ok(run('tdHealth().includes("724 МиБ")&&tdHealth().includes("35,1 °C")&&tdHealth().includes("1,7%")'));
+assert.equal(run('tdCpuStamp-=11000;tdCpuValue()'),null);
+assert.equal(run('tdReading.time-=12000;tdFresh()'),null);
+assert.ok(run('tdHealth().includes("Нет свежих данных")&&!tdHealth().includes("724 МиБ")'));
+console.log("OK health data, offline state and sample expiry");

@@ -27,14 +27,15 @@ internal static class Transfers {
         internal string id=Guid.NewGuid().ToString("N"),time=DateTime.Now.ToString("HH:mm"),text,thumb;
         internal byte[] png;
         internal int width,height;
-        internal bool pin,shared;
+        internal bool pin,shared,revoked;
     }
     static readonly List<Entry> bank=new List<Entry>(),trash=new List<Entry>();
     static uint sequence;
     static long until;
     static int profile=-1;
     internal static volatile bool Locked;
-    internal static volatile int Count;
+    internal static volatile int Count,VisibleTexts,Changes;
+    static string textPanel,keyboardPanel;
     internal static volatile bool Gallery;
     static readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=4000000};
     static string App(IntPtr h){
@@ -58,12 +59,13 @@ internal static class Transfers {
         return true;
     }
     internal static void Clear(){
-        bank.Clear();trash.Clear();Count=0;sequence=GetClipboardSequenceNumber();until=0;ticket=null;
+        bank.Clear();trash.Clear();Updated();sequence=GetClipboardSequenceNumber();until=0;ticket=null;
         System.Threading.Interlocked.Exchange(ref armed,0);
     }
     internal static void Configure(DeckConfig cfg){
         var opt=cfg.Tools[cfg.Active];
-        if(profile!=cfg.Active||Gallery!=opt.Shots||history!=opt.History)Clear();
+        if(profile!=cfg.Active||Gallery!=opt.Shots||history!=opt.History||textPanel!=opt.TextPanel||keyboardPanel!=opt.KeyboardPanel)Clear();
+        textPanel=opt.TextPanel;keyboardPanel=opt.KeyboardPanel;
         profile=cfg.Active;Gallery=opt.Shots;history=opt.History;
     }
     static bool history;
@@ -71,8 +73,35 @@ internal static class Transfers {
     static long armed;
     internal static void Disarm(){System.Threading.Interlocked.Exchange(ref armed,0);}
     internal static void Arm(){if(Gallery)System.Threading.Interlocked.Exchange(ref armed,Now+120000);}
-    internal static bool CollectText(string owner,string value){
-        return history&&!Excluded(owner)&&SafeText(value)&&!bank.Any(x=>x.text==value)&&Add(new Entry{text=value});
+    // A standalone secret can look like ordinary prose. Automatic sharing is always opt-in.
+    internal static bool AutoText(string value){
+        if(!SafeText(value))return false;
+        string s=value.Trim();
+        if(Regex.IsMatch(s,@"(?i)парол|код\s*(из|для|вход|доступ|подтверж)|одноразов|секрет|токен|password|passphrase|passcode|secret|private[ _-]?key|api[ _-]?key|access[ _-]?token|authorization|bearer\s|(?:^|\W)(?:otp|pin|2fa|mfa|cvv|cvc|pwd|token|пин)(?:\W|$)|://[^/\s:]+:[^/\s]+@|eyJ[a-z0-9_-]{8,}\."))return false;
+        if(Regex.IsMatch(s,@"(?<!\d)(?:\d[ \t-]?){4,19}(?!\d)|\b[a-fA-F0-9]{24,}\b|[A-Za-z0-9_+/=-]{36,}"))return false;
+        if(!s.Any(Char.IsWhiteSpace)&&s.Length>=6&&s.Any(Char.IsLetter)&&
+            (s.Any(Char.IsDigit)||s.Any(c=>"!@#$%^&*+=?".Contains(c))||s.Skip(1).Any(Char.IsUpper)))return false;
+        return true;
+    }
+    internal static bool CollectText(string owner,string value,string tag=""){
+        if(!history||Excluded(owner)||!SafeText(value))return false;
+        bool share=ToolOptions.Matches(textPanel,tag)&&AutoText(value);
+        var prior=bank.FirstOrDefault(x=>x.text==value);
+        if(prior!=null){
+            bank.Remove(prior);
+            bank.Insert(0,prior);
+            if(share&&!prior.revoked)prior.shared=true;
+            Updated();return true;
+        }
+        return Add(new Entry{text=value,shared=share});
+    }
+    static void Updated(){
+        Count=bank.Count(x=>x.png!=null);
+        VisibleTexts=bank.Count(x=>x.text!=null&&x.shared);
+        Changes++;
+    }
+    internal static bool AcceptShot(string owner,string tag){
+        return Gallery&&owner=="lightshot"&&(Now<System.Threading.Interlocked.Read(ref armed)||ToolOptions.Matches(keyboardPanel,tag));
     }
     static bool Add(Entry e){
         bool pic=e.png!=null;
@@ -81,7 +110,7 @@ internal static class Transfers {
             var last=list.LastOrDefault(x=>!x.pin);if(last==null)return false;
             bank.Remove(last);
         }
-        bank.Insert(0,e);Count=bank.Count(x=>x.png!=null);return true;
+        bank.Insert(0,e);Updated();return true;
     }
     static Bitmap Fit(Image image,int limit){
         double scale=Math.Min(1,limit/(double)Math.Max(image.Width,image.Height));
@@ -106,20 +135,39 @@ internal static class Transfers {
             return Add(new Entry{width=image.Width,height=image.Height,png=stream.ToArray(),thumb=Preview(image,180),shared=true});
         }
     }
+    internal static void Skip(){
+        sequence=GetClipboardSequenceNumber();Disarm();
+    }
+    static Image ClipboardImage(){
+        var bitmap=Clipboard.GetImage();
+        if(bitmap!=null)return bitmap;
+        using(var stream=Clipboard.GetData("PNG") as MemoryStream){
+            if(stream==null||stream.Length==0||stream.Length>8*1024*1024)return null;
+            stream.Position=0;
+            using(var src=Image.FromStream(stream)){
+                if((long)src.Width*src.Height>MaxPixels)return null;
+                return new Bitmap(src);
+            }
+        }
+    }
     internal static void Observe(){
         if(Now>until)trash.Clear();
         if(Locked||(!history&&!Gallery))return;
         uint n=GetClipboardSequenceNumber();if(n==0||n==sequence)return;
         try{
             string owner=App(GetClipboardOwner());
-            bool armedNow=Gallery&&Now<System.Threading.Interlocked.Read(ref armed);
-            if((history||armedNow&&owner=="lightshot")&&!Excluded(owner)&&Allowed()){
-                if(armedNow&&owner=="lightshot"&&Clipboard.ContainsImage()){
-                    using(var image=Clipboard.GetImage())if(n==GetClipboardSequenceNumber())Picture(image);
-                    System.Threading.Interlocked.Exchange(ref armed,0);
+            string tag=DeckHost.SharingPanel;
+            bool picture=AcceptShot(owner,tag);
+            if(tag!=""&&(history||picture)&&!Excluded(owner)&&Allowed()){
+                if(picture&&(Clipboard.ContainsImage()||Clipboard.ContainsData("PNG"))){
+                    using(var image=ClipboardImage()){
+                        if(n!=GetClipboardSequenceNumber())return;
+                        if(!Locked&&tag==DeckHost.SharingPanel&&Picture(image))Disarm();
+                    }
                 }else if(history&&!Excluded(App(GetForegroundWindow()))&&Clipboard.ContainsText()){
                     string text=Clipboard.GetText();
-                    if(n==GetClipboardSequenceNumber())CollectText(owner,text);
+                    if(n!=GetClipboardSequenceNumber())return;
+                    if(!Locked&&tag==DeckHost.SharingPanel)CollectText(owner,text,tag);
                 }
             }
             sequence=n;
@@ -129,7 +177,7 @@ internal static class Transfers {
         return bank.Where(x=>x.text!=null).Select(x=>new[]{x.id,x.time,x.text,x.shared?"✓":""}).ToArray();
     }
     internal static void Share(string id,bool consent){
-        var x=bank.Find(a=>a.id==id&&a.text!=null);if(x!=null)x.shared=consent;
+        var x=bank.Find(a=>a.id==id&&a.text!=null);if(x!=null){x.shared=consent;x.revoked=!consent;Updated();}
     }
     static string ticket,ticketKind;
     static IntPtr window,focus;
@@ -145,12 +193,16 @@ internal static class Transfers {
         return h!=IntPtr.Zero&&h==window&&!Excluded(app)&&focus!=IntPtr.Zero&&Focused(h,out pid)==focus&&pid==process&&
             (!codex||app=="codex")&&!Regex.IsMatch(app,"^(powershell|pwsh|cmd|windowsterminal|conhost|terminal|mintty|run|deckapp|wezterm|wsl|bash|ubuntu|putty)$");
     }
-    static string List(string kind,ToolOptions opt){
-        window=GetForegroundWindow();focus=Focused(window,out process);
-        ticketKind=kind;ticket=Guid.NewGuid().ToString("N");issued=Now;
+    static string List(string kind,ToolOptions opt,bool refresh=false){
+        if(!refresh){
+            window=GetForegroundWindow();focus=Focused(window,out process);
+            ticketKind=kind;ticket=Guid.NewGuid().ToString("N");issued=Now;
+        }
         bool shots=kind=="shots";
         var entries=bank.Where(x=>x.shared&&(x.png!=null)==shots&&kind!="templates");
-        return json.Serialize(new{ticket=ticket,canPaste=Target(kind=="templates"),undo=Now<until&&trash.Any(x=>(x.png!=null)==shots),
+        string tag=DeckHost.SharingPanel;
+        return json.Serialize(new{ticket=ticket,changes=Changes,autoText=ToolOptions.Matches(textPanel,tag),
+            keyboard=ToolOptions.Matches(keyboardPanel,tag),canPaste=Target(kind=="templates"),undo=Now<until&&trash.Any(x=>(x.png!=null)==shots),
             count=kind=="clips"?bank.Count(x=>x.text!=null):0,
             entries=entries.Select(x=>new{x.id,x.time,x.text,x.thumb,x.width,x.height,x.pin}).ToArray()});
     }
@@ -175,6 +227,7 @@ internal static class Transfers {
         bool pics=kind=="shots",template=kind=="templates";
         if(parts.Length!=4||parts[1]!=ticket||ticketKind!=kind||Now-issued>60000)return "stale";
         string cmd=parts[2];
+        if(cmd=="sync"&&!template&&parts[3]=="0")return List(kind,opt,true);
         if(cmd=="preview"&&pics){
             var x=bank.Find(a=>a.id==parts[3]&&a.png!=null);
             if(x==null)return "missing";
@@ -187,7 +240,7 @@ internal static class Transfers {
             trash.Clear();return "ok";
         }
         if(!template&&cmd=="clear"){
-            bank.RemoveAll(x=>(x.png!=null)==pics);trash.Clear();Count=bank.Count(x=>x.png!=null);return "ok";
+            bank.RemoveAll(x=>(x.png!=null)==pics);trash.Clear();Updated();return "ok";
         }
         string text=null;Entry[] items=null;
         if(template){
@@ -202,7 +255,7 @@ internal static class Transfers {
             if(cmd=="pin"){bool pin=items.Any(x=>!x.pin);foreach(var x in items)x.pin=pin;return "ok";}
             if(cmd=="delete"){
                 trash.Clear();trash.AddRange(items);until=Now+12000;
-                foreach(var x in items)bank.Remove(x);Count=bank.Count(x=>x.png!=null);return "ok";
+                foreach(var x in items)bank.Remove(x);Updated();return "ok";
             }
             if(!pics)text=String.Join(Environment.NewLine,items.Select(x=>x.text));
         }

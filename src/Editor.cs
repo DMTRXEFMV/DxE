@@ -34,10 +34,10 @@ class Editor: Form {
     }
     public Editor(DeckConfig model,Action<DeckConfig> onSave){
         data=model;apply=onSave;
-        AutoScaleMode=AutoScaleMode.None;BackColor=bg;Text="D×E   /   Настройка панели";
+        AutoScaleMode=AutoScaleMode.None;BackColor=bg;Text="TaktDex   /   Настройка панели";
         FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
         ClientSize=new Size(896,534);Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        var title=L(28,16,222,48,"D×E",32,true);title.Font=new Font("Segoe UI",32,FontStyle.Bold,GraphicsUnit.Pixel);
+        var title=L(28,16,222,48,"TaktDex",32,true);title.Font=new Font("Segoe UI",32,FontStyle.Bold,GraphicsUnit.Pixel);
         L(30,65,446,26,"Выберите профиль и кнопку на схеме.",16);
         for(int i=0;i<2;i++){
             int profile=i;
@@ -105,8 +105,8 @@ class Editor: Form {
     void Commit(){
         for(int p=0;p<2;p++)for(int i=0;i<9;i++){
             string err=DeckConfig.Problem(data.Profiles[p][i],p==data.Active);
-            if(err!=null){data.Active=p;pos=i;ShowTile();MessageBox.Show(this,err,"D×E");return;}
+            if(err!=null){data.Active=p;pos=i;ShowTile();MessageBox.Show(this,err,"TaktDex");return;}
         }
-        try{apply(data);Close();}catch(Exception e){MessageBox.Show(this,e.Message,"D×E");}
+        try{apply(data);Close();}catch(Exception e){MessageBox.Show(this,e.Message,"TaktDex");}
     }
 }

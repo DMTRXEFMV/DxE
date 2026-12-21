@@ -48,7 +48,7 @@ internal static class RunningApps {
         if(w==null||!Looks.LocalPath(w.Path)||!w.Path.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))return null;
         string path=w.Path,file=Path.GetFileName(path),kind="exe",target=path,title=null;
         if(Eq(path,self)||Eq(path,Launcher(self))){
-            target=Launcher(self);title="D×E";
+            target=Launcher(self);title="TaktDex";
         }else if(Eq(file,"explorer.exe")&&ExistingWindow.Matches(w,"files","",""))kind="files";
         else if(ExistingWindow.Matches(w,"calc","",""))kind="calc";
         else if(ExistingWindow.Matches(w,"codex","",""))kind="codex";
@@ -189,7 +189,7 @@ internal sealed partial class StudioWindow {
                 b.Image=Looks.Picture(item.Button);
                 string desc=item.Button.Kind=="exe"?item.Button.Target:
                             item.Button.Kind=="app"?"Приложение Windows":
-                            item.Button.Kind=="max"||item.Button.Kind=="telegram"?"Веб-приложение":"Встроенное действие D×E";
+                            item.Button.Kind=="max"||item.Button.Kind=="telegram"?"Веб-приложение":"Встроенное действие TaktDex";
                 b.AccessibleName=item.Title+"  "+item.File+"  "+desc;
                 b.Content=g=>{
                     if(b.Image!=null)ArtImage(g,b.Image,R(13,11,31,31));

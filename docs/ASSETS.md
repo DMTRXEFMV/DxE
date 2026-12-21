@@ -1,4 +1,4 @@
-# Материалы D×E
+# Материалы TaktDex
 
 [Главная](../README.md) · [Лицензия проекта](../LICENSE)
 
@@ -10,7 +10,7 @@
 - [BlazeFace Short Range](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector) для локального определения присутствия. В сборке используется [модель float16, версия 1](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite). Контрольная сумма закреплена в `build-android.ps1`.
 - [TensorFlow Lite](https://github.com/tensorflow/tensorflow/tree/v2.14.0/tensorflow/lite) и API 2.14.0 из Maven Central. Лицензии поставщика сохранены внутри APK в `assets/TFLITE-LICENSE.txt` и `assets/TFLITE-API-LICENSE.txt`. [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
-Утилита Lightshot устанавливается отдельно. Её исполняемые файлы в D×E не входят.
+Утилита Lightshot устанавливается отдельно. Её исполняемые файлы в TaktDex не входят.
 
 ## Живые фоны
 
@@ -47,7 +47,7 @@ Windows и Android используют одни и те же файлы из [a
 
 ## Значки и скриншоты
 
-В [src/assets](../src/assets) находятся знак D×E, кадры четырёх заставок и значки программ и сайтов. Для части веб-сервисов использованы контуры из [Simple Icons](https://github.com/simple-icons/simple-icons). Другие значки получены из приложений Windows и материалов соответствующих сервисов. Названия и логотипы обозначают доступные действия. Права на товарные знаки принадлежат их владельцам.
+В [src/assets](../src/assets) находятся [знак TaktDex «Контакт»](../src/assets/taktdex.svg), кадры четырёх заставок и значки программ и сайтов. Для части веб-сервисов использованы контуры из [Simple Icons](https://github.com/simple-icons/simple-icons). Другие значки получены из приложений Windows и материалов соответствующих сервисов. Названия и логотипы обозначают доступные действия. Права на товарные знаки принадлежат их владельцам.
 
 Снимки в [docs/images](images) показывают демонстрационную раскладку, вымышленное имя компьютера и тестовые показания. Данные для экрана телефона задаёт [demo.js](../tools/demo.js). Для предварительного просмотра выполните `.\tools\preview.ps1`.
 

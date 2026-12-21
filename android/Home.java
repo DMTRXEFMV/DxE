@@ -199,7 +199,7 @@ public final class Home extends Activity {
         ImageView mark=new ImageView(this);
         mark.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
         mark.setPadding(0,0,dp(7),0);strip.addView(mark,box(dp(38),dp(31),0));
-        TextView logo=label("D×E",20,WHITE);
+        TextView logo=label("TaktDex",17,WHITE);
         logo.setTypeface(ui,Typeface.BOLD);strip.addView(logo,box(WRAP,MATCH,0));
         power=label("",15,accent);power.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         strip.addView(power,box(0,MATCH,1));
@@ -209,7 +209,7 @@ public final class Home extends Activity {
         side.addView(time,box(MATCH,0,5));
         side.addView(clock("EEE, d MMMM",16,GRAY),box(MATCH,dp(25),0));
         side.addView(new Space(this),box(MATCH,0,2));
-        TextView panel=label("Панель D×E   ›",16,DARK);
+        TextView panel=label("Панель TaktDex   ›",16,DARK);
         panel.setTypeface(ui,Typeface.BOLD);
         action(panel,accent,v->launch(new Intent(this,Panel.class)));
         side.addView(panel,box(MATCH,dp(shortScreen?42:52),0));

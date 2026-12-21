@@ -7,31 +7,31 @@ SetCompressor /SOLID lzma
 !include "x64.nsh"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\DxE"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
-Name "D×E"
+Name "TaktDex"
 OutFile "..\dist\DxE-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\DxE"
-BrandingText "D×E  /  ${VERSION}"
+BrandingText "TaktDex  /  ${VERSION}"
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "D×E"
-VIAddVersionKey "FileDescription" "D×E Setup"
+VIAddVersionKey "ProductName" "TaktDex"
+VIAddVersionKey "FileDescription" "TaktDex Setup"
 VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 DMTRXEFMV"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "FileVersion" "${VERSION}.0"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "D×E  /  ${VERSION}"
-!define MUI_WELCOMEPAGE_TEXT "Сенсорный пульт для Windows.$\r$\n$\r$\nУстановка для текущего пользователя. При необходимости D×E загрузит Android Platform Tools с сайта Google (около 8 МБ).$\r$\n$\r$\nПрограмма проверяет GitHub Releases и обновляется автоматически. При подключении по USB она также проверяет установленный APK. Для первой установки воспользуйтесь меню Android в области уведомлений.$\r$\n$\r$\nЗакройте предыдущую версию D×E перед продолжением."
+!define MUI_WELCOMEPAGE_TITLE "TaktDex  /  ${VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "Сенсорный пульт для Windows.$\r$\n$\r$\nУстановка для текущего пользователя. При необходимости TaktDex загрузит Android Platform Tools с сайта Google (около 8 МБ).$\r$\n$\r$\nПрограмма проверяет GitHub Releases и обновляется автоматически. При подключении по USB она также проверяет установленный APK. Для первой установки воспользуйтесь меню Android в области уведомлений.$\r$\n$\r$\nЗакройте предыдущую версию TaktDex перед продолжением."
 !insertmacro MUI_PAGE_WELCOME
-!define MUI_LICENSEPAGE_TEXT_TOP "D×E — MIT. Условия Android SDK для подключения по USB:$\r$\nhttps://developer.android.com/studio/terms"
+!define MUI_LICENSEPAGE_TEXT_TOP "TaktDex — MIT. Условия Android SDK для подключения по USB:$\r$\nhttps://developer.android.com/studio/terms"
 !define MUI_LICENSEPAGE_TEXT_BOTTOM "Нажимая «Принимаю», вы соглашаетесь с условиями MIT и Android SDK. Если вы не согласны, отмените установку."
 !insertmacro MUI_PAGE_LICENSE "..\LICENSE"
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\DxE.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Запустить D×E"
+!define MUI_FINISHPAGE_RUN_TEXT "Запустить TaktDex"
 !define MUI_FINISHPAGE_SHOWREADME
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "Запускать при входе в Windows"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION EnableLogin
 !define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
-!define MUI_FINISHPAGE_TEXT "Панель доступна в меню «Пуск». Подключите телефон по USB и разрешите отладку только для доверенного ПК.$\r$\n$\r$\nДля первой установки APK откройте значок D×E рядом с часами и выберите «Android · APK»."
+!define MUI_FINISHPAGE_TEXT "Панель доступна в меню «Пуск». Подключите телефон по USB и разрешите отладку только для доверенного ПК.$\r$\n$\r$\nДля первой установки APK откройте значок TaktDex рядом с часами и выберите «Android · APK»."
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -55,13 +55,13 @@ FunctionEnd
   ${EndIf}
   ${If} $0 != 0
     System::Call 'kernel32::CloseHandle(p r0)'
-    MessageBox MB_ICONSTOP "Закройте D×E через «Выход» в области уведомлений и повторите попытку." /SD IDOK
+    MessageBox MB_ICONSTOP "Закройте TaktDex через «Выход» в области уведомлений и повторите попытку." /SD IDOK
     SetErrorLevel 2
     Abort
   ${EndIf}
 !macroend
 
-Section "D×E"
+Section "TaktDex"
   SetShellVarContext current
   !insertmacro CheckRunning
   InitPluginsDir
@@ -75,9 +75,9 @@ Section "D×E"
   ${If} $0 != 0
     Delete "$INSTDIR\SetupCheck.exe"
     ${If} $0 == 3
-      MessageBox MB_ICONSTOP "На ПК уже установлена более новая версия D×E." /SD IDOK
+      MessageBox MB_ICONSTOP "На ПК уже установлена более новая версия TaktDex." /SD IDOK
     ${Else}
-      MessageBox MB_ICONSTOP "Установка не завершена. Закройте D×E, проверьте доступ к dl.google.com и повторите попытку с официальным установщиком." /SD IDOK
+      MessageBox MB_ICONSTOP "Установка не завершена. Закройте TaktDex, проверьте доступ к dl.google.com и повторите попытку с официальным установщиком." /SD IDOK
     ${EndIf}
     SetErrorLevel 1
     Abort
@@ -87,8 +87,9 @@ Section "D×E"
   Delete "$INSTDIR\SetupCheck.exe"
   File "/oname=LICENSE.txt" "..\LICENSE"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\D×E.lnk" "$INSTDIR\DxE.exe"
-  WriteRegStr HKCU "${APPKEY}" "DisplayName" "D×E"
+  Delete "$SMPROGRAMS\D×E.lnk"
+  CreateShortcut "$SMPROGRAMS\TaktDex.lnk" "$INSTDIR\DxE.exe"
+  WriteRegStr HKCU "${APPKEY}" "DisplayName" "TaktDex"
   WriteRegStr HKCU "${APPKEY}" "Publisher" "DMTRXEFMV"
   WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
@@ -107,6 +108,7 @@ Section "Uninstall"
   StrCpy $INSTDIR "$LOCALAPPDATA\Programs\DxE"
   !insertmacro CheckRunning
   Delete "$SMPROGRAMS\D×E.lnk"
+  Delete "$SMPROGRAMS\TaktDex.lnk"
   DeleteRegValue HKCU "${RUNKEY}" "DxE"
   DeleteRegKey HKCU "${APPKEY}"
   Delete "$INSTDIR\DxE.exe"

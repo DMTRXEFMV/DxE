@@ -38,7 +38,7 @@ internal sealed partial class StudioWindow {
             if(!devices.ContainsKey(opt.Input))devices[opt.Input]="Выбранный микрофон недоступен";
             L(page,"Вход Windows   /   микрофон",5,53,695,35,12);
             Select(devices.Values.ToArray(),Array.IndexOf(devices.Keys.ToArray(),opt.Input),5,98,698,i=>opt.Input=devices.Keys.ElementAt(i));
-            L(page,"Кнопка отключает выбранный вход во всех приложениях. Индикатор уровня использует системный измеритель. D×E не записывает звук.",5,143,698,67,10,true);
+            L(page,"Кнопка отключает выбранный вход во всех приложениях. Индикатор уровня использует системный измеритель. TaktDex не записывает звук.",5,143,698,67,10,true);
             Toggle("Показывать обложку в мини-плеере",229,opt.Covers,x=>opt.Covers=x);
             Toggle("Показывать регулятор громкости плеера",282,opt.PlayerVolume,x=>opt.PlayerVolume=x);
             L(page,"Нажмите «Плеер» в шапке или в шторке. Нажмите на название трека, чтобы выбрать источник и закрепить плеер. Если приложение не найдено в микшере, ползунок управляет громкостью ПК.",5,335,695,108,10,true);
@@ -61,9 +61,25 @@ internal sealed partial class StudioWindow {
             B(page,"Удалить шаблон",5,384,197,35,()=>{list.RemoveAt(phraseIndex);Draw();});
             feedback.Text="На панель передаются группа и подпись. Вставка в Codex без нажатия Enter.";
         }else if(toolTab==3){
-            Toggle("Снимки Lightshot из D×E   /   показывать на панели до 8 копий",55,opt.Shots,x=>opt.Shots=x);
-            Toggle("История текста в памяти ПК   /   до 15 фрагментов",105,opt.History,x=>opt.History=x);
-            L(page,"После сохранения скопируйте выделенную область в Lightshot или текст в программе. Текст доступен на телефоне только после подтверждения ниже.",5,152,694,64,10,true);
+            string tag=DeckHost.SharingPanel;
+            SmallSwitch("Снимки с панели · до 8",5,51,opt.Shots,x=>{opt.Shots=x;if(!x)opt.KeyboardPanel=null;});
+            SmallSwitch("Также с клавиатуры",365,51,opt.Shots&&ToolOptions.Matches(opt.KeyboardPanel,tag),x=>{
+                if(!x){opt.KeyboardPanel=null;return;}
+                if(tag==""||tag!=DeckHost.SharingPanel){Say("Сначала подключите телефон по USB.");return;}
+                opt.Shots=true;opt.KeyboardPanel=tag;
+            });
+            SmallSwitch("История текста · до 15",5,96,opt.History,x=>{opt.History=x;if(!x)opt.TextPanel=null;});
+            bool auto=opt.History&&ToolOptions.Matches(opt.TextPanel,tag);
+            SmallSwitch("Автопоказ на этом телефоне",365,96,auto,x=>{
+                if(!x){opt.TextPanel=null;return;}
+                if(tag==""||tag!=DeckHost.SharingPanel){Say("Сначала подключите телефон по USB.");return;}
+                if(MessageBox.Show(this,"Показывать новые копии текста на подключённой панели без подтверждения? Фильтр пропускает некоторые пароли. История остаётся в памяти до блокировки или выхода.",
+                    "TaktDex   /   Автопоказ",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
+                    opt.History=true;opt.TextPanel=tag;
+                }
+            });
+            string note=auto?"Новые копии текста видны на этой панели. Проверяйте содержимое перед копированием.":"Для ручного показа обновите список и подтвердите передачу фрагмента.";
+            L(page,"Lightshot → выделить область → Ctrl+C. Сохранение на диск не создаёт копию. "+note,5,142,694,72,10,true);
             B(page,"Обновить список",5,226,194,35,Draw);
             if(profile!=d.Active){Say("Откройте активный профиль для передачи текста.");return;}
             var rows=Transfers.Texts();
@@ -72,13 +88,13 @@ internal sealed partial class StudioWindow {
                 var row=rows[k];bool sent=row[3]!="";
                 Select(rows.Select(x=>x[3]+" "+x[1]+"   "+x[2].Replace("\n"," ").Replace("\r"," ").Substring(0,Math.Min(64,x[2].Length))).ToArray(),k,5,274,698,n=>{selectedClip=rows[n][0];Draw();});
                 B(page,sent?"Убрать с телефона":"Передать на телефон",5,326,253,38,()=>{
-                    if(sent||MessageBox.Show(this,"Показать этот фрагмент на подключённой панели?\n\n"+row[2],"D×E   /   Передача текста",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Transfers.Share(row[0],!sent);
+                    if(sent||MessageBox.Show(this,"Показать этот фрагмент на подключённой панели?\n\n"+row[2],"TaktDex   /   Передача текста",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes)Transfers.Share(row[0],!sent);
                     Draw();
                 },true);
             }
-            B(page,"Очистить память D×E",464,226,239,35,()=>{if(MessageBox.Show(this,"Забыть все тексты и снимки D×E на этом ПК?","D×E",MessageBoxButtons.YesNo)==DialogResult.Yes)Transfers.Clear();Draw();});
+            B(page,"Очистить память TaktDex",464,226,239,35,()=>{if(MessageBox.Show(this,"Забыть все тексты и снимки TaktDex на этом ПК?","TaktDex",MessageBoxButtons.YesNo)==DialogResult.Yes)Transfers.Clear();Draw();});
             L(page,"При блокировке, перезапуске или смене профиля список очищается. Буфер Windows и файлы на диске сохраняются.",5,379,694,75,10,true);
-            feedback.Text="История может содержать личные данные. Проверяйте текст перед передачей.";
+            feedback.Text="Автопоказ привязан к устройству. Фильтр может пропустить пароль.";
         }else{
             L(page,"Показывать, когда событие активно",5,52,679,29,10,true);
             for(int i=0;i<opt.Flags.Length;i++){

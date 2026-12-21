@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>D×E</title>
+<title>TaktDex</title>
 <style>
 /*FONTS*/
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
@@ -829,7 +829,74 @@ body[data-docked] .tracker .track b{font-size:1.28vw}
 body[data-docked] .tracker .track small{font-size:1.05vw}
 @media(max-aspect-ratio:17/10){#toolDock,#toolLayer{--tu:1.15vw}.toolLib .toolsLine button{height:5.1vw}.toolList article>button{height:7.6vw}.toolSurface{padding-bottom:2.3vw}.toolCells.dense button{height:9.25vw}}
 @media(prefers-reduced-motion:reduce){.toolSurface{animation:none}}
-</style></head>
+/* td-layout-start */
+.screen.standard .chrome{grid-template-columns:11.5vw minmax(0,1fr) 21.3vw 10.1vw}
+.screen.standard .chrome .brand{font-size:1.75vw;letter-spacing:-.06em;gap:.56vw}
+.screen.standard .chrome .brand svg{width:3.58vw;height:3.58vw}
+.screen.standard .chrome .pn{grid-template-columns:1fr .95fr 1.12fr .98fr 1.35fr .87fr .73fr}
+.screen.standard .chrome .pn button{font-size:1.02vw;gap:.23vw}
+.screen.standard .chrome .pn button .ic{width:1.29vw;height:1.29vw}
+.screen.standard .chrome .pn button.active .ic{color:inherit}
+.standard .chrome .corner{gap:.3vw}
+.tdDesk{--tdTile:#1b2026;--tdLine:1px solid #ffffff15;--tdCorner:1.6vw;--tdHint:#b3bbc6;display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;gap:1vw;font-size:1.55vw;color:#f5f7fa;line-height:1.28;text-align:left;letter-spacing:-.022em}
+.tdDesk b,.tdDesk strong{font-weight:800}.tdDesk small{color:var(--tdHint);font-size:.82em;letter-spacing:0;font-weight:600}
+.screen .tdDesk button{font-family:inherit;font-weight:740;display:flex;align-items:center;justify-content:center;gap:.54em;min-width:0;letter-spacing:inherit;font-size:inherit;border-radius:1vw;padding:0;line-height:1.28}
+.tdDesk .tdSpacer,.tdDesk .tdChatText{min-width:0;flex:1}.tdChatText b,.tdHeroText strong,.tdSet .tdIcon span,.tdPickGrid .tdIcon span,.tdMenu small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.tdDesk .tdMenu{gap:.38vw;min-height:3.7vw;flex-shrink:0}.screen .tdMenu button{border:1px solid transparent;color:#bcc5ce;font-size:.87em;height:3.65vw;padding:0 1.28vw;background:#ffffff06}
+.tdMenu small{max-width:22vw}.screen .tdMenu button.here,.screen .tdMenu button.tdCount,.screen .tdDesk .picked{color:var(--x);background:var(--aux);border-color:var(--x)}.tdMenu .tdCount{font-variant-numeric:tabular-nums}
+.tdHero,.tdTimer,.tdBox,.tdDesk .tdTask{background:var(--tdTile);border:var(--tdLine);border-radius:var(--tdCorner);min-width:0}
+.tdBox,.tdHero,.tdTimer{padding:1.4vw 1.7vw}.tdBox,.tdHero{display:flex;flex-direction:column;justify-content:space-between;min-height:0;gap:.6vw;overflow:hidden}
+.tdFocus,.tdHealth,.tdSpaces,.tdGrid,.tdEditor{flex:1;min-width:0;min-height:0;display:grid;gap:1.1vw;grid-template-columns:minmax(0,1.66fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.tdHero{padding:1.65vw 2.2vw 2vw;background-image:linear-gradient(180deg,#0d1218cf,#0b0f172e 32%,#0a0e14e6 85%),var(--tdArt,linear-gradient(140deg,#253543,#333e38));background-size:cover;background-position:center}
+.tdHeroText{margin-top:auto;margin-bottom:1.25vw;overflow:hidden}.tdHeroText small,.tdCollection .tdChatText small{font-weight:750;color:var(--x);letter-spacing:.08em}
+.tdHeroText strong{font-size:2.08em;letter-spacing:-.045em;line-height:1.23;margin:.42vw 0 .63vw}.tdHeroText span{font-size:.91em;color:#d9e3ec}
+.screen .tdDesk .keyTd,.screen .tdDesk .tdGhost{padding:.91em 1.25em;background:#2c343e;white-space:nowrap;font-size:.93em;border-radius:1.16vw}
+.screen .tdDesk .keyTd{color:#121718;background:var(--x)}.screen .tdDesk .tdCircle{width:3.8vw;height:3.8vw;padding:0;border-radius:50%;flex:none;background:#ffffff09}.screen .tdDesk .tdCircle.keyTd{background:var(--x);height:4.69vw;width:4.69vw}
+.tdGauge{--tRing:var(--x);background:conic-gradient(var(--tRing) var(--tdVal),#ffffff16 0);width:3.18em;height:3.18em;display:grid;place-items:center;flex:none;border-radius:50%;font-weight:800}.tdGauge b{background:#1b2127;display:grid;place-items:center;width:89%;height:89%;color:#fff;font-size:.86em;letter-spacing:-.045em;border-radius:50%}
+.tdDesk .tdTask.err .tdGauge{--tRing:#ff9087}.tdDesk .tdTask.ask .tdGauge{--tRing:#ffc475}.tdHero .tdGauge,.tdCollection .tdGauge{font-size:1.4em}
+.tdQueue,.tdBrowser{min-width:0;min-height:0;display:flex;flex-direction:column;gap:.85vw}
+.tdTimer{flex-shrink:0}.tdTimer strong{display:block;font-size:2.06em;letter-spacing:-.06em;line-height:1.08;font-variant-numeric:tabular-nums}
+.tdQueueRows,.tdGridTasks{flex:1;display:grid;gap:.76vw;min-height:0;grid-auto-rows:minmax(0,1fr)}.tdQueueRows{grid-template-rows:repeat(3,minmax(0,1fr))}
+.screen .tdDesk .tdTask{padding:.48vw 1.2vw;justify-content:space-between;text-align:left;gap:.55vw;border-radius:1.22vw}
+.screen .tdDesk .tdMore{color:var(--x);font-size:.89em;min-height:3vw;padding:0 .45vw}
+.tdDesk .tdChatText b{margin:.12em 0 .26em}.tdDesk .activity,.screen .tdDesk .activity{font-size:.8em;white-space:nowrap;gap:.5em;max-width:100%;overflow:hidden;line-height:1.25}
+.tdDesk .tdIcon{display:flex;flex-direction:column;padding:.68em;background:#ffffff09;border:1px solid #ffffff0f;color:#f5f7fb;flex:1;position:relative;font-size:.88em}
+.tdDesk .tdIcon img,.tdDesk .tdIcon>.ic{object-fit:contain;flex-shrink:0;width:3.05vw;height:3.05vw}.tdDesk .tdIcon span{font-size:.86em;max-width:100%}.tdDesk .tdHeroTools .tdIcon{background:#1e2833d9;width:4.75vw;height:4.75vw;flex:none}.tdHeroTools .tdIcon span{display:none}
+.tdEmpty{display:flex;flex-direction:column;gap:1vw;align-items:center;justify-content:center;flex:1}
+.tdSpaces{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.tdBrowser .tdTask{flex:1;min-height:0}
+.screen .tdDesk .tdBrowser .tdCircle{width:3.6vw;height:3.6vw;border-radius:.9vw}
+.tdCollection{padding:2vw 2.2vw;background:linear-gradient(160deg,#252d35,#171c22)}.tdCollection .tdChatText b{font-size:1.62em;margin-top:.32em;letter-spacing:-.05em}
+.tdSet{display:flex;gap:.72vw;align-items:center;justify-content:flex-start}.tdSet .tdIcon{max-width:13vw;height:8.25vw;overflow:hidden}
+.tdDesk .tdEditor{display:flex;flex-direction:column}.tdPickGrid{display:grid;flex:1;min-height:0;gap:.81vw;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.screen .tdDesk .tdPickGrid .tdIcon{flex-direction:row;justify-content:flex-start;padding:1.2vw;gap:1.1vw;font-size:1em}.tdPickGrid .tdIcon em{margin-left:auto;font-style:normal}
+.tdHealth{grid-template-rows:repeat(2,minmax(0,1fr))}.tdProcessor{grid-row:span 2;background:linear-gradient(139deg,#242d32,#191f26)}.tdHealth .tdBox{padding:1.75vw 2.05vw}
+.tdHealth b .ic{color:var(--x);margin-right:.5vw}.tdUsage .tdGauge{font-size:3.14em}.tdUsage .tdGauge b{font-size:.62em}.tdHealth .tdUsage{gap:2.58vw}
+.tdUsage .tdSpacer{display:flex;flex-direction:column;gap:.89vw}.tdUsage .tdSpacer span{font-weight:680}
+.tdHealth .rail{width:100%;height:.65vw;border-radius:1vw;background:#ffffff1a;overflow:hidden}.tdHealth .rail i{height:100%;display:block;background:var(--x);border-radius:1vw}.tdUsage .rail:last-of-type i{background:#8cbdff}.tdReadout strong{font-size:2.06em;letter-spacing:-.056em}
+.tdGrid{grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:repeat(3,minmax(0,1fr));gap:.83vw}
+.tdGrid.reverse{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.tdGrid .short{grid-column:1}.tdGrid .tdCell:nth-child(4){grid-column:2;grid-row:1/span 2}.tdGrid .tdCell:nth-child(5){grid-column:2;grid-row:3}
+.tdGrid.reverse .short{grid-column:2}.tdGrid.reverse .tdCell:nth-child(n+4){grid-column:1}
+.tdGrid .tdCell{padding:1vw 1.36vw;gap:.32vw;font-size:.93em}.screen .tdDesk .tdHead{display:flex;align-items:center;justify-content:space-between;font-size:.91em;font-weight:800;min-height:1.8vw;color:#dae0e6}
+.tdHead .ic{color:var(--x)}.tdGrid .tdHead:empty{display:none}.tdGrid .tdTimer{border:none;background:none;padding:0;margin:auto 0}.tdGrid .tdClock{text-align:center;margin:auto}.tdGrid .tdClock strong{display:block;font:690 4vw/1.1 var(--digits);letter-spacing:-.075em}.tdGrid .tdClock i{color:var(--x);font-style:normal}.tdGrid .tdClock span{display:block;font-size:.92em;color:#c5cfdb;margin-top:.4vw}
+.td-device .between{font-size:1.3em}.tdGrid .tdGridTasks{grid-template-columns:repeat(2,minmax(0,1fr));gap:.58vw}.tdGrid .short .tdGridTasks{grid-template-columns:minmax(0,1fr)}
+.tdGrid .tdTask{background:#ffffff07}.tdGrid .tdTask .tdGauge{font-size:.92em}
+.screen .tdGrid .tdSet .tdIcon{padding:.4vw;gap:0;height:5.48vw}.tdGrid .tdSet span{display:none}.tdGrid .tdSet{flex:1}
+@media(max-aspect-ratio:19/10){.tdDesk{font-size:1.78vw;gap:1.45vw}.screen .tdDesk .tdMenu button{height:4.5vw}.tdDesk .tdHero{padding:2.4vw}.tdHeroTools{flex-wrap:wrap}.tdHeroText{margin-bottom:2.2vw}.tdGrid .tdCell{padding:1.65vw;gap:.56vw}.tdGrid .tdClock strong{font-size:5.1vw}.tdGrid .tdSet{flex-wrap:wrap}.tdGrid .short .tdSet{flex-wrap:nowrap}.tdGrid .tdSet .tdIcon img{width:3.9vw;height:3.9vw}.tdHealth .tdUsage{flex-direction:column;align-items:stretch}.tdUsage .tdGauge{align-self:center}.tdGrid .td-device .between{font-size:1.06em}.screen .tdDesk .tdHeroTools .tdIcon{width:5.1vw;height:5.1vw}.tdSpaces .tdSet .tdIcon{height:10.2vw}}
+[data-heat="2"] .tdDesk .activity.active:before,[data-heat="3"] .tdDesk .activity.active:before{animation:none}
+
+.screen.standard .chrome .corner:not(.switching){display:grid;grid-template-rows:1fr 1fr;grid-template-columns:minmax(0,1fr);justify-items:end;align-items:center;gap:0;min-width:0;height:4.7vw;position:relative}
+.screen.standard .corner:not(.switching) .modeLock{height:2.5vw;min-height:0;padding:0 .4vw;max-width:100%;font-size:1.04vw}
+.screen.standard .corner:not(.switching) .pcname{max-width:100%;min-width:0;min-height:1.85vw;padding-right:.36vw}
+.screen.standard .corner:not(.switching) .modeLock span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.screen.standard .corner #quietDot:not([hidden]){position:absolute;left:0;top:.2vw;width:1.7vw;height:1.7vw}
+.screen.standard .corner.switching .modeLock span{display:none}
+.screen.standard .corner.switching .modeLock{padding:0 .45vw}
+.screen.standard .corner .pcname.returnTo button{height:1.9vw}
+.tdTimer strong,.tdClock strong{line-height:1.18}
+.screen .tdDesk .tdHead{min-height:2vw}
+
+/* td-layout-end */</style></head>
 <body><main id="root"></main><button id="handFlag" data-a="hands" hidden aria-label="Управление камерой"></button><div id="toolDock" hidden></div><div id="toolLayer" hidden></div><div id="actions" hidden></div><div id="dayLayer" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
@@ -837,7 +904,7 @@ const $=id=>document.getElementById(id),build='__VERSION__',token=location.hash.
 sessionStorage.session=token;history.replaceState(null,'','/');
 const uiFaces=['Manrope','Exo2','RobotoCondensed','JetBrainsMono'],clockFaces=['JetBrainsMono','Manrope','Orbitron','JetBrainsMono','Exo2'];
 const pal=['#a6f1d8','#c7acff','#ffb260','#d1fb62','#89caff','#ff98b2','#ececf3'];
-const modes=['deck','ai','game','art','analytics','tracker'],labels=['Пульт','Codex','Игры','Фон','Аналитика','Задачи'],mi=['box','code','game','land','chart','tasks'],keys=['map','bag','list','camera','car','menu'];
+const modes=['deck','ai','game','art','analytics','tracker','focus','panel','spaces','health'],labels=['Пульт','Codex','Игры','Фон','Аналитика','Задачи','Фокус','Панель','Пространства','Сводка'],mi=['box','code','game','land','chart','tasks','tdFocus','tdBoxes','tdApps','tdLoad'],keys=['map','bag','list','camera','car','menu'];
 const st={clock:0};
 const pad=n=>String(n).padStart(2,'0');
 const paths={
@@ -868,7 +935,7 @@ function digits(txt,kind=st.clock,large=false){
 
 
 let info=null,d=null,g=null,page='deck',online=false,good=0,lastCmd='',scene=1,sceneKey='',timer=0,noClock=false,hide,notifyId,view=0,busy=false,aiBusy=false,nextAI=0,icons=[],iconRev='',ai=null,checked=0;
-const logo='<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#d7ff42"/><path fill="#111414" d="M15 20H34L49 40L38 53ZM85 80H66L51 60L62 47ZM65 20H85L35 80H15ZM47 20H55L51 25ZM45 80L49 75L53 80Z"/></svg>';
+const logo='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#f2f4ef"/><g fill="#111518"><path d="M11 9H30C62 9 62 55 30 55H11V43H30C45 43 45 21 30 21H11Z"/><circle cx="18" cy="32" r="7.5"/></g></svg>';
 function toast(t){clearTimeout(notifyId);$('toast').hidden=false;$('toast').textContent=t;notifyId=setTimeout(()=>$('toast').hidden=true,2500)}
 async function api(path,method='GET'){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),path.startsWith('picture/')?14000:2900);
@@ -1243,6 +1310,7 @@ function dailyAction(op,arg){
 }
 function dayNote(text,key='',signal=3){
  if(!online||awayVisible||document.hidden||info?.power?.asleep)return;
+ if(info?.focus?.quiet)return;
  if(signal===1)dayPost('tone');
  if(signal===2)handNative('alert');
  if(key){cardGlow=key;glowUntil=Date.now()+5200;
@@ -1251,6 +1319,7 @@ function dayNote(text,key='',signal=3){
  if(!actMode&&!mixerOpen&&!dayLayer)toast(text)
 }
 function dayRule(n,message,key=''){
+ if(info?.focus?.quiet&&[1,2,6].includes(n))return;
  const conf=d?.routine,action=conf?.Do?.[n];
  if(!action||action==='off')return;
  dayJobs.set(n,{n,action,key,message,rev:d.rev,at:Date.now()+1000*(conf.Delay[n]||0),touch:dayInput})
@@ -1297,7 +1366,8 @@ function dayReceive(f){
  const latest=news.find(e=>e.signal>0);
  if(latest&&!awayVisible&&f.at-latest.at<86400)dayNote((eventNames[latest.phase]||'Задача')+' · '+latest.name,latest.key,latest.signal);
  const ask=news.find(e=>e.phase==='ask');
- if(ask&&f.asking)dayRule(1,'Codex ждёт ответа',ask.key);
+ if(info?.focus?.quiet&&ask&&f.asking&&!awayVisible&&!document.hidden)toast('Codex ждёт ответа · '+ask.name);
+ if(ask&&f.asking&&!info?.focus?.quiet)dayRule(1,'Codex ждёт ответа',ask.key);
  if(!first&&(old.running||old.asking)&&!f.running&&!f.asking&&news.some(e=>e.phase==='done'))dayRule(2,'Все задачи завершены');
  const low=f.remaining!=null&&f.remaining<=d.routine.Low;
  if(low&&keepDay('low')!==String(f.reset)){keepDay('low',f.reset);dayRule(6,'За неделю осталось '+pct1(f.remaining))}
@@ -1489,7 +1559,7 @@ function ribbonBody(){
  const keys=tools().ribbon||Object.keys(toolCommands).slice(0,8);
  const cells=keys.map(k=>{
   const [glyph,label]=toolCommands[k],muted=(k==='mic'||k==='sound')&&info?.[k]?.mute;
-  const badge=k==='shots'?info?.shots:k==='timer'&&toolAlarm?toolTime(Math.max(0,(toolAlarm-Date.now())/1000)):0;
+  const badge=k==='shots'?info?.shots:k==='clips'?info?.clips:k==='timer'&&toolAlarm?toolTime(Math.max(0,(toolAlarm-Date.now())/1000)):0;
   return tb(k,ic(muted?(k==='mic'?'tmicOff':'mute'):glyph)+label+(badge?'<sup>'+badge+'</sup>':''),muted||k==='timer'&&toolAlarm?'on':'')
  }).join('');
  const cols=keys.length>8?Math.ceil(keys.length/2):keys.length;
@@ -1556,6 +1626,7 @@ function toolsTick(){
   if(badge.dxeHtml!==html){badge.innerHTML=html;badge.dxeHtml=html}
  }
  if(toolView==='ribbon')drawRibbon();
+ if(privateView())syncLibrary();
  if(privateView()&&library?.undo&&Date.now()-libAt>12000){library.undo=false;document.querySelector('[data-a="tool:undo"]')?.remove()}
  if(dockOpen||toolView==='ribbon'){paintDock();pullDock()}
 }
@@ -1579,7 +1650,7 @@ function picturePage(items){
  <div class="toolList">${small}</div></div><footer class="toolsLine"><div class="tgrow"><b>${libSelection.size?'Выбрано · '+libSelection.size:title(selected)}</b>
  <small>${libSelection.size>1?'Одно изображение в порядке выбора':selected.width+' × '+selected.height+(library.canPaste?'':' · Для вставки выберите поле на ПК')}</small></div>
  ${libSelection.size?tb('deselect','Сбросить'):tsq('zoom','tzoom','Увеличить')}
- ${tsq('pin','tpin','Закрепить',picked.length&&picked.every(a=>a.pin))}${tb('delete',ic('ttrash'),'tsq danger','Удалить из D×E')}
+ ${tsq('pin','tpin','Закрепить',picked.length&&picked.every(a=>a.pin))}${tb('delete',ic('ttrash'),'tsq danger','Удалить из TaktDex')}
  ${transferButtons('',library.canPaste)}</footer>`
 }
 function textPage(template,rows){
@@ -1604,10 +1675,11 @@ function drawLibrary(){
  const items=rows.filter(a=>!libPins||a.pin).sort((a,b)=>Number(b.pin)-Number(a.pin));
  let body='';
  if(library.off||!template&&!rows.length){
-  const desc=library.off?'На ПК откройте «Команды» → «Обмен».<br>Включите «'+(shots?'Снимки Lightshot':'История текста')+'» и сохраните настройки.':
-   shots?'Нажмите «Скрин», выделите область в Lightshot и скопируйте её.<br>Последние 8 снимков останутся в памяти Windows.':
-   'На ПК откройте «Команды» → «Обмен» → «Обновить список».<br>Выберите текст и подтвердите передачу на телефон.';
-  body='<div class="toolEmpty">'+ic(toolCommands[kind][0])+'<b>'+(library.off?'Доступ выключен':shots?'Здесь будут снимки':'Нет переданных фрагментов')+'</b><div>'+desc+'</div></div>'
+  const desc=library.off?'На ПК откройте «Команды» → «Обмен».<br>Включите «'+(shots?'Снимки с панели':'История текста')+'» и сохраните настройки.':
+   shots?(library.keyboard?'Запустите Lightshot с клавиатуры или кнопкой «Скрин».':'Нажмите «Скрин» на панели, чтобы запустить Lightshot.')+'<br>Выделите область и нажмите Ctrl+C. Сохранение файла не добавляет снимок.':
+   library.autoText?'Скопируйте текст на ПК. Новые копии появятся здесь.<br>Коды и похожие на пароли фрагменты могут скрываться.':
+   'На ПК откройте «Команды» → «Обмен» → «Обновить список».<br>Подтвердите передачу текста или включите автопоказ для этой панели.';
+  body='<div class="toolEmpty">'+ic(toolCommands[kind][0])+'<b>'+(library.off?'Доступ выключен':shots?'Здесь будут снимки':library.autoText?'Жду новую копию':'Нет переданных фрагментов')+'</b><div>'+desc+'</div></div>'
  }else body=shots?picturePage(items):textPage(template,items);
  toolMount(kind,'<section class="toolLib">'+head+body+'</section>');
  const scroll=document.querySelector('#toolLayer .toolList,#toolLayer .toolScroll');if(scroll)scroll.scrollTop=libScroll;
@@ -1615,6 +1687,26 @@ function drawLibrary(){
  if(photo)toolPost('shots/'+library.ticket+'/preview/'+id).then(img=>{
   if(req===libRequest&&img.startsWith('data:image/jpeg;base64,'))photo.src=img
  }).catch(()=>{if(req===libRequest)toast('Не удалось получить крупный снимок')})
+}
+let libSyncing=false;
+async function syncLibrary(){
+ if(libSyncing||toolBusy||toolDown||toolHeld||libZoom||!library?.ticket||!['shots','clips'].includes(toolView)||
+    info.changes==null||library.changes===info.changes||!online||document.hidden||info.privateLocked)return;
+ const kind=toolView,epoch=toolEpoch,ticket=library.ticket;
+ libSyncing=true;
+ try{
+  // Read within the existing ticket. Do not select a new paste target or extend the viewing time.
+  const reply=await toolPost(kind+'/'+ticket+'/sync/0');
+  if(epoch!==toolEpoch||toolView!==kind||!online||document.hidden||info.privateLocked||toolBusy||toolDown||toolHeld)return;
+  if(!reply.startsWith('{'))return hideTools();
+  const next=JSON.parse(reply);
+  if(next.ticket!==ticket)return hideTools();
+  rememberLibScroll();
+  const available=new Set(next.entries.map(a=>a.id));
+  for(const id of libSelection)if(!available.has(id))libSelection.delete(id);
+  if(kind==='shots'&&!libSelection.size&&!libPins&&next.entries[0]?.id!==library.entries[0]?.id){libId='';libScroll=0}
+  library=next;drawLibrary()
+ }catch{if(epoch===toolEpoch)hideTools()}finally{libSyncing=false}
 }
 function rememberLibScroll(){libScroll=document.querySelector('#toolLayer .toolList,#toolLayer .toolScroll')?.scrollTop||0}
 async function libraryOpen(kind,again=false){
@@ -1650,7 +1742,7 @@ async function libAction(cmd,arg){
   if(toolEpoch!==epoch)return;
   if(result!=='ok')toast(({focus:'Фокус изменился. Выберите поле и обновите список',limit:'Недостаточно места. Выберите меньше снимков',stale:'Список устарел. Повторите действие'})[result]||'Действие отменено');
   else if(cmd==='copy'||cmd==='paste')toast(cmd==='copy'?'Скопировано на ПК':'Вставлено на ПК · без отправки');
-  else if(cmd==='delete')toast('Удалено из D×E · 12 с на отмену');
+  else if(cmd==='delete')toast('Удалено из TaktDex · 12 с на отмену');
   if(result==='ok'&&cmd==='paste'){hideTools();return}
   libSelection.clear();await libraryOpen(kind,true)
  }catch{toast('Проверьте USB')}finally{toolBusy=false}
@@ -1776,7 +1868,7 @@ function actions(key,title,items,help=''){
  box.innerHTML='<section><div class="between"><strong id="actionTitle">'+esc(title)+'</strong>'+btn('act:close',ic('cross'),'','Закрыть')+'</div>'+(help?'<span class="hint">'+esc(help)+'</span>':'')+'<div class="actrow">'+items+'</div></section>'
 }
 function countdown(sec){
- if(!info.actions?.ready)return toast(info.actions?.changed?'Обновите клавишу Lightshot в D×E':'Проверьте Lightshot на ПК');
+ if(!info.actions?.ready)return toast(info.actions?.changed?'Обновите клавишу Lightshot в TaktDex':'Проверьте Lightshot на ПК');
  actions('timer','Скрин через '+sec+' с',btn('act:close','Отменить'));
  deadline=Date.now()+sec*1000;
  countJob=setInterval(()=>{
@@ -1957,6 +2049,7 @@ function lockButton(){
  return `<button type="button" class="modeLock" data-a="lock" id="modeLock">${ic('pin')}<span></span></button>`
 }
 function autoPage(){
+ if(info?.focus?.mode==='run'&&tdHome())return false;
  if(toolView||actMode||dayLayer||dialogMode||!g||!g.follow||!g.ticket||g.ticket===lastTicket||dialogTask||finger||waitingEdit||pendingTask||mixerOpen||panelHeld||timer>Date.now())return false;
  lastTicket=g.ticket;
  if(lockedMode)return false;
@@ -2369,7 +2462,7 @@ async function trackEdit(cmd,key=dialogTask){
   if(result==='ok'){
    trackView('','');nextAI=0;
    toast(({favorite:'Чат назначен на жест',pin:'Закреплено в Codex',unpin:'Чат откреплён',hide:'Скрыто на панели',restore:'Задачи возвращены',mute:t&&t.muted?'Звук разрешён':'Без звука'})[cmd]||'Сохранено');await tick()
-  }else toast(({missing:'Список изменился. Повторите выбор',editor:'Сначала закройте настройки D×E на ПК',demo:'Демонстрация · изменения отключены'})[result]||'Не удалось сохранить')
+  }else toast(({missing:'Список изменился. Повторите выбор',editor:'Сначала закройте настройки TaktDex на ПК',demo:'Демонстрация · изменения отключены'})[result]||'Не удалось сохранить')
  }catch{toast('Проверьте подключение USB')}finally{waitingEdit=false}
 }
 function endGesture(){
@@ -2654,11 +2747,12 @@ function patchCards(container,markup){
 function blockingDialog(){return toolView||dialogTask&&!(dialogMode==='details'&&shape!==1)}
 async function refreshAI(){
  if(page==='analytics')return refreshRanking();
- if(aiBusy||!online||!['ai','tracker'].includes(page)||finger||pendingTask||blockingDialog()||Date.now()<nextAI)return;
+ if(aiBusy||!online||(!tdNeedsChat()&&!['ai','tracker'].includes(page))||finger||pendingTask||blockingDialog()||Date.now()<nextAI)return;
  const revision=d.rev;aiBusy=true;nextAI=Date.now()+5100;
  try{const a=JSON.parse(await api('codex'));if(online&&d.rev===revision&&!finger&&!pendingTask&&!blockingDialog()){ai=a;checked=a&&a.checkedAt||Math.floor(Date.now()/1000)}}
  catch{if(!blockingDialog()&&!finger&&!pendingTask){ai=null;checked=0}}finally{
   aiBusy=false;
+  if(tdNeedsChat())tdPaint();
   if(!finger&&!pendingTask&&!blockingDialog()&&$('content')&&['ai','tracker'].includes(page))patchCards($('content'),page==='tracker'?tracker():stats()+(dialogMode==='week'?trackerWeek().detail||'':''))
  }
 }
@@ -2700,6 +2794,7 @@ function startScene(restore){
  if(nightId>=0){previousScene=scene;chooseScene(nightId)}
 }
 function canIdle(power,at){
+ if(tdHome()&&info?.focus?.mode==='run')return false;
  const delay=options().idle||0;
  return !lockedMode&&!mixerOpen&&!panelHeld&&delay>0&&power&&power.idleFor>=delay*60&&at-touchedAt>=delay*60000&&page!=='game'&&page!=='art'&&
    !(g&&g.active>=0)&&!pendingTask&&!finger&&!dialogTask&&!waitingEdit
@@ -3197,7 +3292,181 @@ function clock(){
  $('clock').innerHTML=digits(time,last?3:d.clock);$('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);
  if(artMode){$('ambient').classList.toggle('last',!!last);$('ambient').classList.toggle('dimmed',d.night&&(now.getHours()>=(d.routine?.Night||22)||now.getHours()<7))}
 }
-function render(){
+/* td-script-start */
+// TaktDex 2.15 · sections, focus, workspaces and device diagnostics
+const tdPages=['focus','panel','spaces','health'];
+const tdHome=()=>tdPages.includes(page);
+const tdNeedsChat=()=>tdHome()&&page!=='health';
+const tdOptions=()=>d?.desk||{blocks:['clock','device','limits','tasks','apps'],reverse:false,minutes:25,silent:true,allowed:[]};
+Object.assign(paths,{
+ tdFocus:'M9 3H4v5m11-5h5v5M9 21H4v-5m11 5h5v-5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
+ tdLoad:'M2 12h5l4-9 4 18 3-9h4',tdBoxes:'M3 4h6v7H3zM3 14h6v6H3zM12 4h9v12h-9zM12 19h9',
+ tdApps:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+ tdPause:'M9 5v14m6-14v14',tdStart:'M6 4v16l13-8z',tdReset:'M4 5v6h6M4 11a8 8 0 1 1 2 7',
+ tdGear:'M4 5h16M4 12h16M4 19h16M8 3v4m9 3v4m-7 3v4',
+ tdBack:'M14 5l-7 7 7 7',tdNext:'M10 5l7 7-7 7',tdTime:'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+ tdWarm:'M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0M12 15v3',
+ tdPin:'M4 6h16M6 10h12M9 14h6M12 17v4',tdRam:'M3 6h18v11H3zM7 10v3m5-3v3m5-3v3M5 17v2m5-2v2m5-2v2m5-2v2'
+});
+let tdReading=null,tdCpu=null,tdCpuStamp=0,tdCpuNext=0,tdCpuBusy=false,tdLastTick=0,tdSelect='',tdOffset=0,tdEdit=null,tdLastOp=0,tdCurFocus='',tdCover='';
+window.tdDevice=(free,total,battery,temp,proc,camera,guard,heat,hz,warnings)=>{
+ tdReading={free,total,battery,temp,proc,camera,guard,heat,hz,warnings,time:Date.now()};
+ if(online&&tdHome()&&!awayVisible)tdPaint()
+};
+const tdFresh=()=>tdReading&&Date.now()-tdReading.time<10500?tdReading:null;
+const tdCpuValue=()=>online&&Date.now()-tdCpuStamp<9500?tdCpu:null;
+function tdSample(){
+ if(!online||awayVisible||document.hidden||offlineSleep||tdCpuBusy||Date.now()<tdCpuNext||!(page==='health'||page==='panel'&&tdOptions().blocks.includes('device')))return;
+ tdCpuNext=Date.now()+3000;tdCpuBusy=true;const rev=d.rev;
+ api('device-cpu').then(s=>{
+  if(!online||d.rev!==rev)return;
+  const n=JSON.parse(s);if(Number.isFinite(n)&&n>=0&&n<=100){tdCpu=n;tdCpuStamp=Date.now()}
+  else tdCpu=null
+ }).catch(()=>{tdCpu=null}).finally(()=>{tdCpuBusy=false;if(tdHome())tdPaint()})
+}
+function tdList(){
+ const pool=[...(ai?.tasks||[]),...(ai?.tracker||[]),...(ai?.spaces||[])],done=new Set();
+ return pool.filter(t=>{if(!t.key||!t.canOpen||done.has(t.key))return false;done.add(t.key);return true})
+}
+const tdCurrent=()=>tdList().find(t=>t.key===tdSelect)||tdList()[0];
+const tdFmt=n=>typeof n==='number'&&Number.isFinite(n)?String(Math.round(n*10)/10).replace('.',','):'—';
+const tdPct=t=>t?.capacity>0&&t.used!=null?Math.min(100,Math.max(0,Math.round(t.used*100/t.capacity))):null;
+const tdText=t=>t?.name||'Задача Codex';
+function tdGauge(value,cl=''){
+ return `<span class="tdGauge ${cl}" style="--tdVal:${value==null?0:value}%"><b>${value==null?'—':tdFmt(value)+'%'}</b></span>`
+}
+const tdCmd=(action,body,cls='',lbl='')=>btn('td:'+action,body,cls,lbl);
+const tdMenu=()=>`<div class="tdMenu row">${[['focus','Фокус','tdFocus'],['panel','Моя панель','tdBoxes'],['spaces','Пространства','tdApps'],['health','Сводка','tdLoad']].map(([p,label,sym])=>tdCmd('go:'+p,ic(sym)+label,page===p?'here':'')).join('')}<span class="tdSpacer"></span>${info.focus?.mode==='run'?tdCmd('go:focus',ic('tdTime')+tdCountdown(),'tdCount'):''}<small>${info.focus?.quiet?'Тишина · ':''}${!online?'Нет связи':page==='health'?tdFresh()?'Данные Android':'Ожидание Android':esc(info.host)}</small></div>`;
+function tdTask(t){
+ return tdCmd('choose:'+t.key,`<span class="tdChatText"><b>${esc(tdText(t))}</b>${activity(t)}</span>${tdGauge(tdPct(t))}`,'tdTask '+(tdCurrent()?.key===t.key?'picked ':'')+(t.phase||''),tdText(t))
+}
+function tdApps(indices,edit=false){
+ return indices.filter(i=>d.tiles[i]&&d.tiles[i].kind!=='off').map(i=>{
+  const t=d.tiles[i],label=esc(t.name),pos=edit?tdEdit.slots.indexOf(i):-1;
+  return tdCmd((edit?'toggle:':'app:')+i,(icons[i]?'<img alt="" draggable="false" src="'+esc(icons[i])+'">':ic(actionIcon(t)))+'<span>'+label+'</span>'+(pos>=0?'<em>'+(pos+1)+'</em>':''),'tdIcon '+(pos>=0?'picked':''),t.name)
+ }).join('')
+}
+function tdCountdown(){
+ const f=info.focus,seconds=!f||f.mode==='idle'?tdOptions().minutes*60:f.left;
+ return pad(Math.floor(seconds/60))+':'+pad(seconds%60)
+}
+function tdTimer(){
+ const f=info.focus,run=f?.mode==='run';
+ return `<div class="tdTimer row"><div class="tdSpacer"><small>${run?(f.quiet?'Тишина':'В фокусе'):f?.mode==='pause'?'Пауза':f?.mode==='done'?'Готово':'Сеанс фокуса'}</small><strong>${tdCountdown()}</strong></div>${tdCmd('timer:reset',ic('tdReset'),'tdCircle','Сбросить')}${tdCmd('timer:'+(run?'pause':'start'),ic(run?'tdPause':'tdStart'),'tdCircle keyTd',run?'Пауза':'Начать сеанс')}</div>`
+}
+function tdBlank(){return '<div class="tdEmpty"><b>'+(checked?'Нет доступных чатов':'Получаем задачи…')+'</b><small>Откройте локальный чат в Codex на ПК</small>'+btn('mode:5','Задачи','keyTd')+'</div>'}
+function tdFocus(){
+ const list=tdList(),t=tdCurrent(),at=list.indexOf(t),q=list.slice(at+1).concat(list.slice(0,Math.max(0,at))),links=t?.links||[];
+ return `<div class="tdFocus"><section class="tdHero">${t?`<div class="between"><div class="row">${ic('code')} Codex ${activity(t)}</div>${tdGauge(tdPct(t))}</div>
+ <div class="tdHeroText"><small>В ФОКУСЕ</small><strong>${esc(tdText(t))}</strong><span>${t.capacity>0&&t.used!=null?'Контекст · '+Math.round(t.used/1000)+' из '+Math.round(t.capacity/1000)+' тыс. токенов':'Нет замера контекста'}</span></div>
+ <div class="tdHeroTools row">${tdCmd('thread:'+t.key,'Открыть чат '+ic('ne'),'keyTd')}${tdCmd('go:spaces',ic('tdApps')+'Набор','tdGhost')}${tdApps(links.slice(0,3))}</div>`:tdBlank()}</section>
+ <div class="tdQueue">${tdTimer()}<div class="between"><b>В очереди · ${q.length}</b>${q.length?tdCmd('next','Дальше '+ic('tdNext'),'tdMore'):''}</div><div class="tdQueueRows">${q.length?q.slice(0,3).map(tdTask).join(''):'<small>Остальные задачи появятся здесь</small>'}</div></div></div>`
+}
+function tdHealth(){
+ const r=tdFresh(),n=tdCpuValue(),temp=r&&r.temp>-500?tdFmt(r.temp/10)+' °C':'—',pressure=r?.guard||heatLevel>=2;
+ const cpuApp=r&&r.proc>=0?r.proc/10:null;
+ return `<div class="tdHealth">
+ <div class="tdBox tdProcessor"><div class="between"><b>${ic('tdLoad')} Процессор телефона</b><small>${r?'Камера '+(r.camera?'включена':'выключена'):'Нет замера'}</small></div>
+ <div class="tdUsage row">${tdGauge(n)}<div class="tdSpacer"><b>${n==null?'Ожидание CPU':n+'% · Весь телефон'}</b>${rail(n||0)}<span>${cpuApp==null?'—':tdFmt(cpuApp)+'%'} · TaktDex</span>${rail(cpuApp||0)}<small>Основной процесс, без WebView</small></div></div>
+ <div class="between"><small>${r?.hz>0?'Экран · '+r.hz+' Гц':'Частота неизвестна'}</small><small>${r?'Обновлено '+new Date(r.time).toLocaleTimeString('ru-RU'):'Нет свежих данных'}</small></div></div>
+ <div class="tdBox tdReadout"><b>${ic('tdRam')} Доступно ОЗУ</b><strong>${r&&r.free>=0?r.free+' МиБ':'—'}</strong>${r?.total>0?rail(r.free*100/r.total):''}<small>${r?.total>0?'Из '+r.total+' МиБ · сигналов нехватки '+r.warnings:'Ожидание Android'}</small></div>
+ <div class="tdBox tdReadout"><div class="between"><b>${ic('tdWarm')} Батарея</b><b>${r&&r.battery>=0?r.battery+'%':''}</b></div><strong>${temp}</strong><small>${!r?'Нет свежих данных':pressure?'Нагрузка снижена':heatLevel?'Экономия при нагреве':'Термозащита включена'}</small></div>
+ </div>`
+}
+function tdSpaces(){
+ const arr=tdList(),t=tdCurrent();
+ if(!t)return tdBlank();
+ if(tdEdit&&(tdEdit.key!==t.key||tdEdit.rev!==d.rev))tdEdit=null;
+ const links=tdEdit?tdEdit.slots:t.links||[],allow=tdOptions().allowed||[];
+ tdOffset=Math.min(Math.floor((arr.length-1)/4)*4,tdOffset);
+ if(tdEdit)return `<div class="tdEditor"><div class="between"><b>${esc(tdText(t))} · ${links.length} из 5</b><div class="row">${tdCmd('cancel','Отмена','tdGhost')}${tdCmd('save:'+t.key,'Сохранить','keyTd')}</div></div><div class="tdPickGrid">${tdApps(allow,true)||'<small>Добавьте программы на пульт в настройках Windows</small>'}</div></div>`;
+ return `<div class="tdSpaces"><section class="tdBrowser"><div class="between"><b>Чаты · ${arr.length}</b><div class="row">${tdCmd('prev',ic('tdBack'),'tdCircle','Предыдущие чаты')}${tdCmd('more',ic('tdNext'),'tdCircle','Следующие чаты')}</div></div>${arr.slice(tdOffset,tdOffset+4).map(tdTask).join('')}</section>
+ <div class="tdBox tdCollection"><div class="between"><div class="tdChatText"><small>ПРОСТРАНСТВО CODEX</small><b>${esc(tdText(t))}</b></div>${tdGauge(tdPct(t))}</div>
+ <div class="tdSet">${tdApps(links)||'<span class="dim">Выберите до пяти приложений с пульта для этого чата.</span>'}</div>
+ <div class="row">${links.length?tdCmd('run:'+t.key,'Открыть набор '+ic('ne'),'keyTd'):tdCmd('thread:'+t.key,'Открыть чат','keyTd')}${tdCmd('edit',ic('tdGear')+'Настроить','tdGhost')}${tdCmd('go:focus',ic('tdFocus')+'Фокус','tdGhost')}</div></div></div>`
+}
+function tdBlock(k,index){
+ const small=index<3,r=tdFresh(),n=tdCpuValue(),t=tdCurrent();
+ const box=(heading,content,act='',extra='')=>`<div class="tdBox tdCell td-${k} ${small?'short':''}">${act?tdCmd(act,heading+ic('ne'),'tdHead'):'<div class="tdHead">'+heading+'</div>'}${content}</div>`;
+ if(k==='clock'){
+  const time=new Date();return box('',`<div class="tdClock"><strong>${pad(time.getHours())}<i>:</i>${pad(time.getMinutes())}</strong><span>${time.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})}</span></div>`)
+ }
+ if(k==='device')return box('Устройство','<div class="between"><b>CPU '+(n==null?'—':n+'%')+'</b><b>'+(r&&r.temp>-500?tdFmt(r.temp/10)+' °C':'—')+'</b></div><small>'+(r?.free>=0?r.free+' МиБ доступно':'Ожидание замера')+'</small>','go:health');
+ if(k==='limits'){
+  const x=[ai?.first,ai?.second].find(q=>q?.minutes===10080),v=x&&Number.isFinite(x.used)&&(!x.reset||x.reset>Date.now()/1000)?limitRemaining(x):null;
+  return box('Лимит недели',`<div class="row">${tdGauge(v)}<div class="tdChatText"><b>${v===null?'Нет замера':'Осталось '+v+'%'}</b><small>${ai?.pace?.measuredToday&&ai.pace.spent!=null?'Сегодня '+pct1(ai.pace.spent)+(ai.pace.work?' из '+pct1(ai.pace.plan):''):ai?.limitsAt?'Замер '+new Date(ai.limitsAt*1000).toLocaleTimeString('ru-RU'):'Ожидание данных'}</small></div></div>`,'go:ai')
+ }
+ if(k==='tasks'||k==='inbox'){
+  let list=tdList();if(k==='inbox')list=list.filter(t=>t.unread||t.phase==='ask'||t.phase==='err');
+  return box(k==='tasks'?'Задачи Codex':'Ждут меня','<div class="tdGridTasks">'+(list.slice(0,small?1:index===3?6:2).map(tdTask).join('')||'<small>Нет задач</small>')+'</div>','go:tracker')
+ }
+ if(k==='apps')return box('Приложения','<div class="tdSet">'+tdApps(d.tiles.map((_,i)=>i).filter(i=>d.tiles[i].kind!=='off').slice(0,small?4:9))+'</div>','go:deck');
+ if(k==='timer')return box('',tdTimer());
+ if(k==='focus'||k==='context')return box(k==='focus'?'В фокусе':'Контекст',t?tdTask(t):'<small>Нет чатов</small>','go:focus');
+ if(k==='mic')return box('Микрофон',tdCmd('mic',ic(info.mic?.mute?'tmicOff':'tmic')+(info.mic?(info.mic.mute?'Выключен':'Включён'):'Нет устройства'),info.mic?.mute?'keyTd':'tdGhost'));
+ if(k==='shots')return box('Снимки',tdCmd('shots',ic('tpics')+'Галерея · '+(info.shots||0),'tdGhost'));
+ return box('Плеер',tdCmd('music',ic('play')+'Открыть плеер','tdGhost'))
+}
+function tdMarkup(){
+ const opt=tdOptions();
+ return `<div class="tdDesk">${tdMenu()}${page==='health'?tdHealth():page==='focus'?tdFocus():page==='spaces'?tdSpaces():'<div class="tdGrid '+(opt.reverse?'reverse':'')+'">'+opt.blocks.map(tdBlock).join('')+'</div>'}</div>`
+}
+function tdPaint(){
+ if(!tdHome()||!online||!d||!$('content')||panelHeld||awayVisible||toolView||mixerOpen||actMode||document.hidden)return;
+ const t=tdCurrent();if(t&&t.key!==tdSelect)tdSelect=t.key;
+ patchCards($('content'),tdMarkup())
+}
+function tdPoll(){
+ if(!tdHome()||!online||awayVisible)return;
+ tdSample();
+ if(page==='focus'&&!tdCover){
+  tdCover='pending';
+  (async()=>{try{const url=stock.find('poster/1')?.url||await api('poster/1');
+     if(typeof url==='string'&&url.startsWith('data:image/')){document.body.style.setProperty('--tdArt','url("'+url+'")');tdCover='ready'}else tdCover=''
+  }catch{tdCover=''}})()
+ }
+
+ if(Date.now()-tdLastTick>820){tdLastTick=Date.now();tdPaint()}
+}
+async function tdAction(op,id){
+ if(op==='go'){
+  tdEdit=null;if(id==='spaces')tdOffset=Math.max(0,Math.floor(tdList().indexOf(tdCurrent())/4)*4);
+  return change(id)
+ }
+ if(op==='next'){const arr=tdList();tdSelect=arr[(arr.indexOf(tdCurrent())+1)%arr.length]?.key||'';return tdPaint()}
+ if(op==='choose'){tdSelect=id;if(page==='panel')return change('focus');return tdPaint()}
+ if(op==='more'||op==='prev'){tdOffset=Math.max(0,tdOffset+(op==='more'?4:-4));return tdPaint()}
+ const t=tdCurrent();
+ if(op==='edit'&&t){tdEdit={key:t.key,rev:d.rev,slots:[...(t.links||[])]};return tdPaint()}
+ if(op==='cancel'){tdEdit=null;return tdPaint()}
+ if(op==='toggle'&&tdEdit){
+  const n=+id,ix=tdEdit.slots.indexOf(n);if(ix>=0)tdEdit.slots.splice(ix,1);
+  else if(tdEdit.slots.length<5)tdEdit.slots.push(n);else return toast('В наборе уже пять приложений');
+  return tdPaint()
+ }
+ if(!online||Date.now()-good>3300)return toast('Проверьте USB');
+ if(op==='app')return launchButton(+id);
+ if(op==='music')return showDock();
+ if(op==='mic')return setEndpoint('mic',info?.mic?.mute?'unmute':'mute');
+ if(op==='shots')return toolAction('shots');
+ if(op==='thread'&&id===t?.key)return requestThread(t,d.rev);
+ if(Date.now()-tdLastOp<400)return;tdLastOp=Date.now();
+ let command='';
+ if(op==='timer')command='focus/'+id;
+ if(op==='run'&&t&&t.key===id)command='space/'+id+'/open';
+ if(op==='save'&&t&&t.key===id&&tdEdit?.key===id&&tdEdit.rev===d.rev)command='space/'+id+'/bind'+tdEdit.slots.join('');
+ if(!command)return toast('Список изменился. Выберите чат ещё раз.');
+ try{
+ const result=await toolPost(command);
+ if(result==='ok'){
+  if(op==='save'){tdEdit=null;nextAI=0;toast('Набор сохранён на ПК')}
+  if(op==='run')toast('Открываю приложения и чат');
+  await tick();tdPaint();return
+ }
+ toast(({busy:'Подождите секунду',empty:'Сначала выберите приложения',partial:'Часть приложений не открылась',closed:'Откройте Codex на ПК',multiple:'Оставьте одно окно Codex',database:'Открыто несколько баз 1С. Выберите базу на ПК.',invalid:'Проверьте программы в настройках ПК',unsupported:'Ссылки на чаты недоступны',editor:'Закройте настройки на ПК и повторите',demo:'Демонстрация · запуск программ отключён'})[result]||'Выберите задачу снова')
+ }catch{toast('Не удалось передать команду')}
+}
+/* td-script-end */function render(){
  if(toolView)hideTools();
  if(dockOpen&&!dockPin)hideDock();
  qualityDue=0;closeMixer();view++;lastClock='';clearTimeout(hide);
@@ -3210,12 +3479,12 @@ function render(){
   if(!online){$('root').innerHTML='<div class="screen idle mid">Ожидание USB…</div>';return}
   $('root').innerHTML=artView();layoutAmbient();showArt();updateLock();showQuiet();glanceAt=0;glance=null;refreshExtras();media();return
  }
- const wide=page==='ai'||page==='tracker'||page==='analytics';
- const contents=page==='tracker'?tracker():page==='deck'?tiles():page==='game'?game():page==='analytics'?dashboard():stats();
+ const wide=tdHome()||page==='ai'||page==='tracker'||page==='analytics';
+ const contents=tdHome()?tdMarkup():page==='tracker'?tracker():page==='deck'?tiles():page==='game'?game():page==='analytics'?dashboard():stats();
  $('root').innerHTML=`<div class="screen standard t3 soft ${wide?'wide':''} ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
- <div class="chrome"><div class="row brand">${logo}D×E<span class="connected" id="link">USB</span></div><nav class="pn">${[0,1,5,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page?'active':'')).join('')}</nav>
+ <div class="chrome"><div class="row brand">${logo}TaktDex<span class="connected" id="link">USB</span></div><nav class="pn">${[0,1,5,6,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page||i===6&&tdHome()?'active':'')).join('')}</nav>
  ${fastBar()}<div class="row corner">${page==='game'?quietDot():''}${lockButton()}${page==='deck'?'<button type="button" id="rowSwitch" data-a="rowSwitch" aria-label="Менять три кнопки по активной программе или оставить девять постоянных" hidden></button>':''}<div class="pcname">${ic('pc')}<span>${esc(info.host)}</span></div></div></div>${wide?'':left()}<div class="main"><div style="display:contents" id="content">${contents}</div></div></div>`;
- updateLock();showQuiet();showBack();clock();metrics();statusBar();refreshAI()
+ updateLock();showQuiet();showBack();clock();metrics();statusBar();if(tdHome())tdPoll();refreshAI()
 }
 function metrics(){
  if(!$('link'))return;
@@ -3263,6 +3532,7 @@ function taskTap(id,e){
  },350)
 }
 function change(name,auto=false){
+ if(name!==page)tdEdit=null;
  clearTracking();
  const selected=/^scene[0-6]$/.test(name)?Number(name.slice(-1)):-1;
  if(selected>=0)name='art';
@@ -3317,6 +3587,7 @@ document.addEventListener('click',async e=>{
  }
  if(b&&b.dataset.a==='lock'){if(page==='art')showArt();return pinMode()}
  if(b&&b.dataset.a==='mixer'){compact=false;return openMixer()}
+ if(b?.dataset.a.startsWith('td:')&&tdHome())return tdAction(...b.dataset.a.split(':').slice(1));
  if(b&&b.dataset.a==='rowSwitch'){
   fixedKeys=!fixedKeys;
   try{localStorage.setItem('dxeFixed.'+info.host,fixedKeys?'1':'0')}catch{}
@@ -3387,7 +3658,7 @@ async function tick(){
    if((handMode||handStart)&&!handPulse())handStop();
    if(first){loadLock();page=lockedMode||restored()}
   if(changed){
-   if(!first){hideTools();chatPair=[];playerId='';dockData=dockMix=null;dockCovers={}}
+   if(!first){tdEdit=null;tdOffset=0;hideTools();chatPair=[];playerId='';dockData=dockMix=null;dockCovers={}}
    clearTracking();usage=null;offset=usageNext=0;picked='';quietType='';quietAt=0;gpuInfo=null;
    icons=[];checked=0;ai=null;nextAI=0;expanded='';
    const nextScene=[d.scene,options().night,options().start,options().slide,files().map(x=>x.scene).join()].join(':');
@@ -3403,6 +3674,8 @@ async function tick(){
   }else if(changed||!was)document.title='TactDeck Online '+d.accent+d.font+d.clock;
   if(iconRev!==d.rev)fetchIcons(d.rev);
    showBack();statusBar();
+   if(info.focus?.mode==='done'&&tdCurFocus==='run'&&!awayVisible)toast('Сеанс фокуса завершён');
+   tdCurFocus=info.focus?.mode||'';
    refreshExtras();dayTick();
    if(awayVisible){
     if(changed)window.dxeReturnRender=true;
@@ -3417,11 +3690,12 @@ async function tick(){
    if(dim&&Date.now()<idleFrame)return;
    idleFrame=Date.now()+10000;metrics();clock();
    if(page==='game'&&!panelHeld&&!mixerOpen&&!toolView)$('content').innerHTML=game();
-   if(!toolView&&!mixerOpen&&(page==='ai'||page==='tracker'||page==='analytics'))refreshAI()
+   if(tdHome())tdPoll();
+   if(!toolView&&!mixerOpen&&(tdNeedsChat()||page==='ai'||page==='tracker'||page==='analytics'))refreshAI()
   }
  }catch(err){
-  if(online){window.dxeConceal();closeDay();dayJobs.clear();dayNext=0;if(handMode||handStart)handStop();closeActions();prevSound='';clearTracking();glance=null;quietType='';panelHeld=false;gpuInfo=null;online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'D×E';if(d)render()}
-  else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">D×E<br>Ожидание USB…</div>';
+  if(online){tdCpu=null;tdEdit=null;tdSelect='';window.dxeConceal();closeDay();dayJobs.clear();dayNext=0;if(handMode||handStart)handStop();closeActions();prevSound='';clearTracking();glance=null;quietType='';panelHeld=false;gpuInfo=null;online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'TaktDex';if(d)render()}
+  else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">TaktDex<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}
 }

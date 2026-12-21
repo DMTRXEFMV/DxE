@@ -18,9 +18,9 @@ internal sealed partial class StudioWindow {
             Select(Enumerable.Range(18,6).Select(x=>x+":00").ToArray(),day.Night-18,369,105,335,i=>day.Night=i+18);
             L(page,"Яркость задаётся в «Устройстве» для режима «Монитор». Утренний переход в 07:00. Задержку и фон «Отошёл» настройте на телефоне.",5,148,699,63,9.5f,true);
             Toggle("Собирать статистику на этом ПК за 30 дней",227,d.Collect,x=>d.Collect=x);
-            L(page,"Счётчики хранятся на ПК без имён чатов, текста, кадров и путей. Переключатель действует для обоих профилей. Журнал задач доступен только до выхода из D×E.",5,279,699,70,9.5f,true);
+            L(page,"Счётчики хранятся на ПК без имён чатов, текста, кадров и путей. Переключатель действует для обоих профилей. Журнал задач доступен только до выхода из TaktDex.",5,279,699,70,9.5f,true);
             B(page,"Очистить статистику",5,367,270,39,()=>{
-                if(MessageBox.Show(this,"Удалить сводки за 30 дней и журнал событий D×E на этом ПК? Сами чаты и напоминания сохранятся.","D×E",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                if(MessageBox.Show(this,"Удалить сводки за 30 дней и журнал событий TaktDex на этом ПК? Сами чаты и напоминания сохранятся.","TaktDex",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                 try{DailyStats.Clear();Workday.Reset();Say("Сводки и события очищены.");}
                 catch{Say("Не удалось удалить файл статистики.");}
             });

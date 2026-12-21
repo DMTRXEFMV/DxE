@@ -116,7 +116,7 @@ partial class DeckHost {
     static void Usb(string state){
         lock(logGate){
             if(state==usbState)return;
-            if(state.StartsWith("Запуск D×E")||state=="Повторное подключение"||state=="Пробуждение"||state=="Возобновление Windows"||
+            if(state.StartsWith("Запуск TaktDex")||state=="Повторное подключение"||state=="Пробуждение"||state=="Возобновление Windows"||
                 state=="Туннель USB готов"&&(usbState=="Ожидание USB"||usbState=="Другое устройство"||usbState=="Ожидание разрешения USB"))
                 {launchTime.Reset();connectionSeconds=-1;}
             usbState=state;
@@ -143,7 +143,7 @@ partial class DeckHost {
                !MatchesBinding(list,endpoint+" tcp:"+old))return false;
             if(System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(x=>x.Port==old))return false;
             if(!MatchesBinding(Device("reverse --list"),endpoint+" tcp:"+old))return false;
-            Device("reverse --remove "+endpoint);Usb("Снят старый туннель D×E");return true;
+            Device("reverse --remove "+endpoint);Usb("Снят старый туннель TaktDex");return true;
         }catch{return false;}
     }
     static readonly MonitorState power=new MonitorState();
@@ -201,7 +201,7 @@ partial class DeckHost {
     }
     internal static string MonitorInfo {get{
         if(mode!=1)return "Подключите один телефон по USB";
-        if(!canManage)return "Для управления экраном установите D×E для Android 2.4.0 или новее";
+        if(!canManage)return "Для управления экраном установите TaktDex для Android 2.4.0 или новее";
         if(powerMessage!="")return powerMessage;
         if(!Options.Enabled)return "Режим «Монитор» выключен";
         if(!applied)return "Проверка настроек телефона…";
@@ -297,7 +297,7 @@ partial class DeckHost {
                         Plug=2,Screen=1,Link=1,Continuous=true});
                 }
                 bool hot=temperature&&(temp>=420||warm&&temp>=400);
-                if(!warm&&hot&&Options.Enabled&&tray!=null)tray.ShowBalloonTip(6000,"D×E · Нагрев батареи","Яркость панели снижена до 15% или ниже.",ToolTipIcon.Warning);
+                if(!warm&&hot&&Options.Enabled&&tray!=null)tray.ShowBalloonTip(6000,"TaktDex · Нагрев батареи","Яркость панели снижена до 15% или ниже.",ToolTipIcon.Warning);
                 warm=hot;
                 detail=(model=="M2006C3LG"?"Redmi 9A":model)+"     ·     "+charge+"     ·     "+
                     (temperature?(temp/10.0).ToString("0.#")+" °C":"—")+"     ·     "+
@@ -334,7 +334,7 @@ partial class DeckHost {
     }
     internal static void RebootPhone(){
         if(mode!=1||serial=="")return;
-        if(MessageBox.Show("Перезагрузить подключённый телефон? Сохраните изменения в других приложениях.","D×E",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        if(MessageBox.Show("Перезагрузить подключённый телефон? Сохраните изменения в других приложениях.","TaktDex",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
         ThreadPool.QueueUserWorkItem(x=>{try{InstallCommand("reboot",4000);}catch{}});
     }
     static void OnSettings(DeckConfig old,DeckConfig data){

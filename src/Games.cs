@@ -157,7 +157,7 @@ static class Games {
         }
     }
     public static void Load(){
-        if(File.Exists(FileName))try{Set(new JavaScriptSerializer().Deserialize<GameData>(File.ReadAllText(FileName)),false);}catch{MessageBox.Show("Не удалось прочитать games.json. Проверьте копию перед сохранением.","D×E");}
+        if(File.Exists(FileName))try{Set(new JavaScriptSerializer().Deserialize<GameData>(File.ReadAllText(FileName)),false);}catch{MessageBox.Show("Не удалось прочитать games.json. Проверьте копию перед сохранением.","TaktDex");}
         Sample();
     }
     public static void Edit(){
@@ -255,7 +255,7 @@ class GameEditor: Form {
     public GameEditor(GameData d,Action<GameData> save){
         config=d;ClientSize=new Size(740,520);StartPosition=FormStartPosition.CenterScreen;
         FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;
-        BackColor=Color.FromArgb(15,18,26);Font=new Font("Segoe UI",10);Text="D×E   /   Игры и фон";
+        BackColor=Color.FromArgb(15,18,26);Font=new Font("Segoe UI",10);Text="TaktDex   /   Игры и фон";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         choose=Put(new ComboBox(),24,23,294,34,"");choose.DropDownStyle=ComboBoxStyle.DropDownList;
         choose.SelectedIndexChanged+=(s,e)=>{if(!filling){int i=choose.SelectedIndex;Store();SelectMap(i);}};
@@ -276,7 +276,7 @@ class GameEditor: Form {
         Btn(614,339,102,"Убрать",()=>{picture.Text="";d.Image="";});
         LabelAt(24,391,700,"Кнопки можно называть по действиям в самой игре. Сверьте её привязки клавиш.");
         Btn(423,452,104,"Отмена",Close);
-        Btn(539,452,177,"Сохранить",()=>{try{Store();save(d);Close();}catch(Exception e){MessageBox.Show(this,e.Message,"D×E");}});
+        Btn(539,452,177,"Сохранить",()=>{try{Store();save(d);Close();}catch(Exception e){MessageBox.Show(this,e.Message,"TaktDex");}});
         SelectMap(d.Maps.Count>0?0:-1);
     }
 }

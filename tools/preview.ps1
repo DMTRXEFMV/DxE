@@ -39,7 +39,7 @@ try {
         $motion='true'
     }
     $art=ConvertTo-Json -InputObject $posters -Compress
-    foreach ($page in 'deck','ai','game','art','analytics','tracker') {
+    foreach ($page in 'deck','ai','game','art','analytics','tracker','focus','panel','spaces','health') {
         $play=if($page -eq 'art'){$motion}else{'false'}
         $demo=$mock.Replace('DEMO_ART',$art).Replace('DEMO_MOTION',$play)
         $p = $panel.Replace($init, $demo.Replace('DEMO_PAGE',$page) + [Environment]::NewLine + $init)

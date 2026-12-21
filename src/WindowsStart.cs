@@ -74,11 +74,11 @@ internal static class WindowsStart {
         }
     }
     static void Run(string[] args){
-        if(!ToolsPresent(tools))throw new Exception("Файлы ADB отсутствуют или изменились. Повторите установку D×E.");
+        if(!ToolsPresent(tools))throw new Exception("Файлы ADB отсутствуют или изменились. Повторите установку TaktDex.");
         using(var ready=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\DXE.Ready.v2")){
             for(;;){
                 int v=Release.Cached(cache,magic);
-                if(v==0)throw new Exception("Проверенная версия не найдена. Повторите установку D×E.");
+                if(v==0)throw new Exception("Проверенная версия не найдена. Повторите установку TaktDex.");
                 string dir=Release.Prepare(cache,v,root,magic);
                 string flags="--github "+v+(args.Contains("--work")?" --work":"")+(args.Contains("--settings")?" --settings":"");
                 var start=new ProcessStartInfo(Path.Combine(dir,"DeckApp.exe"),flags){WorkingDirectory=dir,UseShellExecute=false};
@@ -130,7 +130,7 @@ internal static class WindowsStart {
             }
             return 0;
         }catch(Exception e){
-            if(!install)MessageBox.Show(e.Message,"D×E",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            if(!install)MessageBox.Show(e.Message,"TaktDex",MessageBoxButtons.OK,MessageBoxIcon.Warning);
             return 1;
         }
     }

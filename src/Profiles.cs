@@ -73,7 +73,9 @@ public class DeckConfig {
     public MonitorOptions Monitor {get;set;}
     public PanelBindings[] Bindings {get;set;}
     public int ShotKey {get;set;}
-    public DeckConfig(){Tools=new[]{new ToolOptions(),new ToolOptions()};Collect=true;Days=new[]{new DayRules(),new DayRules(true)};ShotKey=PanelActions.Hotkey();Bindings=new[]{new PanelBindings(),new PanelBindings()};Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public DeskLayout[] Panels {get;set;}
+    internal DeskLayout Desk {get{return Panels[Active];}}
+    public DeckConfig(){Panels=new[]{new DeskLayout(),new DeskLayout()};Tools=new[]{new ToolOptions(),new ToolOptions()};Collect=true;Days=new[]{new DayRules(),new DayRules(true)};ShotKey=PanelActions.Hotkey();Bindings=new[]{new PanelBindings(),new PanelBindings()};Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app","workflow"};
@@ -118,6 +120,8 @@ public class DeckConfig {
         if(Active<0||Active>1||Profiles==null||Profiles.Length!=2)throw new FormatException("Неверный профиль.");
         if(Days==null||Days.Length!=2||Days.Any(x=>x==null))throw new FormatException("Проверьте сценарии.");
         foreach(var day in Days)day.Validate();
+        if(Panels==null||Panels.Length!=2||Panels.Any(p=>p==null))throw new FormatException("Проверьте раскладки обоих профилей.");
+        foreach(var panel in Panels)panel.Validate();
         if(Monitor==null)Monitor=new MonitorOptions();
         Monitor.Validate();
         if(Bindings==null||Bindings.Length!=2||Bindings.Any(x=>x==null))throw new FormatException("Проверьте настройки жестов.");
@@ -168,7 +172,7 @@ public class DeckConfig {
         data.Save();return data;
     }
     public string PublicState(string revision){
-        return new JavaScriptSerializer().Serialize(new{rev=revision,tools=Tools[Active].Public(),routine=Days[Active],collect=Collect,workdays=Schedule.Days,buttons=Bindings[Active].Public(Profiles[Active]),active=Active,profile=Environment.MachineName,
+        return new JavaScriptSerializer().Serialize(new{rev=revision,desk=Desk.Public(Profiles[Active]),tools=Tools[Active].Public(),routine=Days[Active],collect=Collect,workdays=Schedule.Days,buttons=Bindings[Active].Public(Profiles[Active]),active=Active,profile=Environment.MachineName,
             accent=Accent,font=Face,clock=Clock,scene=Scene,art=new{start=ArtStart,night=ArtNight,idle=ArtDelay,slide=ArtSlide,fill=ArtFill,eco=ArtEco,rate=VideoRate,glance=Glance},night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,gpu=Gpu,quiet=Quiet,labels=Labels,arrows=Arrows,
             tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind,site=t.Kind=="url"?new Uri(t.Target).Host:""}).ToArray()});
     }
