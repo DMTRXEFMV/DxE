@@ -59,22 +59,39 @@ internal sealed class PanelHandshake {
     }
 }
 
+// Start the timer when Windows actually requests the Android activity. A live
+// tunnel can outlast the APK installer, a manual close or an Android restart.
+internal sealed class PanelLaunch {
+    long started=-1;
+    internal int Attempts {get;private set;}
+    internal void Reset(){started=-1;Attempts=0;}
+    internal void Sent(long now){
+        if(started<0){started=now;Attempts=0;}
+        Attempts++;
+    }
+    internal double Ready(long now){
+        if(started<0)return -1;
+        double elapsed=(now-started)/(double)System.Diagnostics.Stopwatch.Frequency;
+        started=-1;
+        return elapsed;
+    }
+}
+
 partial class DeckHost {
     static readonly PanelHandshake handshake=new PanelHandshake();
     static bool adbReady;
     static readonly object logGate=new object();
     static string usbState="";
-    static DateTime connecting=DateTime.UtcNow;
+    static readonly PanelLaunch launchTime=new PanelLaunch();
     static double connectionSeconds=-1;
     static long lastResponse;
-    static int connectionAttempts;
     static int batteryTenths=-1000,batteryPercent=-1;
     internal static string AttemptResult(int count){
         return count<2?"Панель ответила":count==2?"Подключено со второй попытки":"Подключено · попыток "+count;
     }
     static void PanelReady(){
         lock(logGate){
-            connectionSeconds=Math.Max(0,(DateTime.UtcNow-connecting).TotalSeconds);
+            connectionSeconds=launchTime.Ready(System.Diagnostics.Stopwatch.GetTimestamp());
             if(connectionSeconds>0&&connectionSeconds<300)DailyStats.Count(d=>{d.boot+=(int)(connectionSeconds*1000);d.bootSamples++;});
             Usb("Панель ответила");
         }
@@ -84,7 +101,7 @@ partial class DeckHost {
             long when=Interlocked.Read(ref last);
             long previous=Math.Max(when,Interlocked.Read(ref lastResponse));
             string stage=paused?"Сон панели":usbState=="Панель ответила"&&DateTime.UtcNow.Ticks-when>TimeSpan.TicksPerSecond*5?"Нет ответа":usbState;
-            if(stage=="Панель ответила")stage=AttemptResult(connectionAttempts);
+            if(stage=="Панель ответила")stage=AttemptResult(launchTime.Attempts);
             return (stage==""?"Проверка USB":stage)+(previous>0?"  ·  ответ "+new DateTime(previous,DateTimeKind.Utc).ToLocalTime().ToString("HH:mm:ss"):"")+
                    (connectionSeconds<0?"":"  ·  запуск "+connectionSeconds.ToString("0.#")+" с");
         }
@@ -101,7 +118,7 @@ partial class DeckHost {
             if(state==usbState)return;
             if(state.StartsWith("Запуск D×E")||state=="Повторное подключение"||state=="Пробуждение"||state=="Возобновление Windows"||
                 state=="Туннель USB готов"&&(usbState=="Ожидание USB"||usbState=="Другое устройство"||usbState=="Ожидание разрешения USB"))
-                {connecting=DateTime.UtcNow;connectionAttempts=0;}
+                {launchTime.Reset();connectionSeconds=-1;}
             usbState=state;
             try{
                 Directory.CreateDirectory(Release.Root);

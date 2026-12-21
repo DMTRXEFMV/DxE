@@ -175,6 +175,15 @@ class Checks {
         }
     }
     static void CheckAmbient(string dir){
+        var launch=new PanelLaunch();long unit=System.Diagnostics.Stopwatch.Frequency;
+        launch.Sent(0);
+        Check(launch.Ready(unit)==1&&launch.Ready(2*unit)<0,"one startup measurement per launch");
+        launch.Sent(226*unit);
+        Check(launch.Ready(227*unit)==1&&launch.Attempts==1,"reopening Android excludes time in the installer");
+        launch.Sent(240*unit);launch.Sent(252*unit);
+        Check(launch.Ready(253*unit)==13&&launch.Attempts==2,"include retries within one launch");
+        launch.Sent(270*unit);launch.Reset();
+        Check(launch.Ready(280*unit)<0&&launch.Attempts==0,"ignore abandoned launch after reconnect");
         var watch=new PanelHandshake();long second=TimeSpan.TicksPerSecond;
         watch.Sent(0);
         Check(!watch.Retry(second*11,false,true)&&!watch.Retry(second*15,false,false),"allow cold WebView start and respect manual sleep");

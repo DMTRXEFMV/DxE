@@ -206,7 +206,7 @@ partial class DeckHost {
                 PanelActions.Clear();token=Secret();videoTicket=Secret();
                 long previousBeat=Interlocked.Exchange(ref last,0);
                 if(previousBeat>0)Interlocked.Exchange(ref lastResponse,previousBeat);
-                lock(logGate)connectionAttempts++;
+                lock(logGate)launchTime.Sent(Stopwatch.GetTimestamp());
                 Usb("Запуск панели");
                 string r=Device("shell am start -n "+pkg+"/.Panel --es session "+token+(wake?" --ez monitor_wake true":""));
                 mode=r.Contains("Starting:")?1:2;
