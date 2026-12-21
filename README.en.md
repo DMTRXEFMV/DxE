@@ -5,7 +5,7 @@
 **Turn an Android phone or tablet into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.15.0](https://img.shields.io/badge/TaktDex-2.15.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.0)
+[![Release 2.15.1](https://img.shields.io/badge/TaktDex-2.15.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,13 +18,22 @@
 
 </div>
 
-> **Windows 2.15.0 · Android 2.15.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.15.1 · Android 2.15.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. TaktDex provides dedicated controls and does not extend the Windows desktop.
 
-## TaktDex 2.15.0 · Focus
+## What's new in TaktDex 2.15.1
+
+Select a region in Lightshot and press **Ctrl+C**. TaktDex can now recognise the copy even if the clipboard owner window has closed. Open **Снимки** in the bottom drawer to see the image. Android stays on 2.15.0.
+
+| Sharing on Windows | Clipboard on Android |
+| --- | --- |
+| [![Device-specific sharing settings for Lightshot and text](docs/images/exchange.png)](docs/images/exchange.png) | [![A text snippet with copy and paste controls](docs/images/clipboard.png)](docs/images/clipboard.png) |
+| In **Команды → Обмен**, enable **Также с клавиатуры** to accept keyboard-triggered Lightshot copies. **Автопоказ на этом телефоне** controls automatic text sharing separately. | The counter shows how many items you can access. The open list refreshes in place. **Вставить** pastes into the selected field on the PC without sending the message. |
+
+## Focus
 
 Tap **Фокус** at the top of the phone to see a Codex chat, its context usage and the next tasks in the queue. Open the apps for that chat with **Набор**. Start a focus timer, pause it and pick up where you left off.
 
@@ -40,11 +49,11 @@ Open **Настройки → Пространства** on Windows, choose a ch
 
 After a restart, the task tracker now continues searching older log blocks for the status of long-running turns.
 
-> D×E is now **TaktDex**. Existing profiles, update feeds and the repository URL stay the same. Downloads retain their original names, `DxE-Setup.exe`, `DxE.apk` and `DxE.deck`.
+> Upgrades preserve profiles and settings. The updater uses the original filenames `DxE-Setup.exe`, `DxE.apk` and `DxE.deck`.
 
-[Setup guide in Russian](docs/FOCUS.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.0) · [Roadmap](ROADMAP.md)
+[Setup guide in Russian](docs/FOCUS.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1) · [Roadmap](ROADMAP.md)
 
-## D×E 2.14.0 · Quick controls
+## Quick controls
 
 Swipe up from the bottom edge to mute a microphone, adjust output volume, start a timer, or return to a recent window. The ribbon opens over the current tab. In the Windows **Команды** section, choose up to twelve actions per profile and set the input device.
 
@@ -56,9 +65,9 @@ Swipe up from the bottom edge to mute a microphone, adjust output volume, start 
 
 Tap **Плеер** for playback controls and the title to switch sessions. Under Tasks, jump to the next chat that needs attention or go back to the last one. Windows stores prompt templates and sends only their labels and groups to the panel. Pasting never presses Enter.
 
-Clipboard history and the screenshot gallery are **off by default**. Enable them separately under **Команды → Обмен**. Approve text on the PC one item at a time or opt in to automatic sharing of new copies for a specific phone. Keyboard-triggered Lightshot copies have their own switch. Turn history off before copying sensitive data. [Setup and limitations in Russian](docs/QUICK.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.14.0)
+Clipboard history and the screenshot gallery are **off by default**. Enable them separately under **Команды → Обмен**. Approve text on the PC one item at a time or opt in to automatic sharing of new copies for a specific phone. Keyboard-triggered Lightshot copies have their own switch. Turn history off before copying sensitive data. [Setup and limitations in Russian](docs/QUICK.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.15.1)
 
-## D×E 2.13.0 · Workday
+## Workday
 
 Keep three tasks in fixed positions and set reminders for the rest. After you return to your desk, tap **Посмотреть** in the recap to open the chats that changed while you were away.
 
@@ -72,9 +81,9 @@ Hold a task to set a position, reminder or completion alert. Tap the clock icon 
 
 Tap the hand and **Запустить** to reuse your camera settings. Open **Сценарии** in Windows to set startup and event rules per profile, disable collection or clear local counters.
 
-[Workday guide in Russian](docs/WORKDAY.md) · [2.13.0 release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.13.0)
+[Workday guide in Russian](docs/WORKDAY.md)
 
-## D×E 2.12.0 · Gesture tuning and away mode
+## Gesture tuning and away mode
 
 Drag the camera frame, calibrate it using two poses and adjust the hold time for each gesture. Select a different action set for Codex, YouTube or games in Windows. The last 30 events are available in memory until the app exits.
 
@@ -98,7 +107,7 @@ Install Android 2.15.0. The camera starts off. Tap the hand, choose **Жесты
 
 Processing runs locally on Android. Frames stay in memory. Configure bindings and foreground app filters per profile in **Режимы → Жесты и кнопки**. Long-press a task to link its chat. Recognition speed depends on the device. [Test method and limitations](docs/GESTURES.md).
 
-## D×E 2.10.0 · Faster switching
+## Faster switching
 
 **On a Redmi 9A, the first video frame arrived 6.4× faster.** With all four scenes ready, mean time fell from 1,647 ms to 257 ms. The still image appeared in 18 ms on average. [Method and 40 paired measurements](docs/PERFORMANCE.md).
 
@@ -115,7 +124,7 @@ Under **Пульт → Сценарии и окна**, add up to four programs o
 
 Codex and Tasks show how long a task has been running or waiting for your input when the start time is known.
 
-## D×E 2.9.0 · Tasks that need your attention
+## Tasks that need your attention
 
 Select **Ждут меня** to see questions, errors and unread replies in priority order, including older chats. Double-tap a card to open it on the PC. A moving waveform marks active tasks. In Codex, a small arc spins beside the status.
 
@@ -153,7 +162,7 @@ Choose **Night Rain**, **Above Earth**, **Mountain Pass** or **Molten Metal**. E
 
 [Ambient settings](docs/images/art.png) include night and slideshow options and playback counters on supported WebViews. Economy mode pauses motion after two minutes without touch. Tap to resume. Hiding the clock centers your media.
 
-## Windows 2.6.0 · Task tracker
+## Task tracker
 
 [![Ten recent Codex chats with status, unread dots and context rings](docs/images/tracker.png)](docs/images/tracker.png)
 
@@ -171,13 +180,13 @@ Both tabs use the full screen width. In [Windows settings](docs/images/codex-set
 
 A blue dot means there’s an unread reply. Tap a task for context details or double-tap it to open that chat on the PC. TaktDex sends the [chat link](https://learn.chatgpt.com/docs/app/commands#deep-links) only when one Codex window is open and the registered Windows handler matches.
 
-### Windows 2.5.2 · Pick a running app
+### Pick a running app
 
 Select a tile in **Пульт → Из запущенных**. Search by app name or EXE, choose a row and click **Сохранить**. Enable **Фоновые** to include accessible background processes in your Windows session. TaktDex fills in the label, launch target and icon. The list stays on this PC.
 
 [![Running app picker with icons, search and background filter](docs/images/running.png)](docs/images/running.png)
 
-### Windows 2.5.1 · Automatic updates
+### Automatic updates
 
 After a temporary network failure, TaktDex retries the download after 10 seconds. [Update settings](docs/images/updates.png) show the next retry time, explain why a restart is pending and let you open the local log. If your phone runs Android client 2.5.0, you’re all set.
 
@@ -220,7 +229,9 @@ Double-click the tray icon to edit the active layout. Drag a tile to move it, ch
 
 ## Ambient mode
 
-[![Ambient settings](docs/images/art.png)](docs/images/art.png)
+| Windows background settings | Ambient mode on Android |
+| --- | --- |
+| [![Four built-in backgrounds and two personal slots](docs/images/art.png)](docs/images/art.png) | [![Night Rain with a clock and a shortcut to Tasks](docs/images/ambient.png)](docs/images/ambient.png) |
 
 Pick a start scene, night dimming or a 10- or 25-minute timer. For personal media choose black, blurred or patterned margins.
 
@@ -258,7 +269,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-TaktDex for Windows 2.15.0 includes Android client 2.15.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+TaktDex for Windows 2.15.1 includes Android client 2.15.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

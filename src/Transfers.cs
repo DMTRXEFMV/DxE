@@ -59,7 +59,7 @@ internal static class Transfers {
         return true;
     }
     internal static void Clear(){
-        bank.Clear();trash.Clear();Updated();sequence=GetClipboardSequenceNumber();until=0;ticket=null;
+        selection.Reset();bank.Clear();trash.Clear();Updated();sequence=GetClipboardSequenceNumber();until=0;ticket=null;
         System.Threading.Interlocked.Exchange(ref armed,0);
     }
     internal static void Configure(DeckConfig cfg){
@@ -71,6 +71,16 @@ internal static class Transfers {
     static bool history;
     static long Now {get{return Stopwatch.GetTimestamp()*1000L/Stopwatch.Frequency;}}
     static long armed;
+    // Some releases of Lightshot close the clipboard owner window during Ctrl+C.
+    // Accept only the first image following an observed full-screen selection.
+    internal sealed class Selection {
+        long seen;
+        bool open;
+        internal void Mark(long now){seen=now;open=true;}
+        internal void Reset(){open=false;}
+        internal bool Recent(long now){return open&&now>=seen&&now-seen<=950;}
+    }
+    static readonly Selection selection=new Selection();
     internal static void Disarm(){System.Threading.Interlocked.Exchange(ref armed,0);}
     internal static void Arm(){if(Gallery)System.Threading.Interlocked.Exchange(ref armed,Now+120000);}
     // A standalone secret can look like ordinary prose. Automatic sharing is always opt-in.
@@ -100,8 +110,9 @@ internal static class Transfers {
         VisibleTexts=bank.Count(x=>x.text!=null&&x.shared);
         Changes++;
     }
-    internal static bool AcceptShot(string owner,string tag){
-        return Gallery&&owner=="lightshot"&&(Now<System.Threading.Interlocked.Read(ref armed)||ToolOptions.Matches(keyboardPanel,tag));
+    internal static bool AcceptShot(string owner,string tag,bool selectionSeen=false){
+        return Gallery&&(owner=="lightshot"||owner==""&&selectionSeen)&&
+            (Now<System.Threading.Interlocked.Read(ref armed)||ToolOptions.Matches(keyboardPanel,tag));
     }
     static bool Add(Entry e){
         bool pic=e.png!=null;
@@ -136,7 +147,7 @@ internal static class Transfers {
         }
     }
     internal static void Skip(){
-        sequence=GetClipboardSequenceNumber();Disarm();
+        selection.Reset();sequence=GetClipboardSequenceNumber();Disarm();
     }
     static Image ClipboardImage(){
         var bitmap=Clipboard.GetImage();
@@ -153,12 +164,17 @@ internal static class Transfers {
     internal static void Observe(){
         if(Now>until)trash.Clear();
         if(Locked||(!history&&!Gallery))return;
-        uint n=GetClipboardSequenceNumber();if(n==0||n==sequence)return;
+        uint n=GetClipboardSequenceNumber();if(n==0)return;
+        if(n==sequence){
+            if(Gallery&&(keyboardPanel!=null||Now<System.Threading.Interlocked.Read(ref armed))&&PanelActions.SelectingLightshot())
+                selection.Mark(Now);
+            return;
+        }
         try{
             string owner=App(GetClipboardOwner());
             string tag=DeckHost.SharingPanel;
-            bool picture=AcceptShot(owner,tag);
-            if(tag!=""&&(history||picture)&&!Excluded(owner)&&Allowed()){
+            bool picture=AcceptShot(owner,tag,selection.Recent(Now));
+            if(tag!=""&&(picture||history&&!Excluded(owner))&&Allowed()){
                 if(picture&&(Clipboard.ContainsImage()||Clipboard.ContainsData("PNG"))){
                     using(var image=ClipboardImage()){
                         if(n!=GetClipboardSequenceNumber())return;
@@ -170,8 +186,8 @@ internal static class Transfers {
                     if(!Locked&&tag==DeckHost.SharingPanel)CollectText(owner,text,tag);
                 }
             }
-            sequence=n;
-        }catch(ExternalException){}catch{sequence=n;}
+            selection.Reset();sequence=n;
+        }catch(ExternalException){}catch{selection.Reset();sequence=n;}
     }
     internal static string[][] Texts(){
         return bank.Where(x=>x.text!=null).Select(x=>new[]{x.id,x.time,x.text,x.shared?"✓":""}).ToArray();
@@ -269,7 +285,7 @@ internal static class Transfers {
                 payload.SetImage(image);Clipboard.SetDataObject(payload,true,3,20);
             }
         }else{payload.SetText(text);Clipboard.SetDataObject(payload,true,3,20);}
-        sequence=GetClipboardSequenceNumber();
+        selection.Reset();sequence=GetClipboardSequenceNumber();
         if(cmd=="copy")return "ok";
         if(Locked||!Target(template)||GetClipboardSequenceNumber()!=sequence)return "focus";
         return PanelActions.Paste()?"ok":"busy";

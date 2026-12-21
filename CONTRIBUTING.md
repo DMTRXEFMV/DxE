@@ -1,4 +1,4 @@
-# Участие в разработке D×E
+# Участие в разработке TaktDex
 
 [Сборка](docs/SETUP.md) · [Устройство проекта](docs/ARCHITECTURE.md) · [Планы](ROADMAP.md)
 

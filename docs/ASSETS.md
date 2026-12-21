@@ -31,7 +31,7 @@ python tools/scenes/render.py --24
 
 Результат зависит от GPU и кодировщика. Для выпуска с изменёнными роликами проверьте кадры, обновите заставки в `src/assets`, версию выпуска и контрольные суммы в [Scenes.cs](../src/Scenes.cs) перед сборкой подписанного пакета. Для работы готовой панели Python и FFmpeg не требуются.
 
-В архивной «Орбите» 2.7 использовалась [Blue Marble, NASA Scientific Visualization Studio, ID 2915](https://svs.gsfc.nasa.gov/2915). Данные MODIS, визуализация Eric Sokolowsky, NASA/GSFC и NASA Earth Observatory. Лицензия на код D×E не распространяется на снимок NASA.
+В архивной «Орбите» 2.7 использовалась [Blue Marble, NASA Scientific Visualization Studio, ID 2915](https://svs.gsfc.nasa.gov/2915). Данные MODIS, визуализация Eric Sokolowsky, NASA/GSFC и NASA Earth Observatory. Лицензия на код TaktDex не распространяется на снимок NASA.
 
 ## Шрифты
 

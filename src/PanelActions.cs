@@ -157,12 +157,14 @@ internal static class PanelActions {
         try{uint id;GetWindowThreadProcessId(h,out id);using(var p=Process.GetProcessById((int)id))return p.ProcessName;}catch{return "";}
     }
     static bool ShotWindow(IntPtr h){
-        if(!"Lightshot".Equals(App(h),StringComparison.OrdinalIgnoreCase))return false;
         Rect r;var cls=new StringBuilder(128);GetClassName(h,cls,128);
         // Lightshot 5.5 uses a fullscreen dialog. A save/settings dialog must never match.
-        if(cls.ToString()!="#32770"||!GetWindowRect(h,out r))return false;
+        if(cls.ToString()!="#32770"||!GetWindowRect(h,out r)||!"Lightshot".Equals(App(h),StringComparison.OrdinalIgnoreCase))return false;
         var screen=System.Windows.Forms.Screen.FromHandle(h).Bounds;
         return r.x<=screen.Left+2&&r.y<=screen.Top+2&&r.r>=screen.Right-2&&r.b>=screen.Bottom-2;
+    }
+    internal static bool SelectingLightshot(){
+        return ShotWindow(GetForegroundWindow());
     }
     static bool Overlay(){
         var h=GetForegroundWindow();

@@ -678,6 +678,14 @@ class Checks {
         tools214.KeyboardPanel=tools214.TextPanel=panelA;Transfers.Configure(settings214);
         Check(Transfers.AcceptShot("lightshot",panelA)&&!Transfers.AcceptShot("lightshot",panelB)&&!Transfers.AcceptShot("other",panelA)&&
             !settings214.PublicState("1").Contains(panelA),"only the paired panel can receive keyboard Lightshot copies");
+        var selection215=new Transfers.Selection();
+        selection215.Mark(1000);
+        Check(Transfers.AcceptShot("",panelA,selection215.Recent(1300))&&!Transfers.AcceptShot("",panelB,true)&&
+            !Transfers.AcceptShot("other",panelA,true)&&!Transfers.AcceptShot("",panelA,false),
+            "ownerless Lightshot copy requires a matching panel and observed selection");
+        Check(!selection215.Recent(2000),"expired selection cannot admit an unrelated bitmap");
+        selection215.Reset();
+        Check(!selection215.Recent(1100),"next clipboard change consumes the selection");
         Transfers.CollectText("notepad","Local note",panelB);
         Check(!Transfers.Run("clips",tools214).Contains("Local note"),"a different phone cannot see automatic copies");
         Check(!Transfers.AutoText("Код входа 123 567")&&!Transfers.AutoText("123456")&&!Transfers.AutoText("Пароль для сайта")&&
