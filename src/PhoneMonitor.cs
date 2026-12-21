@@ -68,13 +68,14 @@ partial class DeckHost {
     static double connectionSeconds=-1;
     static long lastResponse;
     static int connectionAttempts;
-    static int batteryTenths=-1000;
+    static int batteryTenths=-1000,batteryPercent=-1;
     internal static string AttemptResult(int count){
         return count<2?"Панель ответила":count==2?"Подключено со второй попытки":"Подключено · попыток "+count;
     }
     static void PanelReady(){
         lock(logGate){
             connectionSeconds=Math.Max(0,(DateTime.UtcNow-connecting).TotalSeconds);
+            if(connectionSeconds>0&&connectionSeconds<300)DailyStats.Count(d=>{d.boot+=(int)(connectionSeconds*1000);d.bootSamples++;});
             Usb("Панель ответила");
         }
     }
@@ -176,6 +177,11 @@ partial class DeckHost {
     static MonitorOptions Options { get{return current==null?new MonitorOptions():current.Monitor;} }
     static bool MonitorOn {get{return Options.Enabled&&canManage;}}
     internal static string PhoneInfo {get{return mode!=1?"Ожидание устройства по USB":detail;}}
+    static int DailyBrightness(){
+        var c=current;int hour=DateTime.Now.Hour;
+        int night=c==null?22:c.Days[c.Active].Night;
+        return Options.Brightness(hour<7||hour>=night?22:12,warm);
+    }
     internal static string MonitorInfo {get{
         if(mode!=1)return "Подключите один телефон по USB";
         if(!canManage)return "Для управления экраном установите D×E для Android 2.4.0 или новее";
@@ -183,7 +189,7 @@ partial class DeckHost {
         if(!Options.Enabled)return "Режим «Монитор» выключен";
         if(!applied)return "Проверка настроек телефона…";
         return paused?"Сон панели · подсветка гаснет по тайм-ауту Android":
-            "Монитор · заданная яркость "+Options.Brightness(DateTime.Now.Hour,warm)+"%"+(warm?" · нагрев, яркость снижена":" · подключён по USB");
+            "Монитор · заданная яркость "+DailyBrightness()+"%"+(warm?" · нагрев, яркость снижена":" · подключён по USB");
     }}
     internal static string DisplayKey(){
         string id=serial;return id.Length==0?"default":Download.Hash(Encoding.UTF8.GetBytes(Environment.MachineName+"|"+id)).Substring(0,24);
@@ -191,7 +197,7 @@ partial class DeckHost {
     static string PowerJson(){
         var o=Options;
         return new JavaScriptSerializer().Serialize(new{display=PanelDisplay.Current(current,DisplayKey()).Public(),enabled=MonitorOn,asleep=paused,restore=o.ResumePage,
-            brightness=o.Brightness(DateTime.Now.Hour,warm),loss=o.Disconnect,hot=warm,temp=Volatile.Read(ref batteryTenths),
+            brightness=DailyBrightness(),loss=o.Disconnect,hot=warm,temp=Volatile.Read(ref batteryTenths),
             idle=o.DimIdle&&MonitorOn&&PcIdle(),idleFor=PcIdleSeconds()});
     }
     static string BackupName(){
@@ -266,6 +272,7 @@ partial class DeckHost {
                 string charge=level>=0&&scale>0?Math.Round(100.0*level/scale)+"%":"—";
                 bool temperature=temp>=-500&&temp<=1100;
                 Volatile.Write(ref batteryTenths,temperature?temp:-1000);
+                Volatile.Write(ref batteryPercent,level>=0&&level<=scale&&scale>0?(int)Math.Round(100.0*level/scale):-1);
                 if(canReport&&!paused&&level>=0&&level<=scale&&scale>0&&
                    DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&dump.Contains("USB powered: true")){
                     UpdateMeter(null,new EnergyHistory.Point{At=DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
@@ -284,7 +291,7 @@ partial class DeckHost {
     static void QueueConnect(){ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void Standby(bool sync){
         if(!MonitorOn||mode!=1||String.IsNullOrEmpty(token))return;
-        paused=true;page="";
+        Workday.Disconnect(true);paused=true;page="";
         var id=token;
         Action request=()=>{
             try{
@@ -324,6 +331,8 @@ partial class DeckHost {
         }
     }
     static void LockEvent(object sender,SessionSwitchEventArgs e){
+        if(e.Reason==SessionSwitchReason.SessionLock||e.Reason==SessionSwitchReason.SessionUnlock)
+            Workday.Presence(true,e.Reason==SessionSwitchReason.SessionLock,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         if(!Options.Enabled)return;
         if(e.Reason==SessionSwitchReason.SessionLock&&Options.Lock)power.OnLock(DateTime.UtcNow);
         if(e.Reason==SessionSwitchReason.SessionUnlock){power.Unlock();SyncPower();}

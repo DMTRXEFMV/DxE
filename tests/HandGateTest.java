@@ -82,6 +82,12 @@ public class HandGateTest {
         check(!a.update(true,16500,5)&&a.away);
         check(a.update(true,17000,5)&&!a.away);
         a.touch(18000);check(!a.update(false,18020,5));a.reset();check(!a.seen);
+        HandSettings quick=new HandSettings();
+        check(quick.canStart(true,false,false)&&!quick.canStart(false,false,false));
+        check(!quick.canStart(true,true,false)&&!quick.canStart(true,false,true));
+        quick.gestures=false;check(!quick.canStart(true,false,false));
+        quick.away=15;check(quick.canStart(true,false,false));
+        System.out.println("OK quick launch permission, single camera, and presence only");
         System.out.println("OK timing, frame, calibration, absence debounce and return");
         System.out.println("OK 4 direct gestures, full-frame confirmation, optional palm, touch, motion and repeat guard");
     }

@@ -18,8 +18,8 @@ internal sealed partial class StudioWindow : Form {
     Color back,nav,surface,ink,muted,accent;
     readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
     readonly Timer timer=new Timer{Interval=1200};
-    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны"};
-    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны"};
+    readonly string[] pages={"Пульт","Игры","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны","Сценарии"};
+    readonly string[] titles={"Быстрые действия","Игровые профили","Заставки","Codex","Обновления","Оформление","Устройство","Питание","Режимы","Экраны","Сценарии"};
     static Color C(string code){return ColorTranslator.FromHtml(code);}
     void ResetControls(Control ctrl){
         while(ctrl.Controls.Count>0){
@@ -45,7 +45,7 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){tips.Dispose();timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;showHandLog=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
+    internal void Navigate(int n){ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;showHandLog=false;ruleProfile=-1;dayOptions=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
@@ -69,8 +69,8 @@ internal sealed partial class StudioWindow : Form {
         using(var stream=new MemoryStream(Looks.Resource("logo.png")))using(var image=Image.FromStream(stream))logo.Image=new Bitmap(image);
         var mark=logo.Image;logo.Disposed+=(s,e)=>mark.Dispose();
         for(int i=0;i<pages.Length;i++){
-            int j=i;var b=B(bar,pages[i],11,66+i*41,179,37,()=>Navigate(j),tab==j);
-            b.Glyph=j==6?10:j==7?11:j==8?12:j==9?10:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
+            int j=i;var b=B(bar,pages[i],11,64+i*37,179,34,()=>Navigate(j),tab==j);
+            b.Glyph=j==6?10:j==7?11:j==8?12:j==9?10:j==10?12:j;b.BackColor=tab==i?Mix(nav,ink,d.Light?.075f:.055f):nav;
             b.ForeColor=tab==i?(d.Light?ink:accent):muted;
         }
         var rule=new Panel{Bounds=R(19,487,163,1),BackColor=Mix(nav,ink,.12f)};bar.Controls.Add(rule);
@@ -87,7 +87,7 @@ internal sealed partial class StudioWindow : Form {
             feedback.Text=DeckConfig.Titles[d.Active]+"  /  Кнопка "+(slot+1).ToString("00")+"  ·  Выберите программу по названию или EXE";
             B(this,"Отмена",753,550,175,44,BackToDeck);
         }else B(this,"Сохранить",753,550,175,44,Save,true);
-        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;case 8:if(actionSettings)ActionsPage();else ModePage();break;case 9:ScreenPage();break;}
+        switch(tab){case 0:Deck();break;case 1:Game();break;case 2:Art();break;case 3:Codex();break;case 4:UpdateView();break;case 5:StylePage();break;case 6:DevicePage();break;case 7:EnergyPage();break;case 8:if(actionSettings)ActionsPage();else ModePage();break;case 9:ScreenPage();break;case 10:DayPage();break;}
         RefreshState();ResumeLayout(true);
         Invalidate(true);
     }
@@ -293,7 +293,7 @@ internal sealed partial class StudioWindow : Form {
         Func<int,string> minutes=n=>n==0?"Выкл":n+" мин";
         L(page,"При открытии",5,210,143,34,10,true);
         Select(new[]{"Последний фон","Выбранный фон","Случайный фон"},d.ArtStart,158,210,182,i=>d.ArtStart=i);
-        L(page,"Ночью · 22–7",369,210,145,34,10,true);
+        L(page,"Ночью · "+d.Days[d.Active].Night+"–7",369,210,145,34,10,true);
         Select(labels,Math.Max(0,Array.IndexOf(night,d.ArtNight)),521,210,183,i=>d.ArtNight=night[i]);
         L(page,"Смена фона",5,251,150,34,10,true);
         Select(slides.Select(minutes).ToArray(),Array.IndexOf(slides,d.ArtSlide),158,251,182,i=>d.ArtSlide=slides[i]);
@@ -426,7 +426,7 @@ internal sealed partial class StudioWindow : Form {
         string[] pct=steps.Select(i=>i+" %").ToArray();
         L(page,"Яркость днём",5,326,171,34,10,true);
         Select(pct,Array.IndexOf(steps,o.Day),183,326,156,i=>o.Day=steps[i]);
-        L(page,"Ночью · 22–7",369,326,157,34,10,true);
+        L(page,"Ночью · "+d.Days[d.Active].Night+"–7",369,326,157,34,10,true);
         Select(pct,Array.IndexOf(steps,o.Night),530,326,174,i=>o.Night=steps[i]);
         usb=L(page,"",5,371,508,37,9,true);
         B(page,"Вернуть связь",530,371,174,35,()=>{
@@ -453,8 +453,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.12.0",5,269,690,37,12);
-        L(page,"Указательный палец запускает Lightshot, V открывает «Ждут меня». В «Режимах» появились наборы жестов и журнал. На телефоне настройте рамку, скорость и режим «Отошёл».",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.13.0",5,269,690,37,12);
+        L(page,"Сводка после возвращения, напоминания и места в трекере. В «Неделе» появился прогноз, в «Аналитике» — статистика за 1, 7 и 30 дней. Откройте «Сценарии» для настройки правил.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

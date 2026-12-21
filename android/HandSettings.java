@@ -28,6 +28,9 @@ final class HandSettings {
             throw new IllegalArgumentException();
         return s;
     }
+    boolean canStart(boolean permission,boolean waiting,boolean active){
+        return permission&&!waiting&&!active&&(gestures||away>0);
+    }
     boolean contains(float x,float y){return x*1000>=left&&x*1000<=right&&y*1000>=top&&y*1000<=bottom;}
     String rect(){return left+","+top+","+right+","+bottom;}
     static int limit(int n,int a,int b){return Math.max(a,Math.min(n,b));}

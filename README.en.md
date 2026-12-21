@@ -5,28 +5,44 @@
 **Turn an Android phone or tablet into a USB touch controller for Windows**
 
 [![Build and test](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/DxE/actions/workflows/checks.yml)
-[![Release 2.12.0](https://img.shields.io/badge/D%C3%97E-2.12.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.12.0)
+[![Release 2.13.0](https://img.shields.io/badge/D%C3%97E-2.13.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.13.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
 
 [Русский](README.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-[![D×E panel with region capture, media player and gesture controls](docs/images/deck.png)](docs/images/deck.png)
+[![D×E task tracker with fixed positions and weekly quota](docs/images/tracker.png)](docs/images/tracker.png)
 
 **[Download for Windows](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE-Setup.exe)** · **[Download APK](https://github.com/DMTRXEFMV/DxE/releases/latest/download/DxE.apk)** · [All releases](https://github.com/DMTRXEFMV/DxE/releases)
 
 </div>
 
-> **Windows 2.12.0 · Android 2.12.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
+> **Windows 2.13.0 · Android 2.13.0** · Screenshots use sample data. [Preview the UI](#offline-preview) or [build it locally](#build-and-connect). The app interface is in Russian.
 
 Plug in a phone to open a project, check PC load or mute audio with a tap. Each PC stores its own shortcuts. Move the cable to a different computer and the phone loads that computer’s layout and name.
 
 The full-screen panel works over USB with stock Android. No root, custom firmware or Wi-Fi required. D×E provides dedicated controls and does not extend the Windows desktop.
 
+## D×E 2.13.0 · Workday
+
+Keep three tasks in fixed positions and set reminders for the rest. After you return to your desk, tap **Посмотреть** in the recap to open the chats that changed while you were away.
+
+| Return summary | Weekly quota outlook |
+| :---: | :---: |
+| [![Changes while away](docs/images/return.png)](docs/images/return.png) | [![Daily usage and estimate](docs/images/weekly.png)](docs/images/weekly.png) |
+| **Gesture analytics** | **Windows scenarios** |
+| [![Gesture latency and rejections](docs/images/stats-gestures.png)](docs/images/stats-gestures.png) | [![Per-profile rules](docs/images/scenarios.png)](docs/images/scenarios.png) |
+
+Hold a task to set a position, reminder or completion alert. Tap the clock icon for task events. The weekly estimate uses at least two measured workdays from the same quota period. The Analytics tab includes Codex, panel controls, gestures and device statistics for today, 7 or 30 days.
+
+Tap the hand and **Запустить** to reuse your camera settings. Open **Сценарии** in Windows to set startup and event rules per profile, disable collection or clear local counters.
+
+[Workday guide in Russian](docs/WORKDAY.md) · [Release notes](https://github.com/DMTRXEFMV/DxE/releases/tag/v2.13.0)
+
 ## D×E 2.12.0 · Gesture tuning and away mode
 
-**Update both apps to 2.12.0.** Drag the camera frame, calibrate it using two poses and adjust the hold time for each gesture. Select a different action set for Codex, YouTube or games in Windows. The last 30 events are available in memory until the app exits.
+Drag the camera frame, calibrate it using two poses and adjust the hold time for each gesture. Select a different action set for Codex, YouTube or games in Windows. The last 30 events are available in memory until the app exits.
 
 **Weekly usage** appears next to the [task filters](docs/images/tracker.png). Tap **Неделя** for the [remaining quota, reset and daily plan](docs/images/weekly.png) without losing your filter.
 
@@ -44,7 +60,7 @@ Keep one hand on the mouse. Tap **Скрин** to select a region in [Lightshot]
 
 ### Optional gesture preview
 
-Install Android 2.12.0. The camera starts off. Tap the hand, choose **Жесты**, adjust your hand and region under **Рамка**, then tap **Проверить с камерой**. Training never executes commands. Once you explicitly enable gestures, hold a raised index finger for Lightshot, a fist for mute, a V for tasks awaiting attention, or a thumbs-up for recent windows. Remove your hand before repeating a command. To require an open palm first, turn off **Все четыре жеста без ладони** in Windows. Tap the highlighted hand to stop or hold it to pause for 5, 15 or 60 minutes.
+Install Android 2.13.0. The camera starts off. Tap the hand, choose **Жесты**, adjust your hand and region under **Рамка**, then tap **Проверить с камерой**. Training never executes commands. Once you explicitly enable gestures, hold a raised index finger for Lightshot, a fist for mute, a V for tasks awaiting attention, or a thumbs-up for recent windows. Remove your hand before repeating a command. To require an open palm first, turn off **Все четыре жеста без ладони** in Windows. Tap the highlighted hand and choose **Выключить** to stop or select a pause of 5, 15 or 60 minutes.
 
 Processing runs locally on Android. Frames stay in memory. Configure bindings and foreground app filters per profile in **Режимы → Жесты и кнопки**. Long-press a task to link its chat. Recognition speed depends on the device. [Test method and limitations](docs/GESTURES.md).
 
@@ -208,7 +224,7 @@ Use Windows x64 with .NET Framework 4.8, JDK 17 (`JAVA_HOME`), Android SDK (`AND
 .\app\DeckApp.exe --settings
 ```
 
-D×E for Windows 2.12.0 includes Android client 2.12.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
+D×E for Windows 2.13.0 includes Android client 2.13.0. Showing local chat titles on the phone is optional and disabled by default. Custom labels take priority.
 
 The Android build generates a local development signing key. An installed copy signed with a different key cannot be updated in place. If USB installation is disabled, copy the APK to the phone and confirm the install on the device. Do not share signing keys or your local profiles.
 

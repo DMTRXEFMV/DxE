@@ -290,6 +290,8 @@ static class CodexStats {
         if(m.LocalThread)visible[m.Key]=m.Id;
         return new{key=m.Key,favorite=m.LocalThread&&!String.IsNullOrEmpty(m.Id)&&Paths.Equals(cfg.Bindings[cfg.Active].Favorite,m.Id),pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
             phase=phase,since=phase=="run"||phase=="ask"?m.TurnAt:0,at=m.Activity/1000,muted=opt!=null&&opt.Muted,alias=(pin??opt)==null?null:(pin??opt).Label,
+            position=opt==null?0:opt.Position,alarm=opt==null?0:opt.RemindAt,signal=opt==null?0:opt.Signal,
+            watching=opt!=null&&Workday.Watching(m.Key,opt.WatchFrom),
             slot=pin==null?-1:Array.IndexOf(cfg.Pins,pin),compressed=m.Compressed,unread=m.Unread&&m.Turn!=true,canOpen=m.LocalThread,
             time=m.ContextMs/1000,used=m.Used,capacity=m.Capacity};
     }
@@ -297,7 +299,7 @@ static class CodexStats {
         var all=readings.Where(m=>!m.Worker).OrderByDescending(m=>m.ContextMs).ThenBy(m=>m.Path,Paths).ToList();
         var limits=all.Where(m=>m.LimitMs>0).OrderByDescending(m=>m.LimitMs).FirstOrDefault();
         var week=limits==null?null:new[]{limits.First,limits.Second}.FirstOrDefault(w=>w!=null&&w.minutes==10080);
-        WorkSchedule.Day pace=null;
+        WorkSchedule.Day pace=null;object forecast=null;
         if(week!=null&&week.reset.HasValue&&config.Schedule.Enabled){
             var zone=TimeZoneInfo.Local;
             long ts=limits.LimitMs/1000,end=week.reset.Value;
@@ -306,6 +308,7 @@ static class CodexStats {
                 var baseline=OpeningValue(all,WorkSchedule.Midnight(now,zone),end);
                 pace=config.Schedule.Measure(now,ts,end,week.used,baseline,zone);
             }
+            forecast=DailyStats.Forecast(config.Schedule,now,ts,end,week.used,pace);
         }
         visible.Clear();editable.Clear();
         var binding=config.Bindings[config.Active];
@@ -331,9 +334,21 @@ static class CodexStats {
         var hidden=new HashSet<string>(config.Tracker.Where(x=>x.Hidden).Select(x=>x.File),Paths);
         var pool=all.Where(m=>m.LocalThread&&!hidden.Contains(m.Path)).OrderByDescending(m=>m.Activity)
             .GroupBy(m=>m.Id,Paths).Select(g=>g.First()).ToList();
-        var tracker=pool.Where((m,i)=>i<10||m.Unread&&m.Turn!=true||m.Phase=="ask"||m.Phase=="err")
+        var keeps=config.Tracker.Where(o=>o.Position>0&&!o.Hidden).OrderBy(o=>o.Position).ToArray();
+        var held=new HashSet<string>(keeps.Select(o=>o.File),Paths);
+        var observed=pool.Select(m=>{
+            var opt=config.Tracker.FirstOrDefault(o=>Paths.Equals(o.File,m.Path));
+            var pin=config.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path));
+            return new Workday.Row{key=m.Key,name=Label(m,pin??opt,config.ShowTitles),phase=Busy(m)==null?"none":m.Phase,
+                at=m.TurnAt,unread=m.Unread&&m.Turn!=true,watch=opt==null?0:opt.WatchFrom,
+                reminder=opt==null?0:opt.RemindAt,signal=opt==null?0:opt.Signal,muted=opt!=null&&opt.Muted};
+        }).ToArray();
+        Workday.Observe(observed,now,week==null?0:limits.LimitMs/1000,week==null?0:week.reset??0,week==null?0:week.used,config.Active);
+        var journal=Workday.HistoryKeys();
+        foreach(var m in pool)if(journal.Contains(m.Key))visible[m.Key]=m.Id;
+        var tracker=pool.Where((m,i)=>i<10||held.Contains(m.Path)||m.Unread&&m.Turn!=true||Busy(m)==true||m.Phase=="ask"||m.Phase=="err")
             .Select(m=>Card(m,config.Pins.FirstOrDefault(p=>p!=null&&Paths.Equals(p.File,m.Path)),config)).ToArray();
-        return new JavaScriptSerializer().Serialize(new{tasks=cards,tracker=tracker,hidden=hidden.Count,sound=config.TaskSound,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
+        return new JavaScriptSerializer().Serialize(new{tasks=cards,tracker=tracker,forecast=forecast,hidden=hidden.Count,sound=config.TaskSound,pace=pace,showPace=config.Schedule.Enabled,auto=config.FillRecent,checkedAt=now,limitsAt=limits==null?0:limits.LimitMs/1000,
             first=limits==null?null:limits.First,second=limits==null?null:limits.Second});
     }
     // Do not call Poll here: a background check must never play the chat sound.
@@ -366,8 +381,8 @@ static class CodexStats {
             var json=Read(cfg);
             if(json=="null")return json;
             var fresh=new HashSet<string>(samples.Values.Where(m=>m.LocalThread&&!m.Worker&&m.Unread&&m.Turn!=true&&
-                !cfg.Tracker.Any(o=>Paths.Equals(o.File,m.Path)&&(o.Muted||o.Hidden))).Select(m=>m.Id),Paths);
-            if(cfg.TaskSound&&unreadKeys!=null&&DateTime.UtcNow-lastPoll<TimeSpan.FromSeconds(20)&&fresh.Except(unreadKeys).Any())
+                !cfg.Tracker.Any(o=>Paths.Equals(o.File,m.Path)&&(o.Muted||o.Hidden||o.Signal!=0))).Select(m=>m.Id),Paths);
+            if(cfg.TaskSound&&!Workday.Silent&&unreadKeys!=null&&DateTime.UtcNow-lastPoll<TimeSpan.FromSeconds(20)&&fresh.Except(unreadKeys).Any())
                 try{System.Media.SystemSounds.Asterisk.Play();}catch{}
             unreadKeys=fresh;lastPoll=DateTime.UtcNow;
             return json;
@@ -433,7 +448,21 @@ static class CodexStats {
                     string id;
                     if(!visible.TryGetValue(key,out id)||String.IsNullOrEmpty(id))return "missing";
                     var binding=copy.Bindings[copy.Active];binding.Favorite=id;binding.Hand[0]="favorite";binding.OnlyIn[0]="";
-                }else if(action=="hide")option.Hidden=true;
+                }else if(action=="hide"){
+                    option.Hidden=true;option.Position=0;option.RemindAt=option.WatchFrom=0;
+                }else if(Regex.IsMatch(action,"^place[0-3]$")){
+                    int place=action[5]-'0';
+                    if(place!=0)foreach(var other in copy.Tracker.Where(x=>x.Position==place))other.Position=0;
+                    option.Position=place;
+                }else if(Regex.IsMatch(action,"^alarm(0|5|15|60)$")){
+                    int minutes=int.Parse(action.Substring(5));
+                    option.RemindAt=minutes==0?0:DateTimeOffset.UtcNow.ToUnixTimeSeconds()+minutes*60;
+                    option.WatchFrom=0;
+                }else if(action=="watch"){
+                    option.WatchFrom=DateTimeOffset.UtcNow.ToUnixTimeSeconds();option.RemindAt=0;
+                }else if(Regex.IsMatch(action,"^signal[0-3]$")){
+                    option.Signal=action[6]-'0';if(option.Signal==1)option.Muted=false;
+                }
                 else if(action=="mute")option.Muted=!option.Muted;
                 else if(action.StartsWith("label-")){
                     string b=action.Substring(6).Replace('-','+').Replace('_','/');
@@ -453,7 +482,7 @@ static class CodexStats {
                     copy.Pins[index]=new CodexPin{File=file,Label=option.Label};
                 }else return "missing";
             }
-            copy.Tracker.RemoveAll(o=>!o.Muted&&!o.Hidden&&String.IsNullOrEmpty(o.Label));
+            copy.Tracker.RemoveAll(o=>!o.Muted&&!o.Hidden&&o.Position==0&&o.Signal==0&&o.RemindAt==0&&o.WatchFrom==0&&String.IsNullOrEmpty(o.Label));
             copy.Validate();result=copy;return "ok";
         }
     }

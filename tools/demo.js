@@ -3,6 +3,7 @@ const sample = {
   actions:{nonce:'preview',ready:true,playing:true,capture:false},sound:{level:43,mute:false},
   build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
+    collect:true,profile:'STUDIO-PC',workdays:31,routine:{Do:['off','off','off','off','off','summary','off'],Delay:[0,0,0,0,0,0,0],If:[0,0,0,0,0,0,0],Low:10,Night:22},
     active: 0, rev: 'demo', labels: true, arrows: true, accent: 3, font: 0, clock: 0,
     scene: 1, art:{glance:true,rate:0}, favorites:[{kind:"prev",name:"Назад"},{kind:"play",name:"Пуск / пауза"},{kind:"next",name:"Далее"}], gpu:true, quiet:true, motion: true, night: false, fps: true, alerts: true, check: true, pinned: true,
     tiles: [
@@ -51,6 +52,23 @@ if(demoMotion&&sample.page==='art-preview'){
  }
 }
 api = async (path, method='GET') => {
+  if(path.startsWith('day/')){
+    const at=Math.floor(Date.now()/1000);
+    const events=['Импорт товаров','Тесты API','Дизайн витрины','Расчёт доставки','D×E · Панель','Документация'].map((name,i)=>({
+      key:['five','three','two','ship','one','four'][i],name,phase:['ask','err','done','done','run','run'][i],at:at-(i+1)*82,id:10-i,signal:0
+    }));
+    return JSON.stringify({at,session:'demo',serial:11,events,names:events,running:3,asking:1,remaining:52,
+      summary:{id:11,at:at-300,duration:864,spent:1.4,done:2,ask:1,errors:1,unread:2,keys:events.slice(0,4).map(x=>x.key)}})
+  }
+  if(path.startsWith('days/')){
+    const period=Number(path.slice(5)),n=period===1?1:period===7?5:21;
+    const history=Array.from({length:period},(_,i)=>({date:new Date(2026,11,i+1).toISOString().slice(0,10),spent:[12,8,17,11,15,2,4][i%7],peak:301+(i*19)%54}));
+    return JSON.stringify({period,history,totals:{starts:12*n,done:9*n,errors:n,seconds:6432*n,timed:8*n,parallel:4,
+      hours:[0,0,0,0,0,0,1,2,7,9,16,19,10,5,15,12,22,17,13,6,3,7,5,0],active:125*n,shots:17*n,windows:24*n,
+      modes:[2300,3540,0,1770,744,12040].map(v=>v*n),tiles:[28,11,7,3,0,14,0,2,1],buttons:[66,34,11,9,8,0,5,3,8,4],
+      hands:[13,17,33,8].map(v=>v*n),latency:[8008,14960,22638,5408].map(v=>v*n),wrong:0,reasons:[0,3,1,0,2,0,0,0,1],
+      connected:20394*n,camera:4783*n,video:1144*n,loss:1,boot:2610,bootSamples:2,peak:348,charge:83,limited:65,returns:4*n}});
+  }
   if(path.startsWith('action/')){
     const cmd=path.split('/').pop();
     if(cmd==='quick1')return 'players';
@@ -103,6 +121,7 @@ api = async (path, method='GET') => {
     ].map(([key,name,phase,min,pct],i)=>({key,name,phase,at:ts-min*60,time:ts-min*60-8,
       since:ts-[185,88,89,150,480,306,96,603,42,363][i],busy:phase==='run',unread:i===2||i===3,pinned:['one','two','three'].includes(key),
       used:pct*2500,capacity:250000,canOpen:true})).sort((a,b)=>b.at-a.at),
+    forecast:{average:14,balance:18,days:[12,16,6,null,null,null,null].map((spent,i)=>({date:'2026-12-'+(14+i),work:i<5,spent}))},
     auto:true,limitsAt:ts-12,showPace:true,pace:{plan:20,spent:6,work:true,measuredToday:true},checkedAt:ts,
     first:{minutes:300,used:27,reset:ts+6480},
     second:{minutes:10080,used:48,reset:ts+486000}

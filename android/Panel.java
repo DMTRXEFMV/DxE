@@ -87,7 +87,7 @@ public class Panel extends Activity {
         root.addView(web);root.addView(notice);setContentView(root);
         WebSettings ws=web.getSettings();
         hands=new HandCamera(this,web,root);
-        ws.setUserAgentString(ws.getUserAgentString()+" DxEHands/2.0");
+        ws.setUserAgentString(ws.getUserAgentString()+" DxEHands/2.0 DxEQuick/1");
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowContentAccess(false);ws.setAllowFileAccess(false);

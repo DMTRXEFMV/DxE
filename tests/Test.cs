@@ -8,11 +8,12 @@ internal sealed partial class StudioWindow {
     internal void VerifyLayout(){
         foreach(int dpi in new[]{96,120,144,168}){
             SizeEditor(dpi,new Rectangle(0,0,3200,1800));
-            for(int i=0;i<13;i++){
-                Navigate(i<10?i:i==10?8:i==11?3:0);
+            for(int i=0;i<15;i++){
+                Navigate(i<10?i:i==10?8:i==11?3:i==12?0:10);
                 if(i==10)actionSettings=true;
                 if(i==11)editingSchedule=true;
                 if(i==12)editingFlow=true;
+                if(i==14)dayOptions=true;
                 if(i>=10)Draw();
                 var fields=page.Controls.Cast<Control>().Where(c=>c.Visible).ToArray();
                 for(int j=0;j<fields.Length;j++)for(int k=0;k<j;k++){
@@ -76,6 +77,10 @@ class Checks {
             Check(CodexStats.Edit(cfg,marked.key,"favorite",out favorite)=="ok"&&favorite.Bindings[favorite.Active].Favorite==id&&
                 favorite.Bindings[favorite.Active].Hand[0]=="favorite"&&CodexStats.FavoriteKey(favorite)==marked.key&&
                 !favorite.PublicState("probe").Contains(id),"favorite follows local chat identity without exposing it to the panel");
+            Check(CodexStats.Edit(cfg,marked.key,"place3",out next)=="ok"&&next.Tracker.Single().Position==3&&next.Pins.All(p=>p==null),"tracker slot independent from context");
+            Check(CodexStats.Edit(next,marked.key,"alarm5",out cfg)=="ok"&&cfg.Tracker.Single().RemindAt>DateTimeOffset.UtcNow.ToUnixTimeSeconds()+290,"task alarm");
+            Check(CodexStats.Edit(cfg,marked.key,"watch",out next)=="ok"&&next.Tracker.Single().RemindAt==0&&next.Tracker.Single().WatchFrom>0,"replace timer by completion");
+            Check(CodexStats.Edit(next,marked.key,"signal2",out cfg)=="ok"&&cfg.Tracker.Single().Signal==2,"per-task vibration");
             Check(CodexStats.Edit(cfg,marked.key,"pin",out next)=="ok"&&next.Pins[0].File==path,"pin from tracker");
             for(int i=1;i<6;i++)next.Pins[i]=new CodexPin{File=Path.Combine(logs,"rollout-test"+i+".jsonl")};
             next.Pins[0]=new CodexPin{File=Path.Combine(logs,"rollout-test0.jsonl")};
@@ -85,6 +90,8 @@ class Checks {
             Check(CodexStats.Edit(next,marked.key,"mute",out cfg)=="ok"&&cfg.Tracker.Single().Muted,"mute task");
             Check(CodexStats.Edit(cfg,marked.key,"unpin",out next)=="ok"&&next.Pins[5]==null,"remove sixth pin");
             Check(CodexStats.Edit(next,marked.key,"hide",out cfg)=="ok"&&CodexStats.LocalThread(marked.key,cfg)==null,"hidden unpinned task loses navigation access");
+            Check(cfg.Tracker.Single().Position==0&&cfg.Tracker.Single().WatchFrom==0,"hide releases the tracker slot and reminder");
+            Check(CodexStats.Edit(cfg,marked.key,"place3",out next)=="missing","cannot hold a hidden chat");
             Check(CodexStats.Edit(cfg,marked.key,"pin",out next)=="missing","hidden key rejected");
             Check(CodexStats.Edit(cfg,marked.key,"restore",out next)=="ok"&&js.Deserialize<Board>(CodexStats.Read(next)).tracker.Single().name=="API","restore hidden task without touching Codex");
         }finally{sqlite3_close(db);}
@@ -297,11 +304,96 @@ class Checks {
         Check(map.Count==40&&Scenes.Ids.All(id=>map["poster/"+id]==Download.Hash(Looks.Resource("scene"+id+".png"))&&map[id+"/wide60"].Length==64),"exact four posters and 36 signed video digests");
         Check(GitHubUpdates.Version(21000)=="2.10.0","two-digit minor release number");
     }
+    static void CheckWorkday(string dir){
+        var js=new System.Web.Script.Serialization.JavaScriptSerializer();
+        var config=DeckConfig.Initial(0);
+        Check(config.Days[0].Do[0]=="tracker"&&config.Days[1].Do[0]=="deck","independent startup actions");
+        config.Days[1].Do[4]="player";config.Days[0].Delay[2]=30;
+        var copy=DeckConfig.Read(js.Serialize(config));
+        Check(copy.Days[1].Do[4]=="player"&&copy.Days[0].Delay[2]==30,"day rules roundtrip");
+        foreach(var cmd in new[]{"run.exe","player","summary"}){
+            config.Days[0].Do[1]=cmd;
+            bool blocked=false;
+            try{config.Days[0].Validate();}catch(FormatException){blocked=true;}
+            Check(blocked,"reject wrong action "+cmd);
+        }
+        var file=Path.Combine(dir,"days.json");
+        var today=DateTime.Today;
+        long at=new DateTimeOffset(today.AddHours(11)).ToUnixTimeSeconds();
+        long reset=new DateTimeOffset(today.AddDays(2)).ToUnixTimeSeconds();
+        File.WriteAllText(file,js.Serialize(new[]{
+            new DailyTotals{date=DailyStats.DateKey(today.AddDays(-33)),reset=reset,spent=70,shots=80},
+            new DailyTotals{date=DailyStats.DateKey(today.AddDays(-3)),reset=reset-604800,spent=80},
+            new DailyTotals{date=DailyStats.DateKey(today.AddDays(-2)),reset=reset,spent=10},
+            new DailyTotals{date=DailyStats.DateKey(today.AddDays(-1)),reset=reset,spent=20}
+        }));
+        DailyStats.Init(file,true);
+        var schedule=new WorkSchedule{Days=127};
+        var pace=new WorkSchedule.Day{measuredToday=true,spent=5};
+        Func<long,long,string> estimate=(measured,end)=>js.Serialize(DailyStats.Forecast(schedule,at,measured,end,45,pace));
+        Check(estimate(at,reset).Contains("\"balance\":30")&&estimate(at,reset).Contains("\"samples\":2"),"quota outlook excludes different reset and counts today once");
+        Check(estimate(at-700,reset).Contains("\"balance\":null")&&estimate(at,reset+60).Contains("\"balance\":null"),"no projection with stale or insufficient data");
+        Workday.Reset();
+        Func<string,int,Workday.Row> row=(phase,sec)=>new Workday.Row{key="sampleKey",name="private title",phase=phase,at=at+sec,watch=at+1,reminder=at+7,unread=phase=="done"};
+        Workday.Observe(new[]{row("run",0)},at,at,reset,10,0);
+        Check(Workday.Feed(at).Contains("\"events\":[]")&&!Workday.Feed(at).Contains("private title"),"no historical noise or surplus names");
+        Workday.Presence(false,true,at+1);
+        Workday.Presence(true,true,at+2);
+        Workday.Presence(false,false,at+3);
+        Workday.Observe(new[]{row("done",4)},at+5,at+5,reset,12,0);
+        Check(Workday.Feed(at+5).Contains("\"summary\":null")&&!Workday.Watching("sampleKey",at+1),"camera return while locked and single finish notification");
+        Workday.Presence(true,false,at+6);
+        for(int i=7;i<=8;i++)Workday.Observe(new[]{row("done",4)},at+i,at+5,reset,12,0);
+        var feed=Workday.Feed(at+8);
+        Check(feed.Contains("\"spent\":2")&&feed.Contains("\"done\":1")&&feed.Contains("\"unread\":1")&&feed.Contains("\"duration\":5"),"combined return, task results and valid quota delta");
+        Check(feed.Split(new[]{"\"phase\":\"remind\""},StringSplitOptions.None).Length==2,"timer fires only once");
+        Workday.Presence(false,true,at+9);Workday.Presence(false,false,at+10);
+        Workday.Observe(new[]{row("done",4)},at+11,at+11,reset,12,0);
+        Check(Workday.Feed(at+11).Contains("\"summary\":null"),"no changes, no interruption");
+        Workday.Presence(false,true,at+12);
+        Workday.Observe(new[]{row("run",13)},at+13,at+13,reset,12,0);
+        Workday.Presence(false,false,at+14);
+        Workday.Observe(new[]{row("done",15)},at+15,at+15,reset+604800,1,0);
+        feed=Workday.Feed(at+15);
+        Check(feed.Contains("\"spent\":null")&&!feed.Contains("\"signal\":3")&&!Workday.Silent,"no cross-week delta or sound during absence");
+        Workday.Observe(new[]{row("run",16)},at+16,at+16,reset,1,0);
+        Workday.Observe(new[]{row("done",17)},at+17,at+17,reset,1,0);
+        Check(!Workday.Feed(at+17).Contains("\"signal\":3"),"consumed completion reminder does not repeat after a new run");
+        var ended=row("done",19);ended.signal=2;ended.muted=true;
+        Workday.Observe(new[]{ended},at+19,at+19,reset,1,0);
+        Check(Workday.Feed(at+19).Contains("\"signal\":2"),"vibration independent of muted PC sound");
+        Workday.Beat(1,true,true,342,80,false,at);
+        Workday.Beat(2,false,false,359,78,true,at+5);
+        Workday.Beat(2,false,false,369,75,false,at+60);
+        Workday.Disconnect(false);Workday.Disconnect(false);
+        DailyStats.Gesture(1,317,"ok");DailyStats.Gesture(2,0,"zone");
+        var stats=DailyStats.Report(30);
+        Check(stats.Contains("\"camera\":5")&&stats.Contains("\"video\":5")&&stats.Contains("\"loss\":1")&&stats.Contains("\"peak\":359")&&stats.Contains("\"shots\":0"),"bounded time, temperature, retention and link interruptions");
+        Check(stats.Contains("\"latency\":[0,317,0,0]")&&stats.Contains("\"reasons\":[0,1,"),"gesture latency and rejected gesture");
+        var from=DeckConfig.Initial(0);
+        from.Profiles[0][0]=new Tile("Local","url"){Target="https://example.org/a"};
+        from.Profiles[0][1]=new Tile("Other","url"){Target="https://example.org/b"};
+        var to=DeckConfig.Read(js.Serialize(from));
+        to.Profiles[0][0]=new Tile("New","url"){Target="https://example.org/c"};
+        to.Profiles[0][1]=from.Profiles[0][0];
+        DailyStats.Count(t=>{t.tiles[0]=4;t.tiles[1]=7;});
+        DailyStats.Layout(from,to);
+        Check(DailyStats.Report(1).Contains("\"tiles\":[0,4,"),"tile counts follow moved apps without inheriting replaced shortcuts");
+        DailyStats.Flush(true);
+        var data=File.ReadAllText(file);
+        Check(!data.Contains("private title")&&!data.Contains("sampleKey")&&!data.Contains("example.org"),"aggregate privacy");
+        DailyStats.Enable(false);DailyStats.Count(t=>t.active=123);
+        Check(DailyStats.Report(7).Contains("\"history\":[]")&&estimate(at,reset)=="null","opt out hides data and suspends estimates");
+        DailyStats.Enable(true);
+        Check(!DailyStats.Report(7).Contains("\"active\":123"),"opt out stops recording");
+        DailyStats.Clear();Workday.Reset();
+        Check(!File.Exists(file)&&Workday.Feed(at).Contains("\"events\":[]"),"clear local counters and event log");
+    }
     [STAThread]static void Main(string[] args){
         StudioWindow.EnableDpi();
         Application.EnableVisualStyles();
         string dir=Path.GetFullPath(args[0]);
-        CheckAmbient(dir);CheckSwitches(dir);
+        CheckAmbient(dir);CheckSwitches(dir);CheckWorkday(dir);
         DeckConfig.Config=Path.Combine(dir,"test.json");
         var c=DeckConfig.Initial(0);
         c.Save();

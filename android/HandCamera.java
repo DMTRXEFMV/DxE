@@ -28,7 +28,7 @@ final class HandCamera {
     private long pauseUntil;
     private int latency,span,departures,returns;
     private boolean haveFace;
-    private long lastBuzz;
+    private long lastBuzz,lastAlert=-10000;
     private boolean resumeLive;
     private final Runnable resume=new Runnable(){
         public void run(){
@@ -108,6 +108,12 @@ final class HandCamera {
             blocked=arg.charAt(6)=='1';direct=arg.charAt(7)=='1';
             return true;
         }
+        if(arg.equals("alert")&&visible()&&!absent&&!hot&&now()-lastAlert>=1800){
+            lastAlert=now();
+            try{((Vibrator)owner.getSystemService(Activity.VIBRATOR_SERVICE)).vibrate(VibrationEffect.createOneShot(65,VibrationEffect.DEFAULT_AMPLITUDE));}
+            catch(RuntimeException ignored){}
+            return true;
+        }
         if(arg.equals("buzz")&&active!=null&&!practice&&!absent&&cfg.buzz&&lastBuzz>0&&now()-lastBuzz<2200){
             lastBuzz=0;
             try{((Vibrator)owner.getSystemService(Activity.VIBRATOR_SERVICE)).vibrate(VibrationEffect.createOneShot(38,VibrationEffect.DEFAULT_AMPLITUDE));}
@@ -130,6 +136,10 @@ final class HandCamera {
             ui.postDelayed(resume,800);notifyPage("paused",0,-1);return true;
         }
         if(pauseUntil>0)return false;
+        if(arg.matches("quick:[01]")){
+            if(!cfg.canStart(owner.checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED,waiting,active!=null))return false;
+            right=arg.charAt(6)=='1';calibration=null;resumeLive=true;begin();return true;
+        }
         if(arg.equals("calibrate")&&active!=null&&practice){
             calibration=calibration==null?new HandSettings.Calibration():null;
             generation++;gate.cancel(now());notifyPage(calibration==null?"none":"calibrate",0,-1);

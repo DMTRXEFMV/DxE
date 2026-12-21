@@ -103,6 +103,7 @@ internal static class PanelActions {
     internal static string[][] History(){lock(gate)return history.Reverse().ToArray();}
     internal static void Record(int i,string action,int ms,string result){
         if(i<0||i>3)return;
+        DailyStats.Gesture(i,ms,result);
         lock(gate){
             string state;
             switch(result){
