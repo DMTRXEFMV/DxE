@@ -6,7 +6,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
 
-// Per-session mixer and explicit endpoint controls. A default output change requires a fresh, explicit selection.
+// Per-session mixer and explicit endpoint controls. Never change the default device.
 // All COM calls (including releasing references) stay on the same MTA worker per request.
 internal static class SessionMixer {
     [ComImport,Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerator {}
@@ -78,13 +78,11 @@ internal static class SessionMixer {
     [DllImport("ole32.dll")]static extern int PropVariantClear(ref Value value);
     [ComImport,Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IStore { void Count();void At();void Get(ref Key key,out Value value); }
-    internal static Dictionary<string,string> Inputs(){return Endpoints(true);}
-    internal static Dictionary<string,string> Endpoints(bool input){
-        var inputs=new Dictionary<string,string>();
-        if(input)inputs[""]="Микрофон Windows по умолчанию";
+    internal static Dictionary<string,string> Inputs(){
+        var inputs=new Dictionary<string,string>{{"","Микрофон Windows по умолчанию"}};
         IDevices devices=null;IEndpoints list=null;
         try{
-            devices=(IDevices)new Enumerator();devices.List(input?1:0,1,out list);
+            devices=(IDevices)new Enumerator();devices.List(1,1,out list);
             uint count;list.Count(out count);
             for(uint i=0;i<Math.Min(count,64);i++){
                 IDevice d=null;IStore store=null;Value v=new Value();
@@ -99,56 +97,13 @@ internal static class SessionMixer {
         }catch{}finally{ReleaseCom(list);ReleaseCom(devices);}
         return inputs;
     }
-    // Windows desktop PolicyConfig ABI (not guaranteed on every system).
-    // Only the two playback roles are changed. Keep the communications default.
-    [ComImport,Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")] class AudioPolicy {}
-    [ComImport,Guid("F8679F50-850A-41CF-9C72-430F290290C8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioPolicy {
-        void Mix();void Device();void ResetFormat();void SetFormat();void GetPeriod();void SetPeriod();
-        void GetMode();void SetMode();void ReadProperty();void WriteProperty();
-        void SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)]string id,int role);
-    }
-    static string DefaultOutput(int role){
-        IDevices devices=null;IDevice d=null;
-        try{devices=(IDevices)new Enumerator();devices.Default(0,role,out d);string id;d.Id(out id);return id;}
-        catch{return "";}finally{ReleaseCom(d);ReleaseCom(devices);}
-    }
-    static readonly object outputsGate=new object();
-    static Dictionary<string,string> choices=new Dictionary<string,string>();
-    static long until;
-    internal static string Outputs(string op){
-        lock(outputsGate){
-            if(op=="outputs"){
-                string selected=DefaultOutput(1);choices.Clear();until=DateTime.UtcNow.AddSeconds(40).Ticks;
-                var outputs=Endpoints(false).Select(pair=>{
-                    string key=Guid.NewGuid().ToString("N");choices[key]=pair.Key;
-                    return new{key=key,name=pair.Value,active=pair.Key==selected,volume=Endpoint(false,pair.Key,"")};
-                }).ToArray();
-                return new JavaScriptSerializer().Serialize(outputs);
-            }
-            string target;
-            if(!choices.TryGetValue(op,out target)||until<DateTime.UtcNow.Ticks||!Endpoints(false).ContainsKey(target))return "stale";
-            choices.Clear();
-            var old=new[]{DefaultOutput(0),DefaultOutput(1)};
-            IAudioPolicy policy=null;
-            try{
-                policy=(IAudioPolicy)new AudioPolicy();
-                for(int i=0;i<2;i++)if(old[i]!=target)policy.SetDefaultEndpoint(target,i);
-                if(DefaultOutput(1)!=target)throw new InvalidOperationException();
-                return "ok";
-            }catch{
-                for(int i=0;i<2;i++)try{if(old[i]!=""&&DefaultOutput(i)==target)policy.SetDefaultEndpoint(old[i],i);}catch{}
-                return "unsupported";
-            }finally{ReleaseCom(policy);}
-        }
-    }
     internal static object Master(){return Endpoint(false,"","");}
     internal static object Endpoint(bool input,string selected,string action){
         IDevices devices=null;IDevice device=null;object obj=null,meter=null;
         try{
             devices=(IDevices)new Enumerator();
-            if(selected!=""){
-                if(!selected.StartsWith(input?"{0.0.1.":"{0.0.0.",StringComparison.Ordinal))return null;
+            if(input&&selected!=""){
+                if(!selected.StartsWith("{0.0.1.",StringComparison.Ordinal))return null;
                 devices.Find(selected,out device);
             }else devices.Default(input?1:0,1,out device);
             Guid iid=typeof(IEndpoint).GUID;device.Activate(ref iid,23,IntPtr.Zero,out obj);

@@ -58,17 +58,9 @@ final class HandCamera {
         return "camera="+(pauseUntil>0?"paused":active==null?"off":practice?"practice":"live")+" frames="+frames+
             " recognitions="+detected+" elapsedMs="+(active==null?0:now()-started)+" previews="+previews+" crops="+crops+" latencyMs="+latency+" away="+absent+" departures="+departures+" returns="+returns;
     }
-    // Only the gate state, age of absence, and monotonic sample number cross USB.
-    private long nextPresence,lastSerial;
-    private void presenceBeat(int value,int seconds,boolean urgent){
-        long t=now();
-        if(owner.isDestroyed()||(!urgent&&t<nextPresence))return;
-        nextPresence=t+1100;lastSerial=Math.max(t,lastSerial+1);
-        web.evaluateJavascript("window.tdPresence&&window.tdPresence("+lastSerial+","+value+","+seconds+")",null);
-    }
     boolean touch(){
         boolean restore=absent;
-        if(restore){away(false);presenceBeat(1,0,true);}
+        if(restore)away(false);
         absence.touch(now());
         touch=touchedAt=now();generation++;gate.cancel(touch);return restore;
     }
@@ -84,7 +76,7 @@ final class HandCamera {
     void stop(String reason){
         waiting=false;generation++;ui.removeCallbacks(watch);
         pauseUntil=0;resumeLive=false;calibration=null;ui.removeCallbacks(resume);
-        absence.reset();away(false);presenceBeat(0,0,true);
+        absence.reset();away(false);
         if(active!=null){active.shutdown();active=null;}
         if(preview!=null){preview.setImageDrawable(null);root.removeView(preview);preview=null;}
         gate.cancel(now());notifyPage(reason,0,-1);
@@ -142,7 +134,7 @@ final class HandCamera {
         if(arg.matches("pause:(5|15|60)")&&active!=null&&!practice){
             long until=now()+60000L*Integer.parseInt(arg.substring(6));
             stop("paused");pauseUntil=until;
-            presenceBeat(0,0,true);ui.postDelayed(resume,800);notifyPage("paused",0,-1);return true;
+            ui.postDelayed(resume,800);notifyPage("paused",0,-1);return true;
         }
         if(pauseUntil>0)return false;
         if(arg.matches("quick:[01]")){
@@ -203,12 +195,7 @@ final class HandCamera {
         if(gen!=generation||at<=touchedAt||now()-at>830)return;
         if(face!=null){
             haveFace=face;
-            if(!practice&&cfg.away>0){
-                boolean changed=absence.update(face,at,cfg.away);
-                if(changed)away(absence.away);
-                presenceBeat(!absence.seen?0:absence.away?2:1,absence.missingSeconds(at),changed);
-                if(changed)return;
-            }
+            if(!practice&&absence.update(face,at,cfg.away)){away(absence.away);return;}
         }
         if(r==null||absent){
             if(!practice)notifyPage(absent?"away":"presence",0,-1);

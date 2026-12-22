@@ -79,7 +79,6 @@ public class HandGateTest {
         a.update(true,10000,5);a.update(true,10500,5);
         for(int t=11000;t<16000;t+=500)check(!a.update(false,t,5));
         check(a.update(false,16000,5)&&a.away);
-        check(a.missingSeconds(16000)==5);
         check(!a.update(true,16500,5)&&a.away);
         check(a.update(true,17000,5)&&!a.away);
         a.touch(18000);check(!a.update(false,18020,5));a.reset();check(!a.seen);

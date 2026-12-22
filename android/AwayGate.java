@@ -7,9 +7,6 @@ final class AwayGate {
     private int hits;
     void reset(){away=seen=false;since=last=-1;hits=0;}
     void touch(long t){away=false;since=t;hits=0;}
-    int missingSeconds(long t){
-        return since<0||!seen?0:(int)Math.max(0,Math.min(86400,(t-since)/1000));
-    }
     boolean update(boolean face,long t,int delay){
         boolean was=away;
         if(delay<=0){reset();return was;}

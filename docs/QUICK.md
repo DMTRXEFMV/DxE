@@ -1,6 +1,6 @@
 # TaktDex · Быстрые действия
 
-[Главная](../README.md) · [Выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.16.0) · [Обмен и приватность](../SECURITY.md) · [Снимок в чат и звук](PANEL-216.md)
+[Главная](../README.md) · [Выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1) · [Обмен и приватность](../SECURITY.md)
 
 ## 1. Шторка снизу
 

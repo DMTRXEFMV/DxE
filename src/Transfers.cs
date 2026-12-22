@@ -268,16 +268,12 @@ internal static class Transfers {
             if(ids.Length>15||ids.Distinct().Count()!=ids.Length)return "invalid";
             items=ids.Select(i=>bank.Find(x=>x.id==i&&x.shared&&(x.png!=null)==pics)).ToArray();
             if(items.Any(x=>x==null))return "missing";
-            if(cmd=="pin"){bool pin=items.Any(x=>!x.pin);foreach(var x in items)x.pin=pin;Updated();return "ok";}
+            if(cmd=="pin"){bool pin=items.Any(x=>!x.pin);foreach(var x in items)x.pin=pin;return "ok";}
             if(cmd=="delete"){
                 trash.Clear();trash.AddRange(items);until=Now+12000;
                 foreach(var x in items)bank.Remove(x);Updated();return "ok";
             }
             if(!pics)text=String.Join(Environment.NewLine,items.Select(x=>x.text));
-        }
-        if(cmd=="draft"){
-            if(!pics||items==null||items.Length!=1||!Target(true))return "focus";
-            template=true;cmd="paste";
         }
         if(cmd!="copy"&&cmd!="paste")return "invalid";
         if(cmd=="paste"&&!Target(template))return "focus";
