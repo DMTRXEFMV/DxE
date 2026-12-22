@@ -896,7 +896,39 @@ body[data-docked] .tracker .track small{font-size:1.05vw}
 .tdTimer strong,.tdClock strong{line-height:1.18}
 .screen .tdDesk .tdHead{min-height:2vw}
 
-/* td-layout-end */</style></head>
+/* td-layout-end */
+/* 216 surfaces */
+.x216,.xclip{font-size:1.42vw;line-height:1.28}
+.x216 small,.xclip small,.x216 time{color:var(--ts);font-size:1.17vw;font-weight:550}
+.xgrid,.xsplit,.xroute,.xrow{display:grid;min-height:0;gap:1vw;grid-template-columns:repeat(3,minmax(0,1fr));flex:1}
+.xgrid{grid-template-rows:repeat(2,minmax(0,1fr));touch-action:pan-y}
+.xgrid button,.xbox,.xrow span,.xroute article,.xout button,.xentry button{border:1px solid #ffffff17;border-radius:1.42vw;background:#1a2027;color:#f5f7fc;min-width:0;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;text-align:left;gap:.45vw;padding:1.24vw;overflow:hidden}
+.xgrid button b,.xroute b{font-size:1.77vw;letter-spacing:-.035em}.x216 button:active,.xclip button:active{transform:scale(.986)}
+.xcover{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:.22vw;flex:1;min-height:0;gap:1.2vw;--item:var(--x)}
+.xcover.c1{--item:#bfa3ff}.xcover.c2{--item:#76d6ff}.xcover.c3{--item:#fa9cc4}.xcover.c4{--item:#ffa66e}.xcover.c5{--item:#71dbc4}
+.xcover .ic,.xroute .ic{width:3.1vw;height:3.1vw;color:var(--item,var(--x))}.xcover small,.commands216 small{align-self:flex-start;font-family:monospace;color:var(--item,var(--x))}
+.xmini{align-self:center;display:grid;gap:.35vw;grid-template:repeat(3,1fr)/1fr 2fr;height:92%;width:48%;max-height:10vw}
+.xmini i{display:block;background:color-mix(in srgb,var(--item) 24%,#15191b);border-radius:.32vw;background-color:#ffffff21}
+.xmini i:first-child{grid-row:1/3;grid-column:2;background:var(--item);opacity:.81}.c1 i:first-child{grid-column:1}.c2 .xmini{grid-template-columns:2fr 1fr}.c3 .xmini{grid-template:repeat(3,1fr)/repeat(3,1fr)}.c4 .xmini{grid-template-columns:1fr 1fr}.c5 i:not(:first-child){opacity:.22}
+#toolLayer .xpicked,.x216 .xac{background:var(--aux);border-color:var(--x);color:var(--x);box-shadow:inset 0 0 0 1px var(--x)}
+.x216 .toolsLine,.xclip .toolsLine{flex-shrink:0}.x216 footer,.xclip footer{color:#b4beca}
+.xsplit{grid-template-columns:repeat(2,minmax(0,1fr))}.xsplit.xdraft{grid-template-columns:1.25fr 1fr}.xgrid.commands216,.xroute{grid-template-columns:repeat(4,minmax(0,1fr))}
+.xrow,.xroute{flex:none}.xrow{display:flex;gap:.5vw}.xrow span{flex:1;align-items:center;font-size:1.26vw;padding:.9vw .3vw}
+.commands216 button{justify-content:space-between}.commands216 kbd{font:600 1.18vw var(--ui);color:#bfccd5}
+.xbox{min-height:0;justify-content:flex-start;padding:1.45vw;gap:.95vw;overflow:auto;touch-action:pan-y}
+.xbox h3,.xbox p{margin:0}.xroute article{align-items:center}.xlog{font-size:1.35vw}.xlog time{margin-right:1.5vw;font-variant-numeric:tabular-nums}
+.xout{display:flex;flex-direction:column;width:100%;flex:1;gap:.7vw;overflow:auto;touch-action:pan-y}
+.xout button{flex-direction:row;align-items:center;flex-shrink:0;width:100%;min-height:5.2vw;gap:.8vw;padding:1vw}
+.xout b,.xentry b{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.xout .ic{flex-shrink:0}.sound216 .toolsLine,.sound216 .tvolume{width:100%}.sound216 .tvolume{flex:none}.sound216 .xbox{gap:1.4vw}
+.xsearch input{flex:1;min-width:0;background:#ffffff0d;color:#fff;border:1px solid #ffffff26;border-radius:.9vw;padding:.9vw 1.12vw;font:inherit;user-select:text}
+.xclip{display:flex;flex-direction:column;min-height:0;flex:1;gap:1vw}.xentry{width:100%;display:flex;gap:.6vw;flex:none}.xentry button{padding:.96vw 1.11vw;border-radius:.96vw;background:#ffffff08}
+.xentry button:first-child{flex:0 0 4.7vw;align-items:center}.xentry button+button{flex:1}.xentry small{font-size:1.06vw}.xclips{padding:.74vw;gap:.65vw}
+.xpreview pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font:500 1.52vw/1.45 var(--ui);margin:0;width:100%}.xnone{flex:1;display:grid;place-items:center;padding:3vw;color:#b9c3cf}.xnote{font-size:1.31vw}
+.x216 .xbox,.xout,.xpreview{scrollbar-width:thin}.x216 .xroute article:not(.xac){color:#e5b884}.x216 .xroute article.xac{background:#1b2227;box-shadow:none;border-color:#ffffff17}
+@media(max-aspect-ratio:17/10){.x216,.xclip{font-size:1.75vw}.x216 small,.xclip small,.x216 time,.xlog,.xnote{font-size:1.46vw}.xgrid button b,.xroute b{font-size:2.06vw}.xout button{min-height:6.7vw}.xrow span{padding:1.25vw .3vw}.xbox{gap:1.32vw}}
+
+</style></head>
 <body><main id="root"></main><button id="handFlag" data-a="hands" hidden aria-label="Управление камерой"></button><div id="toolDock" hidden></div><div id="toolLayer" hidden></div><div id="actions" hidden></div><div id="dayLayer" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
@@ -1398,6 +1430,10 @@ function dayTick(){
  }).catch(()=>{}).finally(()=>{dayBusy=false})
 }
 document.addEventListener('pointerdown',()=>{dayInput++},{passive:true});
+window.tdPresence=(seq,state,age)=>{
+ if(!online||!d?.rev||!Number.isSafeInteger(seq))return;
+ api('tool/'+d.rev+'/presence/'+seq+'/'+state+'/'+age,'POST').catch(()=>{})
+};
 window.dxeAway=async state=>{
  if(state)window.dxeConceal();
  if(!state){
@@ -1475,6 +1511,7 @@ let toolAlarm=0,alarmJob=0,library=null,libId='',libPins=false,libSelection=new 
 const privateView=()=>['shots','clips','templates'].includes(toolView);
 const toolTime=n=>Math.floor(n/60)+':'+pad(Math.floor(n%60));
 function hideTools(){
+ clipQuery='';clipKey='';clipFilter='all';routeUntil=0;destKey='';shotKey216='';outputRows=[];
  toolView='';toolEpoch++;toolHeld=false;toolDown=null;toolLast='';libRequest++;library=null;libSelection.clear();libId='';libZoom=false;
  const el=$('toolLayer');if(el){el.hidden=true;el.innerHTML=''}
 }
@@ -1493,10 +1530,270 @@ function toolSheet(kind,title,html){
  toolMount(kind,`<div class="toolSurface"><button class="handle214" data-a="tool:close" aria-label="Свернуть"></button>
   <div class="toolsLine"><strong class="tgrow">${title}</strong>${tsq('close','cross','Закрыть')}</div>${html}</div>`)
 }
+
+const themes216=[
+ ['Работа','Панель, приложения и задачи','panel','tdBoxes'],['Разработка','Чаты Codex и общие лимиты','ai','code'],['Фокус','Одна задача и таймер','focus','tdFocus'],['Мультимедиа','Микшер, выход и микрофон','audio','vol'],['Игра','Метрики и игровые кнопки','game','game'],['Минимализм','Заставка и часы','art','land']
+];
+const allMarks=['Без метки','Работа','Личное','Срочно','Позже'],markColors=['','#caff56','#70caff','#ff8b76','#cea1ff'];
+let selected216=0,swipe216=null,cmdPin='',cmdSeen='',cmdScope='',outputRows=[],clipFilter='all',clipQuery='',clipKey='',destKey='',shotKey216='',routeState='',routeUntil=0,routeBusy=false,routePending=null,lastPing=0,lastLoss=0,linkLog=[],latestAdvice='';
+const cmd216={
+ "codex": [
+  "Codex",
+  "Снимок в чат|Следующая|Ждут меня|Шаблоны|Задачи|Новый чат|Буфер|Фокус",
+  "Lightshot|По очереди|Задачи|Мои фразы|10 чатов|Ctrl N|История|Таймер"
+ ],
+ "chrome": [
+  "Браузер",
+  "Назад|Новая вкладка|Обновить|Вперёд|Найти|Закрыть|Вернуть вкладку|Адресная строка",
+  "Alt ←|Ctrl T|Ctrl R|Alt →|Ctrl F|Ctrl W|Ctrl Shift T|Ctrl L"
+ ],
+ "code": [
+  "VS Code",
+  "Палитра команд|Терминал|Запустить|Формат кода|Поиск|Открыть файл|Сохранить|Проводник",
+  "Ctrl Shift P|Ctrl + `|F5|Shift Alt F|Ctrl Shift F|Ctrl P|Ctrl S|Ctrl Shift E"
+ ],
+ "1c": [
+  "1С",
+  "Поиск|Обновить|Печать|Создать|Калькулятор|Изменить|Сохранить|Закрыть",
+  "Ctrl F|F5|Ctrl P|Ins|Windows|F2|Ctrl S|Esc"
+ ],
+ "excel": [
+  "Excel",
+  "Автосумма|Фильтр|Сохранить|Спецвставка|Найти|Формат ячеек|Новая книга|Изменить ячейку",
+  "Alt =|Ctrl Shift L|Ctrl S|Ctrl Alt V|Ctrl F|Ctrl 1|Ctrl N|F2"
+ ],
+ "explorer": [
+  "Проводник",
+  "Новая папка|Копировать путь|Переименовать|Свойства|Вверх|Назад|Поиск|Новое окно",
+  "Ctrl Shift N|Ctrl Shift C|F2|Alt Enter|Alt ↑|Alt ←|Ctrl F|Ctrl N"
+ ],
+ "telegram": [
+  "Telegram",
+  "Поиск|Следующий чат|Вложение|Предыдущий|Буфер|Снимки|Плеер|Назад",
+  "Ctrl F|Ctrl PgDn|Файл|Ctrl PgUp|История|Галерея|Аудио|Esc"
+ ],
+ "youtube": [
+  "YouTube",
+  "Пауза|Назад 10 с|Вперёд 10 с|Субтитры|Тише|Громче|Без звука|Во весь экран",
+  "K|J|L|C|↓|↑|M|F"
+ ]
+};
+function xbar(title,actions='',back='more'){
+ return `<header class="toolsLine">${tsq(back,'back','Назад')}<strong>${title}</strong><span class="tgrow"></span>${actions}${tsq('close','cross','Закрыть')}</header>`
+}
+function xmount(kind,body){toolMount(kind,'<section class="toolLib x216">'+body+'</section>')}
+const xfoot=(text,actions)=>'<footer class="toolsLine"><span class="tgrow">'+text+'</span>'+actions+'</footer>';
+function layout216(){
+ xmount('layouts',xbar('Раскладки',tb('xlock',ic('pin')+(lockedMode?'Закреплено':'Авто'),lockedMode?'on':''))+
+ '<div class="xgrid">'+themes216.map(([title,note,mode,glyph],i)=>tb('layout:'+i,
+ '<div class="xcover c'+i+'"><small>0'+(i+1)+'</small>'+ic(glyph)+'<div class="xmini">'+[0,1,2,3,4].map(k=>'<i></i>').join('')+'</div></div><b>'+title+'</b><small>'+note+'</small>',i===selected216?'xpicked':'')).join('')+'</div>'+
+ xfoot('Смахните в сторону для выбора. Секции настраиваются на ПК.',tb('xopen','Открыть · '+themes216[selected216][0],'tmain')))
+}
+document.addEventListener('pointerdown',e=>{swipe216=toolView==='layouts'&&e.isPrimary?{x:e.clientX,y:e.clientY}:null},true);
+document.addEventListener('pointerup',e=>{
+ if(swipe216&&toolView==='layouts'&&Math.abs(e.clientX-swipe216.x)>innerWidth*.06&&Math.abs(e.clientY-swipe216.y)<innerHeight*.16){
+  selected216=(selected216+(e.clientX<swipe216.x?1:5))%6;toolGrab=Date.now()+240;layout216()
+ }
+ swipe216=null
+},true);
+function app216(){
+ const actual=info.actions?.program||'',key=cmdPin||actual,model=cmd216[key],locked=key!==actual;
+ cmdSeen=actual;cmdScope=info.actions?.scope;
+ let body=xbar('Команды',tb('xpin',ic('pin')+(cmdPin?'Открепить':'Закрепить'),cmdPin?'on':''))+
+  '<div class="xrow">'+Object.entries(cmd216).map(([k,a])=>'<span class="'+(k===key?'xac':'')+'">'+a[0]+'</span>').join('')+'</div>';
+ if(model)body+='<div class="xgrid commands216">'+model[1].split('|').map((label,i)=>
+   `<button data-a="tool:xcmd:${key}:${i}" ${locked?'disabled':''}><small>0${i+1}</small><b>${label}</b><kbd>${model[2].split('|')[i]}</kbd></button>`).join('')+'</div>';
+ else body+='<div class="xnone">На ПК перейдите в одно из приложений вверху. Команды появятся автоматически.</div>';
+ xmount('program',body+xfoot(locked?'Другое окно в фокусе. Вернитесь в '+model[0]+' или снимите закрепление.':'Команды доступны только для активного окна.',tb('layouts','Раскладки')))
+}
+function event216(title){linkLog.unshift([new Date().toLocaleTimeString('ru-RU'),title]);linkLog.length=Math.min(6,linkLog.length)}
+async function check216(){
+ hideTools();const l=toolEpoch,start=Date.now();xmount('diag',xbar('Связь')+'<div class="xnone">Проверяю подключение…</div>');
+ let data;
+ try{data=JSON.parse(await toolPost('diagnosis'))}catch{}
+ if(l!==toolEpoch||toolView!=='diag')return;
+ const r=tdFresh(),t=Date.now()-start;
+ event216(data?'Проверка пройдена · '+t+' мс':'Нет ответа от ПК');
+ const steps=[['pc','Windows',data?'TaktDex '+data.version:'Нет ответа'],['down','USB',data?.connected?'Туннель готов':'Проверьте кабель'],['tdLoad','Панель',data?.native?'Android · '+t+' мс':'Нет подтверждения'],['box','Устройство',r?r.battery+'% · '+tdFmt(r.temp/10)+' °C':'Ожидание замера']];
+ latestAdvice=data?.channel||'Разблокируйте устройство и проверьте доступ для отладки по USB.';
+ xmount('diag',xbar('Диагностика связи',tb('health216','Устройство')+tb('xcheck','Проверить','on'))+
+  '<div class="xroute">'+steps.map(([icon,name,line],i)=>'<article class="'+((data&&i<3||r&&i===3)?'xac':'')+'">'+ic(icon)+'<b>'+name+'</b><small>'+esc(line)+'</small></article>').join('')+'</div>'+
+  '<div class="xsplit"><div class="xbox"><small>ПОСЛЕДНЯЯ ПРОВЕРКА</small><h3>'+esc(latestAdvice)+'</h3><span>Отошёл · '+esc(data?.away||'—')+'</span><p>Буфер · '+(data?.history?'включён':'выключен')+'　Снимки · '+(data?.shots?'включены':'выключены')+'</p></div><div class="xbox"><small>СОБЫТИЯ СЕАНСА</small>'+linkLog.map(a=>'<div class="xlog"><time>'+esc(a[0])+'</time>'+esc(a[1])+'</div>').join('')+'</div></div>'+
+  xfoot('Отчёт без личных данных.',(data?tb('xscreen:'+(data.paused?'resume':'pause'),data.paused?'Снять паузу':'Пауза заставки ПК',data.paused?'xpicked':''):'')+tb('xreport','Отчёт')+tb('xretry','Переподключить','tmain')))
+}
+async function sound216(){
+ hideTools();let epoch=toolEpoch;
+ xmount('audio',xbar('Звук')+'<div class="xnone">Получаю список устройств…</div>');
+ try{outputRows=JSON.parse(await toolPost('outputs'))}catch{outputRows=[]}
+ if(epoch!==toolEpoch||toolView!=='audio')return;
+ xmount('audio',xbar('Звук',tb('audio216','Обновить')+tb('mix','Микшер программ','tmain'))+
+  '<div class="xsplit sound216"><section class="xbox"><small>УСТРОЙСТВО ВЫВОДА WINDOWS</small><div class="xout">'+
+  (outputRows.map((o,i)=>tb('xoutput:'+i,ic(o.active?'tcheck':'vol')+'<b>'+esc(o.name)+'</b><small>'+(o.volume?o.volume.level+'%':'')+'</small>',o.active?'xpicked':'')).join('')||'Выходы недоступны')+'</div></section>'+
+  '<section class="xbox"><small>ГРОМКОСТЬ</small>'+['sound','mic'].map((k,i)=>'<div class="toolsLine"><b class="tgrow">'+(i?'Микрофон':'Windows')+'</b>'+tb('xmute:'+k,info[k]?.mute?'Включить':'Выключить',info[k]?.mute?'xpicked':'')+'</div>'+volume214(k,info[k])).join('')+'</section></div>'+
+  xfoot('Выбор выхода меняет устройство воспроизведения Windows.',tb('players','Плеер')+tb('xcheck','Проверить USB')))
+}
+function source216(text){return /^https?:\/\/\S+$/i.test(text.trim())?'link':/[\n{}]|=>|^\s*(const|function|var|def|import|SELECT|class|let)\s/i.test(text)?'code':'text'}
+function clip216(){
+ return '<div class="toolsLine xsearch"><input id="query216" value="'+esc(clipQuery)+'" autocomplete="off" placeholder="Поиск в буфере" maxlength="160">'+[['all','Все'],['text','Текст'],['link','Ссылки'],['code','Код'],['star','Избранное']].map(([key,title])=>tb('xtype:'+key,title,clipFilter===key?'xpicked':'')).join('')+'</div><div id="clip216" class="xclip">'+clips216()+'</div>'
+}
+document.addEventListener('input',e=>{
+ if(e.target.id==='query216'&&toolView==='clips'&&library&&$('clip216')){
+  clipQuery=e.target.value;libSelection.clear();clipKey='';$('clip216').innerHTML=clips216()
+ }
+});
+function clips216(){
+ const filtered=library.entries.filter(a=>(clipFilter==='all'||(clipFilter==='star'?a.pin:source216(a.text)===clipFilter))&&a.text.toLocaleLowerCase().includes(clipQuery.toLocaleLowerCase()));
+ const sel=filtered.find(x=>x.id===clipKey)||filtered[0],n=libSelection.size;
+ if(!sel)return '<div class="xnone">Ничего не найдено</div>';
+ clipKey=sel.id;
+ const chosen=n?Array.from(libSelection).join('.'):sel.id;
+ return '<div class="xsplit"><div class="xbox xclips">'+filtered.map(a=>'<div class="xentry">'+tb('xmark:'+a.id,libSelection.has(a.id)?ic('tcheck'):'○',libSelection.has(a.id)?'xpicked':'')+tb('xsel:'+a.id,'<small>'+a.time+'　'+({text:'Текст',link:'Ссылка',code:'Код'})[source216(a.text)]+(a.pin?'　★':'')+'</small><b>'+esc(a.text.slice(0,100))+'</b>',sel.id===a.id?'xpicked':'')+'</div>').join('')+'</div>'+
+   '<div class="xbox xpreview"><small>ПРОСМОТР　·　'+sel.text.length+' зн.</small><pre>'+esc(sel.text)+'</pre></div></div>'+
+   xfoot(n?'Выбрано · '+n:'Копия · '+sel.time,(n?tb('deselect','Сбросить'):'')+tsq('pin:'+chosen,'tpin','В избранное',sel.pin)+tb('delete:'+chosen,ic('ttrash'),'danger','Удалить')+transferButtons(chosen,library.canPaste))
+}
+
+
+ async function draft216(id,key=''){
+  if(!id||!online||info.privateLocked)return toast('Выберите один снимок');
+  const epoch=toolEpoch;
+  xmount('draft',xbar('Снимок в чат','','shots')+'<div class="xnone">Проверяю снимок и список задач…</div>');
+  try{
+   const [shots,chats]=await Promise.all([toolPost('shots'),api('codex')]);
+   if(epoch!==toolEpoch||toolView!=='draft')return;
+   if(shots==='off')throw Error();
+   library=JSON.parse(shots);ai=JSON.parse(chats);libAt=Date.now();
+   if(!library.entries.some(e=>e.id===id))throw Error();
+   shotKey216=id;destKey=key||tdList()[0]?.key||'';routeState='';routeUntil=0;
+   draftView216()
+  }catch{if(epoch===toolEpoch){hideTools();toast('Проверьте «Команды → Обмен» и наличие снимка')}}
+ }
+ function draftView216(){
+  const photo=library?.entries.find(a=>a.id===shotKey216),chats=tdList(),target=chats.find(t=>t.key===destKey);
+  if(!photo||toolView!=='draft')return;
+  const ready=routeState==='requested'&&Date.now()<routeUntil;
+  const note=ready?'Проверьте заголовок чата и поставьте курсор в поле ввода на ПК.':
+   ({multiple:'Нужно одно окно Codex. Доступно только копирование.',closed:'Откройте Codex на ПК.',unverified:'Не удалось подтвердить чат или поле ввода. Вставка отменена.',focus:'Фокус изменился. Выберите чат заново.',demo:'Демонстрация · вставка отключена.',missing:'Задача недоступна.',stale:'Запрос устарел. Повторите выбор.'})[routeState]||'Выберите чат и откройте его на ПК. Отправка только вручную.';
+  xmount('draft',xbar('Снимок в чат','<small>Lightshot　/　'+photo.time+'　·　'+photo.width+' × '+photo.height+'</small>','shots')+
+   '<div class="xsplit xdraft"><div class="tphoto"><img id="shot216" alt="Проверка снимка" src="'+esc(photo.thumb)+'"></div><div class="xbox"><small>ПОЛУЧАТЕЛЬ В CODEX</small><div class="xout">'+
+   (chats.map(t=>tb('xdest:'+t.key,ic(t.key===destKey?'tcheck':'code')+'<b>'+esc(t.name)+'</b>',t.key===destKey?'xpicked':'')).join('')||'Откройте чат на ПК. Убедитесь, что задача доступна на панели.')+'</div></div></div>'+
+   xfoot('<span class="xnote">'+note+'</span>',tb('xcopy','Копировать')+(target?tb(ready?'xdraft':'xgo',ready?'В черновик':'Открыть чат','tmain'):'')));
+  const img=$('shot216');
+  toolPost('shots/'+library.ticket+'/preview/'+shotKey216).then(v=>{if(img===$('shot216')&&v.startsWith('data:image/jpeg;base64,'))img.src=v}).catch(()=>{})
+ }
+ async function draftAction216(op){
+  if(routeBusy||!library||info.privateLocked||!online)return;
+  const epoch=toolEpoch;routeBusy=true;
+  try{
+   if(op==='xgo'){
+    const result=await api('thread/'+d.rev+'/'+destKey,'POST');
+    if(epoch!==toolEpoch||toolView!=='draft')return;
+    if(result==='requested'){
+     const shots=JSON.parse(await toolPost('shots'));
+     if(epoch!==toolEpoch||toolView!=='draft')return;
+     if(!shots.entries?.some(i=>i.id===shotKey216))throw Error();
+     library=shots;routeUntil=Date.now()+30000
+    }
+    routeState=result;return draftView216()
+   }
+   if(op==='xdraft'&&(Date.now()>=routeUntil||routeState!=='requested')){routeState='stale';return draftView216()}
+   const id=shotKey216,recipient=destKey;
+   const fresh=JSON.parse(await toolPost('shots'));
+   if(epoch!==toolEpoch||toolView!=='draft'||id!==shotKey216||recipient!==destKey||!fresh.entries?.some(e=>e.id===id))return;
+   const result=await toolPost(op==='xcopy'?'shots/'+fresh.ticket+'/copy/'+id:'draft/'+recipient+'/'+fresh.ticket+'/'+id);
+   if(epoch!==toolEpoch)return;
+   if(result==='ok'){hideTools();toast(op==='xcopy'?'Скопировано в Windows':'Вставка в черновик · проверьте на ПК');return}
+   routeState=result;routeUntil=0;draftView216()
+  }catch{if(epoch===toolEpoch){hideTools();toast('Запрос отменён. Обновите снимки.')}}finally{routeBusy=false}
+ }
+ async function capture216(key){
+  if(info.privateLocked||!online)return;
+  const shots=await toolPost('shots');
+  if(shots==='off')return toast('Включите «Снимки» в настройках обмена на ПК');
+  const known=JSON.parse(shots).entries.map(x=>x.id);
+  hideTools();routePending={epoch:toolEpoch,known,key,rev:d.rev,until:Date.now()+120000,change:info.changes};
+  await runAction('timer')
+ }
+ function pulse216(){
+  if(!online||document.hidden||info?.privateLocked||awayVisible){routePending=null;if(toolView==='draft')hideTools();return}
+  if(toolView==='program'&&cmdSeen!==(info.actions?.program||'')&&!toolHeld)app216();
+  if(toolView==='draft'&&(Date.now()-libAt>55000||!library))hideTools();
+  const watch=routePending;if(!watch)return;
+  if(Date.now()>watch.until||d.rev!==watch.rev||toolEpoch!==watch.epoch||toolView){routePending=null;return}
+  if(info.changes!==watch.change&&!watch.pending){
+   watch.change=info.changes;watch.pending=true;
+   toolPost('shots').then(v=>{
+    const item=JSON.parse(v).entries?.find(x=>!watch.known.includes(x.id));
+    if(item&&routePending===watch&&toolEpoch===watch.epoch&&!info.privateLocked&&!document.hidden){
+     routePending=null;draft216(item.id,watch.key)
+    }
+   }).catch(()=>{}).finally(()=>{watch.pending=false})
+  }
+ }
+ const ops216='xscreen layouts layout xlock xopen program xpin xcmd xcheck xreport xretry xconfirm health216 audio216 xoutput xswitch xmute xtype xsel xmark xchat xdest xgo xcopy xdraft xcapture'.split(' ');
+ async function more216(op,arg,id){
+  try{
+   if(op==='xscreen'){
+    const epoch=toolEpoch;
+    const ok=await toolPost('display/'+(arg==='resume'?'resume':'pause'));
+    if(toolEpoch===epoch&&toolView==='diag')return ok==='ok'?check216():toast('Проверьте подключение к ПК');
+    return
+   }
+   if(op==='layouts'){hideTools();selected216=Math.max(0,themes216.findIndex(t=>t[2]===page));return layout216()}
+   if(op==='layout'){selected216=+arg;return layout216()}
+   if(op==='xlock'){pinMode();return layout216()}
+   if(op==='xopen'){
+     const mode=themes216[selected216][2];hideTools();
+     if(mode==='audio')return sound216();
+     return change(mode)
+   }
+   if(op==='program'){hideTools();return app216()}
+   if(op==='xpin'){cmdPin=cmdPin?'':cmdSeen;return app216()}
+   if(op==='xcmd'){
+    if(arg!==info.actions?.program||cmdScope!==info.actions?.scope){app216();return toast('Окно изменилось. Нажмите ещё раз.')}
+    if(arg==='codex'&&id!=='5'){
+     if(id==='0')return await capture216('');
+     hideTools();
+     if(id==='2'){trackFilter='ask';trackPage=0;return change('tracker')}
+     if(id==='4'){trackFilter='all';trackPage=0;return change('tracker')}
+     if(id==='7')return change('focus');
+     return toolAction(({1:'queue',3:'templates',6:'clips'})[id])
+    }
+    if(arg==='telegram'&&+id>=4&&+id<=6){hideTools();return toolAction(['clips','shots','players'][+id-4])}
+    const result=await toolPost(['program',info.actions.nonce,arg,id].join('/'));
+    return toast(result==='ok'?'Команда передана':'Окно изменилось или клавиша занята')
+   }
+   if(op==='health216'){hideTools();return change('health')}
+   if(op==='xcheck')return check216();
+   if(op==='xreport')return xmount('diag',xbar('Отчёт USB','','xcheck')+'<div class="xbox"><h3>'+esc(latestAdvice)+'</h3>'+linkLog.map(a=>'<div class="xlog"><time>'+esc(a[0])+'</time>'+esc(a[1])+'</div>').join('')+'</div>'+xfoot('Показаны только события текущего сеанса.',tb('xcheck','Проверить заново','tmain')));
+   if(op==='xretry')return toolSheet('retry','Переоткрыть панель по USB?','<div class="toolsLine"><span class="tgrow">Камера остановится до ручного запуска.</span>'+tb('xcheck','Назад')+tb('xconfirm','Переподключить','tmain')+'</div>');
+   if(op==='xconfirm'){hideTools();return await toolPost('reconnect')}
+   if(op==='audio216')return sound216();
+   if(op==='xmute'){await setEndpoint(arg,info[arg]?.mute?'unmute':'mute');if(toolView==='audio')return sound216();return}
+   if(op==='xoutput'){
+    const item=outputRows[+arg];if(item.active)return;
+    return toolSheet('output','Сменить устройство воспроизведения Windows?','<div class="toolsLine"><span class="tgrow">'+esc(item.name)+'</span>'+tb('audio216','Назад')+tb('xswitch:'+item.key,'Переключить','tmain')+'</div>')
+   }
+   if(op==='xswitch'){const result=await toolPost('output/'+arg);await sound216();return toast(result==='ok'?'Выход изменён':'Проверьте выход в параметрах звука Windows')}
+   if(op==='xtype'){clipFilter=arg;libSelection.clear();clipKey='';return drawLibrary()}
+   if(op==='xsel'||op==='xmark'){
+    const pos=document.querySelector('.xclips')?.scrollTop||0;
+    if(op==='xmark'){if(libSelection.has(arg))libSelection.delete(arg);else libSelection.add(arg)}
+    else clipKey=arg;
+    $('clip216').innerHTML=clips216();const scroll=document.querySelector('.xclips');if(scroll)scroll.scrollTop=pos;return
+   }
+   if(op==='xchat')return draft216(libId);
+   if(op==='xcapture')return await capture216(arg||'');
+   if(op==='xdest'&&!routeBusy){destKey=arg;routeState='';routeUntil=0;return draftView216()}
+   if(['xgo','xcopy','xdraft'].includes(op))return draftAction216(op)
+  }catch{toast('Проверьте подключение к ПК')}
+ }
+
 function toolChoice(){
+ hideTools();
  const states=toolBadges().map(html=>html.replace(/aria-label="([^"]+)">/,(_,t)=>'>'+t+' ')).join('');
  const list=['queue','previous','templates','players','shots','clips','timer','recent'];
- toolSheet('more','Команды   ·   Настройка на ПК → Команды','<div class="toolsLine toolStates">'+states+'</div><div class="toolMenu">'+list.map(k=>tb(k,ic(toolCommands[k][0])+toolCommands[k][1])).join('')+
+ toolSheet('more','Быстрый доступ','<div class="toolsLine toolStates">'+states+'</div><div class="toolMenu">'+
+  tb('layouts',ic('tdBoxes')+'Раскладки','on')+tb('program',ic('pc')+'Команды','on')+tb('audio216',ic('vol')+'Звук','on')+tb('xcheck',ic('tdLoad')+'Связь','on')+list.map(k=>tb(k,ic(toolCommands[k][0])+toolCommands[k][1])).join('')+
   tb('mix',ic('vol')+'Микшер')+tb('alarms',ic('tbell')+'События задач')+tb('capture',ic('crop')+'Скриншот')+tb('ribbon',ic('tdrawer')+'К ленте')+'</div>')
 }
 function queueChats(rows){
@@ -1614,6 +1911,7 @@ async function setEndpoint(kind,cmd){
 function toolsTick(){
  if(!d||!$('toolLayer'))return;
  if(!online||awayVisible||document.hidden){window.dxeConceal();return}
+ pulse216();
  if(privateView()&&(info.privateLocked||Date.now()-libAt>55000))hideTools();
  document.body.toggleAttribute('data-swipe',tools().swipe!==false);
  document.body.dataset.tools=String(tools().size||0);
@@ -1651,7 +1949,7 @@ function picturePage(items){
  <small>${libSelection.size>1?'Одно изображение в порядке выбора':selected.width+' × '+selected.height+(library.canPaste?'':' · Для вставки выберите поле на ПК')}</small></div>
  ${libSelection.size?tb('deselect','Сбросить'):tsq('zoom','tzoom','Увеличить')}
  ${tsq('pin','tpin','Закрепить',picked.length&&picked.every(a=>a.pin))}${tb('delete',ic('ttrash'),'tsq danger','Удалить из TaktDex')}
- ${transferButtons('',library.canPaste)}</footer>`
+ ${libSelection.size===0?tb('xchat',ic('code')+'В чат'):''}${transferButtons('',library.canPaste)}</footer>`
 }
 function textPage(template,rows){
  let html='';
@@ -1668,7 +1966,7 @@ function drawLibrary(){
  if(!privateView()||!library)return;
  const kind=toolView,shots=kind==='shots',template=kind==='templates',rows=library.entries||[];
  const count=template?'':' <small>'+rows.length+' / '+(shots?'8':'15')+'</small>';
- const filters=!template&&!library.off?tb('all','Все',!libPins?'on':'')+tb('pinned',ic('tpin')+'Закреплённые',libPins?'on':''):'';
+ const filters=kind==='clips'?tb('shots',ic('tpics')+'Снимки'):!template&&!library.off?tb('all','Все',!libPins?'on':'')+tb('pinned',ic('tpin')+'Закреплённые',libPins?'on':''):'';
  const extra=(library.undo?tb('undo',ic('tundo')+'Вернуть'):'')+(shots?tb('capture',ic('crop')+'Скрин','on'):tb('refresh','Обновить'))+
   (kind==='clips'&&library.count?tb('clear','Очистить','danger'):'');
  const head=toolHead(libNames[kind],toolCommands[kind][0],count+filters+'<span class="tgrow"></span>'+extra);
@@ -1680,7 +1978,7 @@ function drawLibrary(){
    library.autoText?'Скопируйте текст на ПК. Новые копии появятся здесь.<br>Коды и похожие на пароли фрагменты могут скрываться.':
    'На ПК откройте «Команды» → «Обмен» → «Обновить список».<br>Подтвердите передачу текста или включите автопоказ для этой панели.';
   body='<div class="toolEmpty">'+ic(toolCommands[kind][0])+'<b>'+(library.off?'Доступ выключен':shots?'Здесь будут снимки':library.autoText?'Жду новую копию':'Нет переданных фрагментов')+'</b><div>'+desc+'</div></div>'
- }else body=shots?picturePage(items):textPage(template,items);
+ }else body=shots?picturePage(items):template?textPage(true,items):clip216();
  toolMount(kind,'<section class="toolLib">'+head+body+'</section>');
  const scroll=document.querySelector('#toolLayer .toolList,#toolLayer .toolScroll');if(scroll)scroll.scrollTop=libScroll;
  const photo=$('bigPhoto'),id=libId,req=++libRequest;
@@ -1690,7 +1988,7 @@ function drawLibrary(){
 }
 let libSyncing=false;
 async function syncLibrary(){
- if(libSyncing||toolBusy||toolDown||toolHeld||libZoom||!library?.ticket||!['shots','clips'].includes(toolView)||
+ if(libSyncing||toolBusy||toolDown||toolHeld||libZoom||document.activeElement?.id==='query216'||!library?.ticket||!['shots','clips'].includes(toolView)||
     info.changes==null||library.changes===info.changes||!online||document.hidden||info.privateLocked)return;
  const kind=toolView,epoch=toolEpoch,ticket=library.ticket;
  libSyncing=true;
@@ -1764,6 +2062,7 @@ function startTimer(minutes){
 }
 async function toolAction(op,arg,id){
  if(!online)return;
+ if(ops216.includes(op))return more216(op,arg,id);
  if(op==='close'){hideTools();paintDock();return}
  if(op==='ribbon')return showRibbon();
  if(op==='closeDock')return hideDock();
@@ -2278,7 +2577,7 @@ function openMixer(){
  $('toast').hidden=true;mixerOpen=true;mixEpoch++;
  $('root').insertAdjacentHTML('beforeend',`<div id="mixBox" class="t3" style="--x:${pal[d.accent]}">
   <div class="mixer" role="dialog" aria-label="Громкость приложений">
-  <div class="between"><div class="row">${btn('sound','Громкость','mixTab active')}${btn('players','Плеер','mixTab')}</div>
+  <div class="between"><div class="row">${btn('sound','Громкость','mixTab active')}${btn('xouts','Выход','mixTab')}${btn('players','Плеер','mixTab')}</div>
   ${btn('mixclose',ic('cross'),'','Закрыть микшер')}</div>
   <div id="mixRows"><div class="mixEmpty">Проверяю звук Windows…</div></div>
   <div class="between mixFoot"><span>До четырёх закреплённых программ</span>
@@ -2354,7 +2653,7 @@ function trackCell(t){
  const pc=contextPercent(t),value=pc==null?'—':pc+'%',warn=d.alerts&&pc>=80;
  const ico={run:'wave',ask:'msg',err:'danger',stop:'pause',done:'ok',none:'info'}[t.phase];
  const ring=`<span class="ring"><svg viewBox="0 0 60 60" fill="none" stroke-width="4.6"><circle cx="30" cy="30" r="26" stroke="#394047"/><circle cx="30" cy="30" r="26" stroke="${warn?'#ffb160':'var(--x)'}" stroke-linecap="round" stroke-dasharray="${Math.min(100,pc||0)*1.634} 164"/></svg><strong class="${warn?'critical':''}">${value}</strong></span>`;
- return btn('task:'+t.key,`<span class="glyph">${ico==='wave'&&t.busy===true?'<span class="waveBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':ic(ico)}</span><span class="trackinfo"><span class="trackname">${t.position?'<i class="fixedSpot">'+t.position+'</i>':''}<b>${esc(t.name)}</b>${t.pinned?ic('pin'):''}${t.alarm>ai?.checkedAt||t.watching?ic('watch'):''}${t.signal?ic('star'):''}${t.muted?ic('mute'):''}</span>
+ return btn('task:'+t.key,`<span class="glyph">${ico==='wave'&&t.busy===true?'<span class="waveBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':ic(ico)}</span><span class="trackinfo"><span class="trackname">${t.mark?'<i class="fixedSpot" style="color:'+markColors[t.mark]+'">●</i>':''}${t.position?'<i class="fixedSpot">'+t.position+'</i>':''}<b>${esc(t.name)}</b>${t.pinned?ic('pin'):''}${t.alarm>ai?.checkedAt||t.watching?ic('watch'):''}${t.signal?ic('star'):''}${t.muted?ic('mute'):''}</span>
  <span class="trackmeta">${activity(t)}<time>${statusAge(t)?'':age(t)}</time></span></span>${ring}`,'glass track '+t.phase+(t.key===cardGlow&&Date.now()<glowUntil?' notify':'')+(t.unread?' new':'')+(dialogTask===t.key?' selected':''),t.name+' · '+taskLabels[t.phase]+(t.unread?' · Новый ответ':'')+' · Контекст '+value)
 }
 function taskDialog(t){
@@ -2376,6 +2675,8 @@ function taskDialog(t){
  }else if(modal==='bind'){
   const prior=ai.tracker.find(x=>x.favorite);
   body='<span>Жест V · сейчас '+esc(bindings().labels[2])+(prior&&bindings().hand[0]==='favorite'?' · '+esc(prior.name):'')+'. Заменить назначение и разрешить во всех приложениях?</span><div class="ops">'+btn('edit:favorite','Назначить','primary')+btn('edit:more','Назад')+'</div>'
+ }else if(modal==='marks'){
+  body='<div class="ops">'+allMarks.map((text,i)=>btn('edit:mark'+i,'<span style="color:'+(markColors[i]||'inherit')+'">'+text+'</span>',(t.mark||0)===i?'primary':'')).join('')+'</div>'
  }else if(modal==='label')body='<input maxlength="22" id="taskLabel" autocomplete="off" placeholder="Своя подпись" value="'+esc(t.alias||'')+'">'+btn('edit:save','Сохранить','primary');
  else if(modal==='replace')body='<span>Все шесть мест заняты. Какой чат заменить?</span><div class="ops">'+ai.tasks.filter(x=>x.pinned).map(x=>btn('edit:replace'+x.slot,'<span>'+esc(x.name)+'</span>')).join('')+'</div>';
  else if(modal==='more')body='<div class="ops">'+btn('edit:places',ic('box')+(t.position?'Место '+t.position:'Место в трекере'))+pin+btn('edit:reminders',ic('watch')+'Напомнить')+btn('edit:signals',ic('star')+'Сигнал')+btn('edit:label',ic('pen')+'Подпись')+btn('edit:mute',ic(t.muted?'vol':'mute')+(t.muted?'Включить звук':'Без звука'))+btn('edit:hide','Скрыть задачу')+(t.canOpen?btn('edit:bind',t.favorite&&bindings().hand[0]==='favorite'?'На жесте V':'Назначить на жест'):'')+'</div><span class="dim">'+(ai.sound?'Звук новых ответов включён на ПК':'Общий звук выключен в настройках Codex на ПК')+'</span>';
@@ -2383,7 +2684,7 @@ function taskDialog(t){
  <span class="dim">${pc==null?(t.compressed?'Сжатый журнал · возобновите чат для замера':'Ждём замер контекста'):count(t.used)+' / '+count(t.capacity)+' токенов · Осталось ≈ '+count(Math.max(0,t.capacity-t.used))}</span>
  <div class="between dim"><span>Активность · ${age(t)}</span><span>${t.time?'Замер '+stamp(t.time,true):'Нет замера'}</span></div>`;
  return `<div class="tshade"><div class="tmodal"><div class="between">${activity(t)}${btn('edit:close',ic('cross'),'close','Закрыть')}</div><h2>${esc(t.name)}</h2>${body}
- ${modal==='details'||modal==='more'?'<div class="row">'+btn('edit:open',ic('pc')+'Открыть на ПК','primary')+(modal==='details'?pin+btn('edit:more','Ещё'):btn('edit:details','Подробнее'))+'</div>':''}</div></div>`
+ ${modal==='details'||modal==='more'?'<div class="row">'+btn('edit:open',ic('pc')+'Открыть на ПК','primary')+(modal==='details'?btn('edit:marks',allMarks[t.mark]||'Метка')+(t.canOpen?btn('edit:sendpic',ic('crop')+'Снимок'):'')+btn('edit:more','Ещё'):btn('edit:details','Подробнее'))+'</div>':''}</div></div>`
 }
 const limitRemaining=x=>Math.max(0,Math.min(100,Math.round(100-x.used)));
 function forecastPanel(a){
@@ -2446,7 +2747,8 @@ async function trackEdit(cmd,key=dialogTask){
  const t=ai.tracker.find(x=>x.key===key);
  if(!t&&cmd!=='restore')return trackView('','');
  if(cmd==='open')return requestThread(t,d.rev);
- if(['details','more','label','bind','places','reminders','signals'].includes(cmd)){
+ if(cmd==='sendpic'){trackView('','');return more216('xcapture',t.key)}
+ if(['details','more','label','bind','places','reminders','signals','marks'].includes(cmd)){
   trackView(key,cmd);if(cmd==='label'&&$('taskLabel'))$('taskLabel').focus();return
  }
  if(cmd==='save'){
@@ -3336,7 +3638,7 @@ function tdGauge(value,cl=''){
  return `<span class="tdGauge ${cl}" style="--tdVal:${value==null?0:value}%"><b>${value==null?'—':tdFmt(value)+'%'}</b></span>`
 }
 const tdCmd=(action,body,cls='',lbl='')=>btn('td:'+action,body,cls,lbl);
-const tdMenu=()=>`<div class="tdMenu row">${[['focus','Фокус','tdFocus'],['panel','Моя панель','tdBoxes'],['spaces','Пространства','tdApps'],['health','Сводка','tdLoad']].map(([p,label,sym])=>tdCmd('go:'+p,ic(sym)+label,page===p?'here':'')).join('')}<span class="tdSpacer"></span>${info.focus?.mode==='run'?tdCmd('go:focus',ic('tdTime')+tdCountdown(),'tdCount'):''}<small>${info.focus?.quiet?'Тишина · ':''}${!online?'Нет связи':page==='health'?tdFresh()?'Данные Android':'Ожидание Android':esc(info.host)}</small></div>`;
+const tdMenu=()=>`<div class="tdMenu row">${[['focus','Фокус','tdFocus'],['panel','Моя панель','tdBoxes'],['spaces','Пространства','tdApps'],['health','Сводка','tdLoad']].map(([p,label,sym])=>tdCmd('go:'+p,ic(sym)+label,page===p?'here':'')).join('')}${tb('layouts','Раскладки')}${page==='health'?tb('xcheck','Связь'):''}<span class="tdSpacer"></span>${info.focus?.mode==='run'?tdCmd('go:focus',ic('tdTime')+tdCountdown(),'tdCount'):''}<small>${info.focus?.quiet?'Тишина · ':''}${!online?'Нет связи':page==='health'?tdFresh()?'Данные Android':'Ожидание Android':esc(info.host)}</small></div>`;
 function tdTask(t){
  return tdCmd('choose:'+t.key,`<span class="tdChatText"><b>${esc(tdText(t))}</b>${activity(t)}</span>${tdGauge(tdPct(t))}`,'tdTask '+(tdCurrent()?.key===t.key?'picked ':'')+(t.phase||''),tdText(t))
 }
@@ -3565,6 +3867,7 @@ document.addEventListener('click',async e=>{
   runAction('quick'+b.dataset.a.slice(-1));return
  }
  if(mixerOpen){
+  if(b?.dataset.a==='xouts'){closeMixer();return sound216()}
   if(e.target.id==='mixBox'||(b&&b.dataset.a==='mixclose'))return closeMixer();
   if(!b)return;
   const [mixAction,id]=b.dataset.a.split(':');
@@ -3654,6 +3957,7 @@ async function tick(){
   if(fresh.build!==build){location.reload();return}
   if(fresh.power&&fresh.power.asleep){window.dxeStandby();return}
   const first=!d,was=online,changed=!d||fresh.deck.rev!==d.rev;
+  if(!was)event216(first?'Панель подключена':'USB восстановлен');
   info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
    if((handMode||handStart)&&!handPulse())handStop();
    if(first){loadLock();page=lockedMode||restored()}
@@ -3694,7 +3998,7 @@ async function tick(){
    if(!toolView&&!mixerOpen&&(tdNeedsChat()||page==='ai'||page==='tracker'||page==='analytics'))refreshAI()
   }
  }catch(err){
-  if(online){tdCpu=null;tdEdit=null;tdSelect='';window.dxeConceal();closeDay();dayJobs.clear();dayNext=0;if(handMode||handStart)handStop();closeActions();prevSound='';clearTracking();glance=null;quietType='';panelHeld=false;gpuInfo=null;online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'TaktDex';if(d)render()}
+  if(online){event216('Нет ответа по USB');routePending=null;tdCpu=null;tdEdit=null;tdSelect='';window.dxeConceal();closeDay();dayJobs.clear();dayNext=0;if(handMode||handStart)handStop();closeActions();prevSound='';clearTracking();glance=null;quietType='';panelHeld=false;gpuInfo=null;online=false;usage=null;ai=null;checked=0;nextAI=0;document.title=info.power&&info.power.enabled?'DxE Disconnected':'TaktDex';if(d)render()}
   else if(!d)$('root').innerHTML='<div style="text-align:center;padding:17vh 0">TaktDex<br>Ожидание USB…</div>';
   if(!online)clock();
  }finally{busy=false}

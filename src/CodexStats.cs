@@ -318,7 +318,7 @@ static class CodexStats {
         if(m.LocalThread)visible[m.Key]=m.Id;
         return new{key=m.Key,links=m.LocalThread?cfg.Desk.Links(m.Id,cfg.Profiles[cfg.Active]):new int[0],favorite=m.LocalThread&&!String.IsNullOrEmpty(m.Id)&&Paths.Equals(cfg.Bindings[cfg.Active].Favorite,m.Id),pinned=pin!=null,name=Label(m,pin??opt,cfg.ShowTitles),busy=busy,
             phase=phase,since=phase=="run"||phase=="ask"?m.TurnAt:0,at=m.Activity/1000,muted=opt!=null&&opt.Muted,alias=(pin??opt)==null?null:(pin??opt).Label,
-            position=opt==null?0:opt.Position,alarm=opt==null?0:opt.RemindAt,signal=opt==null?0:opt.Signal,
+            mark=opt==null?0:opt.Mark,position=opt==null?0:opt.Position,alarm=opt==null?0:opt.RemindAt,signal=opt==null?0:opt.Signal,
             watching=opt!=null&&Workday.Watching(m.Key,opt.WatchFrom),
             slot=pin==null?-1:Array.IndexOf(cfg.Pins,pin),compressed=m.Compressed,unread=m.Unread&&m.Turn!=true,canOpen=m.LocalThread,
             time=m.ContextMs/1000,used=m.Used,capacity=m.Capacity};
@@ -494,6 +494,7 @@ static class CodexStats {
                 }else if(Regex.IsMatch(action,"^signal[0-3]$")){
                     option.Signal=action[6]-'0';if(option.Signal==1)option.Muted=false;
                 }
+                else if(Regex.IsMatch(action,@"\Amark[0-4]\z"))option.Mark=action[4]-'0';
                 else if(action=="mute")option.Muted=!option.Muted;
                 else if(action.StartsWith("label-")){
                     string b=action.Substring(6).Replace('-','+').Replace('_','/');
@@ -513,7 +514,7 @@ static class CodexStats {
                     copy.Pins[index]=new CodexPin{File=file,Label=option.Label};
                 }else return "missing";
             }
-            copy.Tracker.RemoveAll(o=>!o.Muted&&!o.Hidden&&o.Position==0&&o.Signal==0&&o.RemindAt==0&&o.WatchFrom==0&&String.IsNullOrEmpty(o.Label));
+            copy.Tracker.RemoveAll(o=>o.Mark==0&&!o.Muted&&!o.Hidden&&o.Position==0&&o.Signal==0&&o.RemindAt==0&&o.WatchFrom==0&&String.IsNullOrEmpty(o.Label));
             copy.Validate();result=copy;return "ok";
         }
     }

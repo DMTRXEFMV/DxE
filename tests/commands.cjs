@@ -4,6 +4,12 @@ const sandbox={location:{hash:''},history:{replaceState(){}},sessionStorage:{},w
  document:{hidden:true,addEventListener(){},querySelector(){return null}},setInterval(){},clearInterval(){},clearTimeout(){}};
 const run=code=>vm.runInNewContext(code,sandbox,{timeout:1000});
 run(text.match(/<script>([\s\S]+?)<\/script>/)[1]);
+assert.equal(run('themes216.length'),6);
+assert.equal(run('Object.values(cmd216).every(a=>a[1].split("|").length===8&&a[2].split("|").length===8)'),true);
+assert.equal(run("source216('https://example.org/')"),'link');
+assert.equal(run("source216('function test(){}')"),'code');
+assert.equal(run("source216('sample note')"),'text');
+assert.ok(run("ops216.includes('xdraft')&&ops216.includes('xswitch')"));
 run('d={tools:{}};info={mic:{mute:true,level:25},sound:{level:88},shots:2}');
 assert.equal(run('ribbonBody().match(/<button/g).length'),14);
 assert.ok(run('ribbonBody().includes("Микрофон")&&ribbonBody().includes("Снимки")'));

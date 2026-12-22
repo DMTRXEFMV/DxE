@@ -5,33 +5,50 @@
 **Сенсорный USB-пульт для Windows из Android-телефона или планшета**
 
 [![Сборка и тесты](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml)
-[![Версия 2.15.1](https://img.shields.io/badge/TaktDex-2.15.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1)
+[![Версия 2.16.0](https://img.shields.io/badge/TaktDex-2.16.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.16.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
 
 [English](README.en.md) · [Установка](docs/UPDATES.md) · [Планы](ROADMAP.md) · [Разработка](CONTRIBUTING.md)
 
-[![TaktDex · Выбранный чат Codex, очередь и таймер на 25 минут](docs/images/focus.png)](docs/images/focus.png)
+[![TaktDex · Сенсорный пульт для Windows](docs/images/hero.png)](docs/PANEL-216.md)
 
 **[Скачать для Windows](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE-Setup.exe)** · **[Скачать APK](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE.apk)** · [Все выпуски](https://github.com/DMTRXEFMV/TaktDex/releases)
 
 </div>
 
-> **Windows 2.15.1 · Android 2.15.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
+> **Windows 2.16.0 · Android 2.16.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
 
 Подключите телефон к ноутбуку, чтобы одним касанием открыть проект, проверить загрузку ПК или выключить звук. Переставьте кабель в домашний компьютер, и телефон получит его раскладку. На экране видно имя подключённого ПК.
 
 Панель работает на весь экран через USB. Для неё достаточно штатной прошивки, root и Wi-Fi не нужны. У TaktDex собственные экраны управления. Перетаскивать на телефон окна Windows нельзя.
 
-## Что нового в TaktDex 2.15.1
+## Что нового в TaktDex 2.16.0
 
-После выделения области в Lightshot нажмите **Ctrl+C**. TaktDex распознаёт копию, даже если Windows уже успела закрыть окно владельца буфера. Откройте **Снимки** в нижней шторке. Версия Android остаётся 2.15.0.
+Отойдите от компьютера, и **на всех мониторах появится фон, выбранный в TaktDex для Windows**. Видео играет без звука, приложения продолжают работать. Вернитесь в кадр или сдвиньте мышь, чтобы снова увидеть рабочий стол. Телефон определяет присутствие любого лица. Для блокировки компьютера используйте **Win+L**.
 
-| Обмен в Windows | Буфер на телефоне |
+[Как настроить «Отошёл» и новые команды](docs/PANEL-216.md) · [Что вошло в выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.16.0) · [Вид на планшете](docs/images/1024-layouts.png)
+
+| «Отошёл» на всех мониторах | Шесть раскладок |
 | --- | --- |
-| [![Привязка клавиатуры Lightshot и автопоказа текста к телефону](docs/images/exchange.png)](docs/images/exchange.png) | [![Фрагмент текста и кнопки копирования и вставки](docs/images/clipboard.png)](docs/images/clipboard.png) |
-| В **Команды → Обмен** включите **Также с клавиатуры** для снимков с ПК. Отдельно можно включить **Автопоказ на этом телефоне** для текста. | Счётчик показывает число доступных копий. Открытый список обновляется сам. Кнопка **Вставить** использует выбранное поле на ПК без отправки сообщения. |
+| [![«Отошёл» на всех мониторах](docs/images/monitor-away.png)](docs/images/monitor-away.png) | [![Шесть раскладок](docs/images/layouts.png)](docs/images/layouts.png) |
+| Проверьте фон за пять секунд и задайте исключения для презентаций. | Откройте нужный режим с телефона или перенесите шаблон на второй ПК. |
+
+| Снимок в Codex | Цветные метки задач |
+| --- | --- |
+| [![Снимок в Codex](docs/images/draft.png)](docs/images/draft.png) | [![Цветные метки задач](docs/images/marks.png)](docs/images/marks.png) |
+| Проверьте снимок и чат. Вложение остаётся в черновике до ручной отправки. | Отличайте рабочие чаты от личных и выделяйте срочные. |
+
+| Поиск в буфере | Команды активного окна |
+| --- | --- |
+| [![Поиск в буфере](docs/images/clipboard.png)](docs/images/clipboard.png) | [![Команды активного окна](docs/images/program.png)](docs/images/program.png) |
+| Выбирайте текст, ссылки, код или избранное. | Под рукой действия для редактора, браузера и других программ. |
+
+| Звук Windows | Диагностика USB |
+| --- | --- |
+| [![Звук Windows](docs/images/audio.png)](docs/images/audio.png) | [![Диагностика USB](docs/images/diagnosis.png)](docs/images/diagnosis.png) |
+| Выберите устройство вывода или откройте микшер приложений. | Проверьте задержку и события подключения. Здесь же можно приостановить заставку. |
 
 ## Рабочий экран
 
@@ -51,7 +68,7 @@
 
 > Профили и настройки сохраняются при обновлении. Для совместимости с загрузчиком файлы называются `DxE-Setup.exe`, `DxE.apk` и `DxE.deck`.
 
-[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1) · [Планы на 2.16.0](ROADMAP.md#2160--раскладки-и-снимок-в-чат)
+[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.16.0) · [Планы на 2.16.0](ROADMAP.md#2160--раскладки-и-снимок-в-чат)
 
 ## Быстрые действия
 

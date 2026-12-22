@@ -16,6 +16,7 @@ internal sealed partial class StudioWindow {
         Say("Сохранено. Страница откроется на подключённой панели.");
     }
     void DeskPage(){
+        if(exchange){ExchangePage();return;}
         var x=d.Desk;
         Action<int,int> swap=(a,b)=>{
             string before=x.Blocks[a];x.Blocks[a]=x.Blocks[b];x.Blocks[b]=before;deskSlot=b;Draw();
@@ -56,7 +57,7 @@ internal sealed partial class StudioWindow {
                 Process.Start(new ProcessStartInfo(file){UseShellExecute=true});
             }catch{Say("Не удалось открыть предпросмотр.");}
         });
-        B(page,"Сводка на телефоне",248,405,218,38,()=>OpenSections("health"));
+        B(page,"Шаблоны и перенос",248,405,218,38,()=>{exchange=true;withPaths=false;imported=null;Draw();});
         B(page,"Фокус на телефоне",476,405,226,38,()=>OpenSections("focus"));
     }
 

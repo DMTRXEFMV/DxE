@@ -182,6 +182,7 @@ static class Games {
             if(active!=index||id!=pid){if(active>=0||index>=0)rev=Guid.NewGuid().ToString("N");index=active;pid=id;start=DateTime.UtcNow;}
             string target=ModeRule.Target(data,process,index>=0);
             focus.Update(target==""?"":process.ToUpperInvariant(),target,DateTime.UtcNow.Ticks);
+            LastProgram=process;
             SampleRow(process,id);
             GameMap g=index<0?null:data.Maps[index];
             Snapshot=new JavaScriptSerializer().Serialize(new{row=commands==null?null:new{id=commandKey,buttons=commands.Select(x=>x.Public()).ToArray()},follow=data.Follow,target=focus.Target,ticket=focus.Ticket,rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
@@ -190,6 +191,7 @@ static class Games {
     }
     internal static bool IsGame(string app){lock(gate)return Match(data,app)>=0;}
     internal static bool InFocus { get { lock(gate)return index>=0; } }
+    internal static volatile string LastProgram="";
     internal static bool LiveGame(string key){lock(gate)return index>=0&&rev==key&&pid!=0&&pid==Foreground();}
     internal static bool GestureSlot(int slot){
         lock(gate)return index>=0&&Press(rev+"/"+index+"/"+slot);

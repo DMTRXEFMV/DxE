@@ -45,13 +45,13 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){tips.Dispose();timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;showHandLog=false;ruleProfile=-1;dayOptions=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
+    internal void Navigate(int n){exchange=false;withPaths=false;imported=null;pcAwayPage=false;ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;showHandLog=false;ruleProfile=-1;dayOptions=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
         if(tab==5&&lastMinute!=DateTime.Now.Minute&&clockPreview!=null){lastMinute=DateTime.Now.Minute;clockPreview.Invalidate();}
         if(tab==6){deviceSummary.Text=DeckHost.PhoneInfo;deviceStatus.Text=DeckHost.MonitorInfo;usb.Text=DeckHost.UsbSummary();}
-        if(tab==2)videoStatus.Text=DeckHost.VideoStatus();
+        if(tab==2)videoStatus.Text=pcAwayPage?AwayDesktop.Status:DeckHost.VideoStatus();
         if(tab==7)RefreshEnergyPage();
         if(tab==4){
             updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;
@@ -266,7 +266,24 @@ internal sealed partial class StudioWindow : Form {
         Toggle("Отложить перезапуск во время игры",362,d.WaitGame,x=>d.WaitGame=x);
         L(page,"Если нет данных, виден прочерк. Микшер на панели управляет звуком отдельных программ.",5,412,698,38,9,true);
     }
+    bool pcAwayPage;
+    void AwayPage(){
+        B(page,"‹  Заставки",5,0,158,37,()=>{pcAwayPage=false;Draw();});
+        L(page,"Отошёл   /   Все мониторы",185,0,515,37,13);
+        SmallSwitch("Заставка на ПК",5,62,d.PcAway,x=>d.PcAway=x);
+        int[] delay={5,15,30,60,120,300};
+        Select(delay.Select(n=>n<60?n+" с":(n/60)+" мин").ToArray(),Array.IndexOf(delay,d.PcAwayDelay),444,62,256,j=>d.PcAwayDelay=delay[j]);
+        L(page,"Ждём сигнала «Отошёл» от телефона и простоя ПК. На всех экранах появится фон, выбранный в TaktDex.",5,108,688,60,10,true);
+        SmallSwitch("Не давать ПК уснуть",5,192,d.PcAwayPower,x=>d.PcAwayPower=x);
+        L(page,"Только от сети. Заставка не блокирует Windows. Вернуться можно движением мыши.",357,176,343,70,9,true);
+        L(page,"Пропускать активные программы через запятую, например POWERPNT.exe, Zoom.exe",5,248,696,33,9,true);
+        Input(d.PcAwaySkip??"",5,285,695,240,s=>d.PcAwaySkip=s.Trim());
+        B(page,"Проверить на 5 секунд",5,338,304,42,()=>{if(SaveChanges())AwayDesktop.Preview(d);},true);
+        L(page,"Пауза доступна в меню значка TaktDex.",325,332,378,54,9,true);
+        videoStatus=L(page,"",5,402,695,45,11,true);
+    }
     void Art(){
+        if(pcAwayPage){AwayPage();return;}
         for(int i=0;i<Scenes.Ids.Length;i++){
             int id=Scenes.Ids[i];
             var b=B(page,Scenes.Names[i],5+i*177,0,168,103,()=>{d.Scene=id;Draw();},d.Scene==id);
@@ -308,7 +325,8 @@ internal sealed partial class StudioWindow : Form {
         int[] rates={0,60,30,24};
         Select(new[]{"Максимум","До 60 кадров/с","До 30 кадров/с","До 24 кадров/с"},Array.IndexOf(rates,d.VideoRate),158,375,182,i=>d.VideoRate=rates[i]);
         SmallSwitch("Счётчики задач на фоне",369,375,d.Glance,x=>d.Glance=x);
-        videoStatus=L(page,"",5,414,697,44,8.6f,true);
+        videoStatus=L(page,"",5,414,450,44,8.6f,true);
+        B(page,"Отошёл  ·  Мониторы",463,418,241,36,()=>{pcAwayPage=true;Draw();});
     }
     void PickMedia(int id){
         string file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.mp4;*.webm");
@@ -453,8 +471,8 @@ internal sealed partial class StudioWindow : Form {
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,146,692,47,11);B(page,"Проверить APK по USB",5,197,313,40,DeckHost.CheckPhone);
-        L(page,"Что изменилось в 2.15.1",5,269,690,37,12);
-        L(page,"Исправлено добавление снимков Lightshot в шторку. Скопируйте выделенную область через Ctrl+C. Вызов с клавиатуры можно включить в «Команды → Обмен».",5,312,690,85,10,true);
+        L(page,"Что изменилось в 2.16.0",5,269,690,37,12);
+        L(page,"Раскладки, снимок в черновик Codex, метки задач, поиск в буфере, команды приложений, выбор выхода и проверка USB. В разделе «Заставки» настройте «Отошёл» на всех мониторах.",5,312,690,85,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){
