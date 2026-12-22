@@ -87,6 +87,8 @@ Tap the hand and **Запустить** to reuse your camera settings. Open **С
 
 ## Gesture tuning and away mode
 
+> **In testing · Away on multiple monitors.** The preview uses Android presence detection to show the pictures selected in the Windows Photos screen saver on all displays. Coming back reveals the previous desktop. This feature requires an upcoming update to both Windows and Android. [Settings preview](docs/images/monitor-away.png) · [Roadmap](ROADMAP.md#заставки-на-мониторах)
+
 Drag the camera frame, calibrate it using two poses and adjust the hold time for each gesture. Select a different action set for Codex, YouTube or games in Windows. The last 30 events are available in memory until the app exits.
 
 **Weekly usage** appears next to the [task filters](docs/images/tracker.png). Tap **Неделя** for the [remaining quota, reset and daily plan](docs/images/weekly.png) without losing your filter.
