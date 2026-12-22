@@ -65,6 +65,8 @@ Swipe up from the bottom edge to mute a microphone, adjust output volume, start 
 
 Tap **Плеер** for playback controls and the title to switch sessions. Under Tasks, jump to the next chat that needs attention or go back to the last one. Windows stores prompt templates and sends only their labels and groups to the panel. Pasting never presses Enter.
 
+**Music on a second monitor.** If you have [Phase Visualizer](https://github.com/DMTRXEFMV/Phase-Visualizer-Windows) installed, put a scene on the second display and switch tracks from your phone. TaktDex controls a compatible Windows player while Phase reacts to the audio. [Try both apps together](https://dmtrxefmv.github.io/?lang=en#together)
+
 Clipboard history and the screenshot gallery are **off by default**. Enable them separately under **Команды → Обмен**. Approve text on the PC one item at a time or opt in to automatic sharing of new copies for a specific phone. Keyboard-triggered Lightshot copies have their own switch. Turn history off before copying sensitive data. [Setup and limitations in Russian](docs/QUICK.md) · [Release notes](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.15.1)
 
 ## Workday
