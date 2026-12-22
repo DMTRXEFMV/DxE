@@ -1398,6 +1398,11 @@ function dayTick(){
  }).catch(()=>{}).finally(()=>{dayBusy=false})
 }
 document.addEventListener('pointerdown',()=>{dayInput++},{passive:true});
+let displayPaused=false;
+window.tdPresence=(seq,state,age)=>{
+ if(!online||!d?.rev||!Number.isSafeInteger(seq))return;
+ api('tool/'+d.rev+'/presence/'+seq+'/'+state+'/'+age,'POST').then(v=>{displayPaused=v==='paused'}).catch(()=>{})
+};
 window.dxeAway=async state=>{
  if(state)window.dxeConceal();
  if(!state){
@@ -1496,7 +1501,7 @@ function toolSheet(kind,title,html){
 function toolChoice(){
  const states=toolBadges().map(html=>html.replace(/aria-label="([^"]+)">/,(_,t)=>'>'+t+' ')).join('');
  const list=['queue','previous','templates','players','shots','clips','timer','recent'];
- toolSheet('more','Команды   ·   Настройка на ПК → Команды','<div class="toolsLine toolStates">'+states+'</div><div class="toolMenu">'+list.map(k=>tb(k,ic(toolCommands[k][0])+toolCommands[k][1])).join('')+
+ toolSheet('more','Команды   ·   Настройка на ПК → Команды','<div class="toolsLine toolStates">'+states+tb('displayPause',displayPaused?'Снять паузу ПК':'Пауза заставки ПК',displayPaused?'on':'')+'</div><div class="toolMenu">'+list.map(k=>tb(k,ic(toolCommands[k][0])+toolCommands[k][1])).join('')+
   tb('mix',ic('vol')+'Микшер')+tb('alarms',ic('tbell')+'События задач')+tb('capture',ic('crop')+'Скриншот')+tb('ribbon',ic('tdrawer')+'К ленте')+'</div>')
 }
 function queueChats(rows){
@@ -1763,6 +1768,7 @@ function startTimer(minutes){
  },1000)
 }
 async function toolAction(op,arg,id){
+ if(op==='displayPause'){const next=!displayPaused;try{if(await toolPost('display/'+(next?'pause':'resume'))==='ok'){displayPaused=next;if(toolView==='more')toolChoice();return toast(next?'Заставка ПК на паузе':'Заставка ПК доступна')}}catch{}return toast('Проверьте USB')}
  if(!online)return;
  if(op==='close'){hideTools();paintDock();return}
  if(op==='ribbon')return showRibbon();

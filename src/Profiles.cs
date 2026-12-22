@@ -41,6 +41,10 @@ public class DeckConfig {
     public int Face {get;set;}
     public int Clock {get;set;}
     public int Scene {get;set;}
+    public bool PcAway {get;set;}
+    public int PcAwayDelay {get;set;}
+    public string PcAwaySkip {get;set;}
+    public bool PcAwayPower {get;set;}
     public int ArtStart {get;set;}
     public int ArtNight {get;set;}
     public int ArtDelay {get;set;}
@@ -75,7 +79,7 @@ public class DeckConfig {
     public int ShotKey {get;set;}
     public DeskLayout[] Panels {get;set;}
     internal DeskLayout Desk {get{return Panels[Active];}}
-    public DeckConfig(){Panels=new[]{new DeskLayout(),new DeskLayout()};Tools=new[]{new ToolOptions(),new ToolOptions()};Collect=true;Days=new[]{new DayRules(),new DayRules(true)};ShotKey=PanelActions.Hotkey();Bindings=new[]{new PanelBindings(),new PanelBindings()};Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public DeckConfig(){PcAway=true;PcAwayDelay=0;PcAwayPower=true;Panels=new[]{new DeskLayout(),new DeskLayout()};Tools=new[]{new ToolOptions(),new ToolOptions()};Collect=true;Days=new[]{new DayRules(),new DayRules(true)};ShotKey=PanelActions.Hotkey();Bindings=new[]{new PanelBindings(),new PanelBindings()};Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app","workflow"};
@@ -113,6 +117,9 @@ public class DeckConfig {
         return null;
     }
     public void Validate(){
+        if(!new[]{0,5,15,30,60,120,300}.Contains(PcAwayDelay))throw new FormatException("Проверьте время отсутствия.");
+        if(PcAwaySkip!=null&&(PcAwaySkip.Length>240||PcAwaySkip.Any(char.IsControl)||PcAwaySkip.IndexOfAny(new[]{'/', '\\', ':', '*','?'})>=0))
+            throw new FormatException("Укажите имена программ через запятую, без папок.");
         if(!new[]{0,24,30,60}.Contains(VideoRate)||Displays==null||Displays.Count>128||Displays.Any(pair=>pair.Value==null||!pair.Value.Valid()))throw new FormatException("Проверьте частоту видео и избранное.");
         if(Scene==0)Scene=1;if(ArtNight==0)ArtNight=1;
         if(Accent<0||Accent>6||Face<0||Face>3||Clock<0||Clock>4||Scene<0||Scene>6||ArtStart<0||ArtStart>2||ArtNight< -1||ArtNight>6||ArtFill<0||ArtFill>2||

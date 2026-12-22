@@ -351,6 +351,7 @@ partial class DeckHost {
         if(settingsContext!=null)settingsContext.Post(_=>Transfers.Clear(),null);
     }
     static void LockEvent(object sender,SessionSwitchEventArgs e){
+        AwayDesktop.Reset();
         if(e.Reason==SessionSwitchReason.SessionLock){Transfers.Locked=true;PurgeTransfers();}
         if(e.Reason==SessionSwitchReason.SessionUnlock)Transfers.Locked=false;
         if(e.Reason==SessionSwitchReason.SessionLock||e.Reason==SessionSwitchReason.SessionUnlock)
@@ -360,6 +361,7 @@ partial class DeckHost {
         if(e.Reason==SessionSwitchReason.SessionUnlock){power.Unlock();SyncPower();}
     }
     static void PowerEvent(object sender,PowerModeChangedEventArgs e){
+        if(e.Mode!=PowerModes.StatusChange||SystemInformation.PowerStatus.PowerLineStatus==PowerLineStatus.Offline)AwayDesktop.Reset();
         if(!Options.Enabled||!Options.Suspend)return;
         if(e.Mode==PowerModes.Suspend){Usb("Сон Windows");power.Suspended=true;Standby(true);}
         else if(e.Mode==PowerModes.Resume){adbReady=false;Usb("Возобновление Windows");power.Suspended=false;if(!power.Paused)WakePanel();}
