@@ -1,7 +1,7 @@
 // Static fixture injected into offline previews. It never talks to ADB or the local host.
 const sample = {
   mic:{level:83,mute:false,peak:32},shots:8,
-  actions:{nonce:'preview',ready:true,playing:true,capture:false},sound:{level:43,mute:false},
+  actions:{nonce:'preview',program:'codex',scope:'codex',ready:true,playing:true,capture:false},sound:{level:43,mute:false},
   build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
     tools:{flags:[true,true,true,true,true,true,true],history:true,shots:true,covers:true,volume:true,
@@ -101,6 +101,10 @@ api = async (path, method='GET') => {
   if(path.startsWith('playback/'))return 'ok';
   if(path.startsWith('tool/demo/')){
     const [kind,ticket,cmd,id]=path.slice(10).split('/');
+    if(kind==='diagnosis')return JSON.stringify({version:'2.16.0',connected:true,native:true,channel:'Учебный сеанс · USB подключён',away:'На месте',history:true,shots:true});
+    if(kind==='inputs')return JSON.stringify([{key:'mic1',active:true,name:'Микрофон Windows'},{key:'mic2',active:false,name:'USB Audio'}]);
+    if(kind==='outputs')return JSON.stringify(['Динамики · Realtek Audio','Наушники · USB','Монитор · HDMI'].map((name,i)=>({name,key:'audio'+i,active:i===0,volume:{level:[43,22,70][i]}})));
+    if(['draft','program','output','reconnect','presence'].includes(kind))return 'demo';
     if(kind==='mic'||kind==='sound'){
       if(ticket==='mute'||ticket==='unmute')sample[kind].mute=ticket==='mute';
       else sample[kind].level=+ticket;
@@ -110,7 +114,7 @@ api = async (path, method='GET') => {
     if(cmd==='preview')return art[Number(id)%art.length]||'';
     if(cmd)return 'ok';
     const entries=kind==='shots'?Array.from({length:8},(_,i)=>({id:String(i),time:'16:'+pad(24-i*3),pin:i===0,thumb:art[i%art.length]||sampleIcons[0],width:1600,height:720})):
-      [{id:'demo',text:'Проверь результат и подведи итоги.',time:'16:23',pin:true}];
+      ['Проверь результат и подведи итоги.','https://github.com/DMTRXEFMV/TaktDex','const panel = { mode: "focus", minutes: 25 };','Проверить сборку для Windows и Android','https://dmtrxefmv.github.io/'].map((text,i)=>({id:'demo'+i,text,time:'16:'+pad(23-i*4),pin:i===0}));
     return JSON.stringify({entries,ticket:'demo',canPaste:true,count:entries.length});
   }
   if(path==='players')return JSON.stringify({covers:{m1:Object.values(demoArt).filter(Boolean)[0]},items:[
@@ -162,7 +166,7 @@ api = async (path, method='GET') => {
       ['move','Переезд ноутбука','stop',28,16],['report','Обзор за неделю','done',46,33]
     ].map(([key,name,phase,min,pct],i)=>({key,name,phase,links:demoLinks[key]||[],at:ts-min*60,time:ts-min*60-8,
       since:ts-[185,88,89,150,480,306,96,603,42,363][i],busy:phase==='run',unread:i===2||i===3,pinned:['one','two','three'].includes(key),
-      used:pct*2500,capacity:250000,canOpen:true})).sort((a,b)=>b.at-a.at),
+      mark:[3,1,0,2,4,0,1,0,0,0][i],used:pct*2500,capacity:250000,canOpen:true})).sort((a,b)=>b.at-a.at),
     forecast:{average:14,balance:18,days:[12,16,6,null,null,null,null].map((spent,i)=>({date:'2026-12-'+(14+i),work:i<5,spent}))},
     auto:true,limitsAt:ts-12,showPace:true,pace:{plan:20,spent:6,work:true,measuredToday:true},checkedAt:ts,
     first:{minutes:300,used:27,reset:ts+6480},

@@ -8,8 +8,11 @@ internal sealed partial class StudioWindow {
     internal void VerifyLayout(){
         foreach(int dpi in new[]{96,120,144,168}){
             SizeEditor(dpi,new Rectangle(0,0,3200,1800));
-            for(int i=0;i<22;i++){
-                Navigate(i>=20?i-8:i>=15?11:i<10?i:i==10?8:i==11?3:i==12?0:10);
+            for(int i=0;i<27;i++){
+                Navigate(i==22||i>=24?2:i==23?12:i>=20?i-8:i>=15?11:i<10?i:i==10?8:i==11?3:i==12?0:10);
+                if(i==22||i>=24)pcAwayPage=true;
+                if(i>=24)displayTab=i-23;
+                if(i==23)exchange=true;
                 if(i>=15&&i<20)toolTab=i-15;
                 if(i==10)actionSettings=true;
                 if(i==11)editingSchedule=true;
@@ -401,7 +404,59 @@ class Checks {
         DailyStats.Clear();Workday.Reset();
         Check(!File.Exists(file)&&Workday.Feed(at).Contains("\"events\":[]"),"clear local counters and event log");
     }
+    static void Check216(){
+        var plan=new DisplayPlan();plan.Validate();
+        Check(plan.Mode==0&&plan.Active(1,2)&&plan.Index(1)==0,"single feed on cloned monitors");
+        plan.Mode=4;plan.Idle=1;
+        Check(!plan.Active(0,2)&&plan.Active(1,2)&&plan.HasClock(0,2)&&plan.Active(0,1)&&plan.Index(0)==1,"single display and dock removal fallback");
+        plan.Mode=2;
+        Check(plan.Index(1)==1&&plan.Index(0)==0&&plan.Items[0].Same(plan.Items[1]),"two independent options, identical movie can share its clock");
+        var rects=AwayDesktop.Regions(new[]{new System.Windows.Rect(0,0,1920,1080),new System.Windows.Rect(-1920,-60,1920,1200)},30);
+        Check(rects[0].Left==1950&&rects[1].Left==0&&rects[0].Top==60,"offset displays, negative origin and bezel");
+        var span=new System.Windows.Rect(0,0,3840,1080);
+        Check(AwayDesktop.Frame(span,1920,1080,false,0).Left==960&&AwayDesktop.Frame(span,1920,1080,true,50).Top==-540&&AwayDesktop.Frame(span,3840,1080,true,75)==span,"span, contain and cover geometry");
+        plan.Items[0].Kind=6;plan.Items[0].File="https://invalid.invalid/no.mp4";
+        try{plan.Validate();throw new Exception("URL accepted");}catch(FormatException){}
+        var phone=new PresenceLease();
+        phone.Step(1,1,0,14000,0,0,true);phone.Step(2,2,6,15000,0,4000,true);
+        Check(!phone.Visible,"phone timing respects five seconds of PC idle");
+        phone.Step(3,2,7,16000,0,5000,true);Check(phone.Visible,"follow actual phone absence without another delay");
+        var x=new PresenceLease();
+        Check(AwayDesktop.Excluded("Zoom.exe, POWERPNT.exe","powerpnt")&&
+            !AwayDesktop.Excluded("Zoom.exe, POWERPNT.exe","zoomchat")&&!AwayDesktop.Excluded(null,""),"foreground screen saver exceptions use exact names");
+        x.Step(1,2,70,1000,30,41000,true);Check(!x.Visible,"no overlay before face");
+        x.Step(2,1,0,2000,30,0,true);x.Step(3,2,29,3100,30,40000,true);
+        Check(!x.Visible,"wait for presence delay");
+        x.Step(4,2,30,4100,30,13000,true);Check(!x.Visible,"wait for keyboard and mouse idle");
+        x.Step(5,2,31,5200,30,32000,true);Check(x.Visible,"both thresholds arm desktop");
+        Check(!x.Step(4,1,0,5300,30,0,true)&&x.Visible,"ignore late phone packet");
+        x.Cancel();x.Step(6,2,70,5550,30,45000,true);Check(!x.Visible,"manual dismiss stays dismissed");
+        x.Step(7,1,0,6000,30,0,true);x.Step(8,2,65,6200,30,65000,true);
+        x.Step(9,1,0,6250,30,65000,true);Check(!x.Visible,"return clears all screens");
+        x.Step(10,2,61,6600,30,61000,true);Check(x.Visible&&!x.Expired(12599)&&x.Expired(12600),"six second USB lease");
+        x.Step(1,2,77,13001,30,77000,true);Check(!x.Visible,"reconnect requires a face");
+        x.Step(2,1,0,13100,30,0,true);x.Step(3,2,77,13300,30,77000,false);Check(!x.Visible,"battery, lock, game and pause veto presence");
+        Check(!DeckHost.DraftWindow(false,2,true,true,true)&&!DeckHost.DraftWindow(false,1,true,true,false)&&
+            !DeckHost.DraftWindow(true,1,true,true,true)&&!DeckHost.DraftWindow(false,1,true,false,true)&&
+            DeckHost.DraftWindow(false,1,true,true,true),"refuse ambiguous draft destinations");
+        Check(PanelActions.Program("chrome.exe",2)=="youtube"&&PanelActions.Program("1cv8",0)=="1c"&&
+            PanelActions.Program("cmd",0)=="","fixed shortcut scopes only");
+        var cfg=DeckConfig.Initial(0);
+        cfg.Profiles[0][0]=new Tile("Site","url"){Target="https://example.org/not-exported"};
+        var safe=LayoutExchange.Create(cfg,false).Json();
+        Check(!safe.Contains("not-exported")&&!safe.Contains("Site")&&!safe.Contains("Spaces"),"portable export contains no targets by default");
+        var f=LayoutExchange.Parse(safe);f.Apply(cfg);cfg.Validate();
+        var full=LayoutExchange.Parse(LayoutExchange.Create(cfg,true).Json());
+        full.Links[0]="exe|foreign.exe";
+        Check(!full.Reorder(cfg,true)&&cfg.Profiles[0][0].Kind=="url","foreign launcher cannot be imported");
+        bool reject=false;
+        try{LayoutExchange.Parse(safe.Replace("clock","untrusted"));}catch(FormatException){reject=true;}
+        Check(reject,"unknown widget rejected");
+        foreach(var blocks in LayoutExchange.Templates){cfg.Desk.Blocks=blocks.ToArray();cfg.Validate();}
+        Check(cfg.PcAway&&cfg.PcAwayDelay==0,"follow phone delay by default and six presets");
+    }
     static void CheckDesk(){
+        Check216();
         var data=DeckConfig.Initial(0);
         data.Validate();
         Check(data.Desk.Blocks.SequenceEqual(new[]{"clock","device","limits","tasks","apps"})&&data.Desk.Minutes==25&&data.Desk.Silence,"approved sections and focus defaults");

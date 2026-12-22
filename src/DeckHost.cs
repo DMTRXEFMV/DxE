@@ -21,6 +21,7 @@ partial class DeckHost {
     static string cache;
     static int version;
     static NotifyIcon tray;
+    static ToolStripMenuItem awayPause;
     static TcpListener srv;
     static volatile string serial="",token="",state="";
     static volatile string page="";
@@ -58,6 +59,7 @@ partial class DeckHost {
             var before=current;
             Transfers.Configure(data);
             FocusSession.Configure(data.Desk,before==null||before.Active!=data.Active);
+            AwayDesktop.Reset();
             current=data;layoutJson=data.PublicState(rev);revision=rev;icons=Looks.Icons(data);
             lastWrite=File.GetLastWriteTimeUtc(DeckConfig.Config);
             DailyStats.Enable(data.Collect);
@@ -86,7 +88,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.15.1":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.16.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -108,9 +110,33 @@ partial class DeckHost {
 
     static ulong oldIdle,oldTotal;
     static volatile string master="null",microphone="null";
+    static readonly System.Collections.Generic.Dictionary<string,string> panelInputs=new System.Collections.Generic.Dictionary<string,string>();
+    static long inputsExpiry;
+    static string ChooseInput(string rev,string id){
+        string answer="stale";
+        settingsContext.Send(_=>{
+            if(rev!=revision||paused||Transfers.Locked||Workday.Silent)return;
+            var inputs=SessionMixer.Inputs();
+            var cfg=current;
+            if(id==null){
+                panelInputs.Clear();inputsExpiry=DateTime.UtcNow.AddSeconds(40).Ticks;
+                var list=inputs.Select(p=>{
+                    string token=Guid.NewGuid().ToString("N");panelInputs[token]=p.Key;
+                    return new{key=token,name=p.Value,active=cfg.Tools[cfg.Active].Input==p.Key};
+                }).ToArray();
+                answer=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(list);return;
+            }
+            if(editor!=null&&!editor.IsDisposed&&editor.Visible){answer="editor";return;}
+            string device;
+            if(!panelInputs.TryGetValue(id,out device)||DateTime.UtcNow.Ticks>inputsExpiry||!inputs.ContainsKey(device))return;
+            var copy=DeckConfig.Read(cfg.Json());
+            copy.Tools[copy.Active].Input=device;copy.Save();panelInputs.Clear();Publish(copy);Adjust(true,"");answer="ok";
+        },null);
+        return answer;
+    }
     static string Adjust(bool input,string action){
         var config=current;
-        var value=SessionMixer.Endpoint(input,config.Tools[config.Active].Input,action);
+        var value=SessionMixer.Endpoint(input,input?config.Tools[config.Active].Input:"",action);
         var data=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(value);
         if(input)microphone=data;else master=data;
         return value==null?"missing":data;
@@ -119,8 +145,37 @@ partial class DeckHost {
         get{return mode==1&&!paused&&!Transfers.Locked&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000?ToolOptions.PanelTag(serial):"";}
     }
     static string Tool(string rev,string op){
+        if(op.StartsWith("presence/",StringComparison.Ordinal)&&rev==revision&&!paused){
+            string[] p=op.Split('/');long serialNo;int condition,seconds;
+            if(p.Length!=4||!long.TryParse(p[1],out serialNo)||serialNo<1||!int.TryParse(p[2],out condition)||condition<0||condition>2||
+                !int.TryParse(p[3],out seconds)||seconds<0||seconds>86400)return "invalid";
+            AwayDesktop.Receive(current,serialNo,condition,seconds);
+            return AwayDesktop.Paused?"paused":"ok";
+        }
         if(rev!=revision||paused||Transfers.Locked)return "stale";
         string[] fields=op.Split('/');
+        if(fields[0]=="draft")return Draft(rev,fields);
+        if(fields.Contains("draft"))return "invalid";
+        if(op=="display/pause"||op=="display/resume"){
+            string answerPause="stale";
+            settingsContext.Send(_=>{
+                if(rev!=revision||paused||Transfers.Locked||awayPause==null||awayPause.IsDisposed)return;
+                awayPause.Checked=op=="display/pause";answerPause="ok";
+            },null);
+            return answerPause;
+        }
+        if(op=="diagnosis")return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(
+            new{version=Version(),native=mode==1,channel=UsbSummary(),away=AwayDesktop.Status,paused=AwayDesktop.Paused,
+                shots=current.Tools[current.Active].Shots,history=current.Tools[current.Active].History,connected=mode==1&&!paused});
+        if(!Workday.Silent){
+            if(op=="inputs")return ChooseInput(rev,null);
+            if(fields.Length==2&&fields[0]=="input"&&fields[1].Length==32)return ChooseInput(rev,fields[1]);
+            if(op=="outputs")return SessionMixer.Outputs(op);
+            if(fields.Length==2&&fields[0]=="output"&&fields[1].Length==32)return SessionMixer.Outputs(fields[1]);
+            if(fields.Length==4&&fields[0]=="program"&&Regex.IsMatch(fields[3],@"\A[0-7]\z"))
+                return PanelActions.ProgramAction(rev,fields[1],fields[2],fields[3][0]-'0');
+            if(op=="reconnect"){Reconnect();return "ok";}
+        }
         if(fields.Length==2&&fields[0]=="focus")return FocusSession.Do(fields[1],current.Desk);
         if(fields[0]=="space")return Workspace(rev,fields);
         if(fields.Length==2&&(fields[0]=="mic"||fields[0]=="sound")&&Regex.IsMatch(fields[1],@"\A(mute|unmute|100|[0-9]{1,2})\z"))
@@ -468,7 +523,7 @@ partial class DeckHost {
                     var parts=path[1].Split('/');
                     body=OpenThread(parts[2],parts[3]);status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
-                      Regex.IsMatch(path[1],@"\A/tracker/[a-f0-9]{32}/[a-f0-9]{12}/(favorite|pin|unpin|replace[0-5]|place[0-3]|alarm(0|5|15|60)|watch|signal[0-3]|hide|restore|mute|label-[a-zA-Z0-9_-]{0,88})\z")){
+                      Regex.IsMatch(path[1],@"\A/tracker/[a-f0-9]{32}/[a-f0-9]{12}/(mark[0-4]|favorite|pin|unpin|replace[0-5]|place[0-3]|alarm(0|5|15|60)|watch|signal[0-3]|hide|restore|mute|label-[a-zA-Z0-9_-]{0,88})\z")){
                     body=EditTask(path[1].Split('/'));status=200;
                 }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/icons/"+revision){
                     body=icons;status=200;
@@ -647,6 +702,9 @@ partial class DeckHost {
             });
             menu.Items.Add("Разбудить панель",null,(s,e)=>WakePanel());
             menu.Items.Add("Погасить экран",null,(s,e)=>SleepPanel());
+            awayPause=new ToolStripMenuItem("Пауза заставки на ПК"){CheckOnClick=true};
+            awayPause.CheckedChanged+=(s,e)=>{AwayDesktop.Paused=awayPause.Checked;AwayDesktop.Reset();};
+            menu.Items.Add(awayPause);
             menu.Items.Add("Выход",null,(s,e)=>Application.Exit());
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=(s,e)=>ShowEditor();
@@ -701,11 +759,11 @@ partial class DeckHost {
                 status.Text=tray.Text="TaktDex · "+Status();
             };
             if(verify){Environment.ExitCode=12;timer.Interval=50;}
-            else{BindMonitor();Usb("Запуск TaktDex "+Version());QueueConnect();}
+            else{AwayDesktop.Start();BindMonitor();Usb("Запуск TaktDex "+Version());QueueConnect();}
             timer.Start();
             if(Array.IndexOf(args,"--settings")>=0)ShowEditor();
             try{Application.Run();}finally{
-                clipboardTimer.Dispose();Transfers.Clear();
+                clipboardTimer.Dispose();Transfers.Clear();AwayDesktop.Stop();
                 if(verify){done=true;srv.Stop();tray.Dispose();menu.Dispose();}else Exit();
                 update.Dispose();foreach(var sw in switches)sw.Dispose();}
         }

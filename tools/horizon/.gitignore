@@ -1,0 +1,6 @@
+__pycache__/
+*.dat
+*.log
+*.png
+*.mp4
+out/

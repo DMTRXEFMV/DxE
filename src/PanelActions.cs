@@ -209,10 +209,41 @@ internal static class PanelActions {
     sealed class Ticket {internal long At;internal IntPtr Window;internal string Rev;internal uint Pid;internal int Layer;}
     static readonly Dictionary<string,Ticket> tickets=new Dictionary<string,Ticket>();
     internal static void Clear(){lock(gate){tickets.Clear();}}
+    // The phone chooses an index, never an arbitrary key sequence.
+    internal static string Program(string process,int layer){
+        string app=Games.Normal(process??"").ToLowerInvariant();
+        if(layer==2)return "youtube";
+        if(app.StartsWith("1cv8",StringComparison.Ordinal))return "1c";
+        if(new[]{"chrome","msedge","firefox","brave","browser","opera","vivaldi"}.Contains(app))return "chrome";
+        return new[]{"codex","code","excel","explorer","telegram"}.Contains(app)?app:"";
+    }
+    static readonly Dictionary<string,int[]> Commands=new Dictionary<string,int[]>{
+        {"codex",new[]{0,0,0,0,0,512+78,0,0}},
+        {"chrome",new[]{256+37,512+84,116,256+39,512+70,512+87,1536+84,512+76}},
+        {"code",new[]{1536+80,512+192,116,1280+70,512+70,512+79,512+83,1536+69}},
+        {"1c",new[]{512+70,116,512+80,45,0,113,512+83,27}},
+        {"excel",new[]{256+187,1536+76,512+70,512+256+86,512+49,512+83,512+78,113}},
+        {"explorer",new[]{256+37,1536+78,1536+67,113,512+70,256+38,256+39,512+78}},
+        {"telegram",new[]{512+70,512+34,512+79,512+33,0,0,0,27}},
+        {"youtube",new[]{75,74,76,67,38,40,70,77}}
+    };
+    internal static string ProgramAction(string rev,string key,string program,int n){
+        lock(gate){
+            Ticket t;uint pid;IntPtr h=GetForegroundWindow();GetWindowThreadProcessId(h,out pid);
+            if(!tickets.TryGetValue(key,out t)||t.Rev!=rev||Now-t.At>4000||h==IntPtr.Zero||h!=t.Window||pid!=t.Pid||
+                    n<0||n>7||!Commands.ContainsKey(program))return "stale";
+            tickets.Remove(key);
+            var app=App(h);
+            if(Program(app,Layer(h,app))!=program||GetForegroundWindow()!=h||Overlay()||Transfers.Locked)return "focus";
+            if(program=="1c"&&n==4)return Launch.Run(DeckConfig.Builtin("calc"))?"ok":"failed";
+            int hotkey=Commands[program][n];
+            return hotkey!=0&&Keys(hotkey)?"ok":"busy";
+        }
+    }
     internal static object State(DeckConfig cfg,string revision){
         lock(gate){
             long now=Now;var h=GetForegroundWindow();uint pid;GetWindowThreadProcessId(h,out pid);
-            int layer=Layer(h,App(h));
+            var app=App(h);int layer=Layer(h,app);
             if(scope==""||h!=scopeWindow||pid!=scopePid||scopeLayer!=layer){
                 scope=Guid.NewGuid().ToString("N");scopeWindow=h;scopePid=pid;scopeLayer=layer;tickets.Clear();
             }
@@ -222,7 +253,7 @@ internal static class PanelActions {
             if(tickets.Count>=24)tickets.Clear();
             string nonce=Guid.NewGuid().ToString("N");tickets.Add(nonce,new Ticket{At=now,Window=h,Pid=pid,Rev=revision,Layer=layer});
             int hot=Hotkey();bool changed=hot!=cfg.ShotKey;
-            return new{nonce=nonce,scope=scope,layer=layer,labels=labels,capture=Overlay(),changed=changed,openedMs=openedMs,ready=hot!=0&&!changed&&Running(),playing=Players.Playing};
+            return new{nonce=nonce,scope=scope,program=Program(app,layer),layer=layer,labels=labels,capture=Overlay(),changed=changed,openedMs=openedMs,ready=hot!=0&&!changed&&Running(),playing=Players.Playing};
         }
     }
     internal static string EventTitle(DeckConfig cfg,string key,int i){
