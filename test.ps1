@@ -1,6 +1,10 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
+    if (Get-Command node -ErrorAction SilentlyContinue) {
+        & node tools/functions.cjs
+        if ($LASTEXITCODE) { throw 'Review docs/functions.json' }
+    }
     $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     New-Item -ItemType Directory -Force tests/artifacts | Out-Null
     $assets=Get-ChildItem 'src/assets/*.png','android/assets/*.ttf','tools/demo.js' | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }

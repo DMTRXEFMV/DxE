@@ -20,12 +20,16 @@ internal sealed class PresenceLease {
     internal bool Expired(long time){return time-beat>=6000;}
     internal void Reset(){seen=false;blocked=false;Visible=false;}
     internal void Cancel(){blocked=true;Visible=false;}
+    internal void Suspend(){Visible=false;}
+    internal bool Armed {get{return seen;}}
+    internal bool Dismissed {get{return blocked;}}
     internal bool Step(long serial,int state,int seconds,long now,int delay,long idle,bool eligible){
         if(serial<=sequence&&!Expired(now))return false;
         if(Expired(now))Reset();
         sequence=serial;beat=now;
-        if(!eligible||state==0){Reset();return true;}
+        if(state==0){Reset();return true;}
         if(state==1){seen=true;blocked=false;Visible=false;return true;}
+        if(!eligible){Suspend();return true;}
         if(Visible&&idle<600)Cancel();
         if(seen&&!blocked&&seconds>=delay&&idle>=Math.Max(delay,5)*1000L)Visible=true;
         return true;
@@ -102,15 +106,38 @@ internal static partial class AwayDesktop {
         if(String.IsNullOrWhiteSpace(active))return true;
         return names.Split(',', ';').Any(s=>String.Equals(Games.Normal(s.Trim()),Games.Normal(active),StringComparison.OrdinalIgnoreCase));
     }
-    static bool Eligible(DeckConfig cfg){
-        return cfg!=null&&cfg.PcAway&&!Paused&&!Transfers.Locked&&(!cfg.Instruments.Pause||!Games.InFocus)&&
-            !Excluded(cfg.PcAwaySkip,Games.LastProgram)&&
-            SystemInformation.PowerStatus.PowerLineStatus!=PowerLineStatus.Offline;
+    static string Veto(DeckConfig cfg){
+        if(cfg==null||!cfg.PcAway)return "Мониторы выключены";
+        if(Paused)return "Пауза на ПК";
+        if(Transfers.Locked)return "Windows заблокирована";
+        if(cfg.Instruments.Pause&&Games.InFocus)return "Пауза в игре";
+        if(Excluded(cfg.PcAwaySkip,Games.LastProgram))return "Программа в исключениях";
+        if(SystemInformation.PowerStatus.PowerLineStatus==PowerLineStatus.Offline)return "ПК работает от батареи";
+        return null;
     }
+    static readonly Queue<string> events=new Queue<string>();
+    internal static volatile string Recent="Уходов пока нет";
+    static long opened;
+    static string previousReason="";
+    static int retry;
+    static void Note(string reason){
+        if(previousReason==reason)return;
+        previousReason=reason;
+        string line=DateTime.Now.ToString("HH:mm:ss")+"  "+reason;
+        events.Enqueue(line);
+        while(events.Count>16)events.Dequeue();
+        Recent=String.Join("  ·  ",events.Reverse().Take(2).Reverse());
+        // Local bounded history. Never include a path, window title, image or device ID.
+        try{
+            var folder=Path.GetDirectoryName(DeckConfig.Config);
+            if(Directory.Exists(folder))File.WriteAllLines(Path.Combine(folder,"away-status.txt"),events.ToArray(),Encoding.UTF8);
+        }catch{}
+    }
+    internal static string Summary {get{return Status+"   /   "+Recent;}}
     static void Post(Action work){
         var d=dispatcher;
         if(d!=null&&!d.HasShutdownStarted)d.BeginInvoke(DispatcherPriority.Send,new Action(()=>{
-            try{work();}catch{lease.Cancel();Hide("Не удалось открыть заставку");}
+            try{work();}catch{lease.Cancel();Hide("Ошибка запуска");Note("Ошибка запуска");}
         }));
     }
     internal static void Start(){
@@ -119,30 +146,46 @@ internal static partial class AwayDesktop {
                 try{SetThreadDpiAwarenessContext(new IntPtr(-4));}catch(EntryPointNotFoundException){}
                 dispatcher=Dispatcher.CurrentDispatcher;
                 var clock=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(90)};
-                clock.Tick+=(s,e)=>{try{Check();}catch{lease.Cancel();Hide("Возврат к рабочему столу");}};
+                clock.Tick+=(s,e)=>{try{Check();}catch{lease.Cancel();Hide("Ошибка показа");}};
                 clock.Start();Dispatcher.Run();
             }catch{Status="Заставка недоступна";}finally{Hide("Отключено");}
         }){IsBackground=true,Name="TaktDex displays"};
         worker.SetApartmentState(System.Threading.ApartmentState.STA);worker.Start();
     }
     internal static void Stop(){Post(()=>{Hide("Выход");Dispatcher.CurrentDispatcher.BeginInvokeShutdown(DispatcherPriority.Send);});}
-    internal static void Reset(){Post(()=>{lease.Reset();Hide("Ожидание камеры");});}
+    internal static void Reset(){Post(()=>{lease.Reset();lastAway=false;Hide("Сеанс прерван");Status="Ожидание камеры";});}
+    internal static void Reconfigure(DeckConfig cfg){
+        Post(()=>{
+            settings=cfg;
+            string veto=Veto(cfg);
+            if(veto!=null&&!preview){lease.Suspend();Hide(veto);}
+        });
+    }
     internal static bool Visible {get{return windowCount>0;}}
     static volatile int windowCount;
-    internal static void Receive(DeckConfig cfg,long serial,int state,int seconds){
+    internal static void Receive(DeckConfig cfg,long serial,int state,int seconds,int scene=0){
         long at=Now;
         Post(()=>{
             uint tick;
             if(Now-at>2000||!InputTime(out tick))return;
-            settings=cfg;
-            signals++;
+            long idle=unchecked((uint)Environment.TickCount-tick);
+            string veto=Veto(cfg);
+            if(!lease.Step(serial,state,seconds,at,cfg.PcAwayDelay,idle,veto==null))return;
+            if(Transfers.Locked)lease.Reset();
+            settings=cfg;signals++;
             bool edge=lastAway!=(state==2);
-            if(edge&&state==2)departures++;
+            if(edge&&state==2){departures++;retry=0;Note("Телефон · уход");}
             lastAway=state==2;
-            if(!lease.Step(serial,state,seconds,at,cfg.PcAwayDelay,unchecked((uint)Environment.TickCount-tick),Eligible(cfg)))return;
             if(preview)return;
-            if(lease.Visible){if(!Visible)Show(cfg,tick,false);}
-            else Hide(!cfg.PcAway?"Выключено":Paused?"На паузе":!Eligible(cfg)?"Пауза · игра, исключение или батарея":state==0?"Ожидание лица":state==1?"На месте":"Ожидание простоя");
+            if(lease.Visible){
+                if(!Visible)Show(cfg,tick,false,scene);
+            }else{
+                string why=veto??(state==0?"Ожидание лица":state==1?"На месте":
+                    (!lease.Armed?"Нужно снова показаться камере":lease.Dismissed?"Закрыто вручную":
+                     seconds<cfg.PcAwayDelay?"Задержка ПК":"Ожидание простоя ПК"));
+                Hide(why);
+                if(state==2&&!lease.Dismissed)Note(why);
+            }
             if(edge||signals==1||signals%8==0)Snapshot();
         });
     }
@@ -156,14 +199,21 @@ internal static partial class AwayDesktop {
     static void Check(){
         if(!Visible)return;
         uint tick;
-        if(!InputTime(out tick)||tick!=baseline||Transfers.Locked||topology!=Screens()||
-           (preview?Now>=deadline:lease.Expired(Now)||!Eligible(settings))){
-            lease.Cancel();Hide("Рабочий стол");
-        }else UpdateScenes();
+        string reason=null;
+        if(!InputTime(out tick)||tick!=baseline){lease.Cancel();reason="Ввод с ПК";}
+        else if(Transfers.Locked){lease.Reset();reason="Блокировка Windows";}
+        else if(preview&&Now>=deadline)reason="Конец проверки";
+        else if(!preview&&lease.Expired(Now)){lease.Reset();reason="Нет сигнала 6 с";}
+        else if(topology!=Screens()){lease.Suspend();reason="Смена мониторов";}
+        else if(!preview&&(reason=Veto(settings))!=null)lease.Suspend();
+        if(reason!=null)Hide(reason);else UpdateScenes();
     }
     static void Hide(string why){
         bool changed=Visible;
-        Status=why;preview=false;windowCount=0;EndScenes();
+        if(changed&&!preview)Note(why+" · "+Math.Max(0,(Now-opened)/1000)+" с");
+        Status=why;preview=false;windowCount=0;
+        if(!changed&&surfaces.Count==0&&views.Count==0)return;
+        EndScenes();
         if(power){SetThreadExecutionState(0x80000000);power=false;}
         foreach(var window in surfaces)try{window.Dispose();}catch{}
         surfaces.Clear();
@@ -176,13 +226,13 @@ internal static partial class AwayDesktop {
             return new ImageDrawing(img,new System.Windows.Rect(0,0,img.PixelWidth,img.PixelHeight));
         }
     }
-    static void Show(DeckConfig cfg,uint tick,bool test){
+    static void Show(DeckConfig cfg,uint tick,bool test,int scene=0){
         if(!test){var preset=cfg.SceneSets.FirstOrDefault(x=>x.Matches(DateTime.Now.Hour));if(preset!=null){cfg=DeckConfig.Read(cfg.Json());cfg.AwayPlan=preset.Plan;}}
         preview=test;baseline=tick;deadline=Now+5000;
         topology=Screens();var screens=Ordered(cfg.AwayPlan);
         var plan=cfg.AwayPlan;
         var old=GetForegroundWindow();
-        BeginScenes(cfg,screens);
+        BeginScenes(cfg,screens,scene);
         for(int i=0;i<screens.Length;i++){
             if(!plan.Active(i,screens.Length)&&plan.Idle==2)continue;
             var monitor=screens[i];
@@ -195,8 +245,15 @@ internal static partial class AwayDesktop {
             surface.RootVisual=AttachScene(i,screens,scale);
             if(!SetWindowPos(surface.Handle,new IntPtr(-1),b.X,b.Y,b.Width,b.Height,0x0050))throw new InvalidOperationException();
         }
+        if(surfaces.Count==0||GetForegroundWindow()!=old){
+            if(!test&&++retry<=2)lease.Suspend();else lease.Cancel();
+            Hide("Окно изменилось");
+            if(!test)Note(retry<=2?"Повтор показа":"Окно изменилось трижды");
+            return;
+        }
         windowCount=surfaces.Count;
-        if(windowCount==0||GetForegroundWindow()!=old){lease.Cancel();Hide("Окно изменилось");return;}
+        opened=Now;
+        if(!test)Note("Показ · "+windowCount+" экр.");
         Status="Заставка · "+windowCount+" экр.";
         if(!test&&cfg.PcAwayPower)power=SetThreadExecutionState(0x80000003)!=0;
         shows++;Snapshot();

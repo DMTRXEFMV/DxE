@@ -224,8 +224,11 @@ internal static partial class AwayDesktop {
     static bool span;
     static int panelScene,lastMinute;
     static volatile int generation;
-    static void BeginScenes(DeckConfig cfg,Screen[] monitors){
-        plan=cfg.AwayPlan;panelScene=cfg.Scene;
+    internal static int AwayScene(DeckConfig cfg,int reported){
+        return reported>=1&&reported<=6?reported:cfg.Instruments.Scene;
+    }
+    static void BeginScenes(DeckConfig cfg,Screen[] monitors,int reported){
+        plan=cfg.AwayPlan;panelScene=AwayScene(cfg,reported);
         span=plan.Mode==1&&monitors.Length>1;
         regions=Regions(monitors.Select(s=>new Rect(s.Bounds.X,s.Bounds.Y,s.Bounds.Width,s.Bounds.Height)).ToArray(),span?plan.Gap:0);
         panorama=new Rect(0,0,regions.Max(r=>r.Right),regions.Max(r=>r.Bottom));

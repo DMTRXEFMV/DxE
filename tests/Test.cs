@@ -420,6 +420,37 @@ class Checks {
         Check(AwayDesktop.Frame(span,1920,1080,false,0).Left==960&&AwayDesktop.Frame(span,1920,1080,true,50).Top==-540&&AwayDesktop.Frame(span,3840,1080,true,75)==span,"span, contain and cover geometry");
         plan.Items[0].Kind=6;plan.Items[0].File="https://invalid.invalid/no.mp4";
         try{plan.Validate();throw new Exception("URL accepted");}catch(FormatException){}
+        var resumed=new PresenceLease();
+        resumed.Step(1,1,0,100,0,0,true);
+        resumed.Step(2,2,60,1300,0,61000,false);
+        Check(!resumed.Visible,"veto holds off the desktop while the panel is away");
+        resumed.Step(3,2,61,2400,0,62000,true);
+        Check(resumed.Visible,"same live session can resume after AC or game veto");
+        resumed.Suspend();resumed.Step(4,2,62,3500,0,63000,true);
+        Check(resumed.Visible,"retry a transient screen change without a new departure");
+        resumed.Cancel();resumed.Step(5,2,63,4600,0,64000,false);resumed.Step(6,2,64,5700,0,65000,true);
+        Check(!resumed.Visible,"pause does not undo a manual exit");
+        resumed.Reset();resumed.Step(7,2,65,6800,0,66000,true);
+        Check(!resumed.Visible,"a hard reset still requires a face");
+        var c=DeckConfig.Initial(0);
+        var media=new GameData();
+        c.AwayPlan.Items[0].File=@"C:\private\local-video.mp4";
+        c.AwayPlan.Items[0].Kind=6;
+        c.PcAwaySkip="secret-app.exe";
+        var wire=c.PublicState("probe");
+        Check(wire.Contains("awaySettings")&&!wire.Contains("secret-app")&&!wire.Contains("local-video"),"panel learns source kinds, not local PC paths or exclusions");
+        var edit="away/1/1/45/50/4/1/30/2/6/3".Split('/');
+        Check(c.AcceptAway(edit,media)&&c.PcAwayDelay==30&&c.AwayPlan.Mode==2&&c.AwayPlan.Items[1].Kind==3&&
+            c.Instruments.Delay==45&&c.Instruments.Dim==50&&c.Instruments.Scene==4,"accept shared fields, preserve local source");
+        Check(AwayDesktop.AwayScene(c,0)==4&&AwayDesktop.AwayScene(c,6)==6&&c.Scene==1,"mirror actual Away choice, never the default Art scene");
+        var before=c.Json();
+        foreach(string invalid in new[]{"away/1/1/45/50/4/1/30/2/6/6","away/1/1/45/50/4/1/30/2/6/7","away/1/1/45/50/4/1/30/2/6/0",
+            "away/1/1/45/50/3/1/30/2/6/3","away/1/1/45/95/4/1/30/2/6/3","away/1/1/45/50/4/1/1/2/6/3",
+            "away/1/1/45/50/4/1/30/2/6/3/4","away/1/1/45/50/4/1/30/2/6/path"})
+            Check(!c.AcceptAway(invalid.Split('/'),media)&&c.Json()==before,"reject invalid panel edit atomically");
+        c.Instruments.Sync=false;Check(!c.AcceptAway(edit,media),"no PC writes when shared settings are off");
+        c.Instruments.Sync=true;media.Image="sample.jpg";edit[5]="3";
+        Check(c.AcceptAway(edit,media)&&DeckConfig.Read(c.Json()).Instruments.Scene==3,"shared custom phone slot survives reload");
         var phone=new PresenceLease();
         phone.Step(1,1,0,14000,0,0,true);phone.Step(2,2,6,15000,0,4000,true);
         Check(!phone.Visible,"phone timing respects five seconds of PC idle");

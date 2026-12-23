@@ -5,7 +5,7 @@
 **Сенсорный USB-пульт для Windows из Android-телефона или планшета**
 
 [![Сборка и тесты](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml)
-[![Версия 2.17.0](https://img.shields.io/badge/TaktDex-2.17.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.0)
+[![Версия 2.17.1](https://img.shields.io/badge/TaktDex-2.17.1-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.1)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
@@ -18,13 +18,25 @@
 
 </div>
 
-> **Windows 2.17.0 · Android 2.17.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
+> **Windows и панель 2.17.1 · Android 2.17.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
 
 Подключите телефон к ноутбуку, чтобы одним касанием открыть проект, проверить загрузку ПК или выключить звук. Переставьте кабель в домашний компьютер, и телефон получит его раскладку. На экране видно имя подключённого ПК.
 
 Панель работает на весь экран через USB. Для неё достаточно штатной прошивки, root и Wi-Fi не нужны. У TaktDex собственные экраны управления. Перетаскивать на телефон окна Windows нельзя.
 
-## Что нового в TaktDex 2.17.0
+## TaktDex 2.17.1 · «Отошёл» на телефоне и ПК
+
+В Windows откройте **Жесты и уход → Отошёл → Мониторы ПК → Свой файл…**. Можно показать фото или видео на одном экране, растянуть на оба или назначить разные заставки. С телефона доступны режим показа, задержка и встроенные фоны.
+
+| На ПК | На телефоне |
+| --- | --- |
+| [![Заставки телефона и мониторов в Windows](docs/images/unified-217.png)](docs/PANEL-217.md#настроить-отошёл) | [![Настройки мониторов на панели](docs/images/away-pc-2171.png)](docs/PANEL-217.md#настроить-отошёл) |
+
+Во время ухода на телефоне виден ответ ПК. После возвращения в настройках Windows остаётся причина закрытия. Интерфейс телефона обновится по USB. Если уже установлен Android-клиент 2.17.0, повторная установка не требуется.
+
+**[Карта функций и синхронизации](docs/FUNCTIONS.md)** · [Подробная настройка](docs/PANEL-217.md#настроить-отошёл) · [Изменения](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.1)
+
+## Игровые приборы 2.17.0
 
 В **Играх** теперь 11 страниц. Попробуйте навибол KSP 1, соберите маршрут No Man’s Sky или посмотрите заезд в режиме «Демо». На ПК настройте четыре прибора, единицы и пороги для каждой страницы.
 
@@ -46,7 +58,7 @@
 
 [![Горизонт · один видеопоток на двух мониторах](docs/images/horizon.jpg)](docs/PANEL-216.md)
 
-[Как настроить «Отошёл» и новые команды](docs/PANEL-216.md) · [Что вошло в выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.0) · [Вид на планшете](docs/images/1024-layouts.png)
+[Как настроить «Отошёл»](docs/PANEL-217.md#настроить-отошёл) · [Что вошло в выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.1) · [Вид на планшете](docs/images/1024-layouts.png)
 
 | Заставки на мониторах | Шесть раскладок |
 | --- | --- |
@@ -86,7 +98,7 @@
 
 > Профили и настройки сохраняются при обновлении. Для совместимости с загрузчиком файлы называются `DxE-Setup.exe`, `DxE.apk` и `DxE.deck`.
 
-[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.0) · [Что дальше](ROADMAP.md)
+[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.1) · [Что дальше](ROADMAP.md)
 
 ## Быстрые действия
 

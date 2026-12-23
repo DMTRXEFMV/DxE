@@ -4,7 +4,8 @@ const sample = {
   actions:{nonce:'preview',program:'codex',scope:'codex',ready:true,playing:true,capture:false},sound:{level:43,mute:false},
   build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
-    instruments:{Game:0,Start:[0,5,8],Pages:'0123 0145 0641 7:01 5891 0127 4560 0231 0123 0456 7823'.split(' ').map(s=>({Slots:[...s].map(x=>x.charCodeAt(0)-48),Layout:2,ConvertUnits:[],Warn:[]})),Visits:['Лира','Астра','Вега','Мира','Эос'],Notes:[],Inventory:[0,0,2,4,300,180,69,840]},
+    awaySettings:{pc:true,wait:0,mode:1,source:[5,1],names:['Фотографии Windows','Ночной дождь','Над Землёй','Перевал','Расплав','Горизонт · чёрная дыра','Своё фото или видео','Папка фотографий','Тёмный фон','Как на телефоне'],modes:['Дублировать','Расширить','Разные заставки','Только основной','Только второй'],delays:[0,5,15,30,60,120,300]},
+    instruments:{Sync:true,Away:true,Pause:true,Delay:30,Dim:35,Scene:1,Stamp:'demo',Game:0,Start:[0,5,8],Pages:'0123 0145 0641 7:01 5891 0127 4560 0231 0123 0456 7823'.split(' ').map(s=>({Slots:[...s].map(x=>x.charCodeAt(0)-48),Layout:2,ConvertUnits:[],Warn:[]})),Visits:['Лира','Астра','Вега','Мира','Эос'],Notes:[],Inventory:[0,0,2,4,300,180,69,840]},
     tools:{flags:[true,true,true,true,true,true,true],history:true,shots:true,covers:true,volume:true,
       phrases:['Продолжить','Согласовать','Только план','Обновить документацию'].map((label,i)=>({label,group:i===3?'Выпуск':'Работа'}))},
     collect:true,profile:'STUDIO-PC',workdays:31,routine:{Do:['off','off','off','off','off','summary','off'],Delay:[0,0,0,0,0,0,0],If:[0,0,0,0,0,0,0],Low:10,Night:22},
@@ -102,7 +103,7 @@ api = async (path, method='GET') => {
   if(path.startsWith('playback/'))return 'ok';
   if(path.startsWith('tool/demo/')){
     const [kind,ticket,cmd,id]=path.slice(10).split('/');
-    if(kind==='diagnosis')return JSON.stringify({version:'2.16.0',connected:true,native:true,channel:'Учебный сеанс · USB подключён',away:'На месте',history:true,shots:true});
+    if(kind==='diagnosis')return JSON.stringify({version:'2.17.1',connected:true,native:true,channel:'Учебный сеанс · USB подключён',away:'На месте',history:true,shots:true});
     if(kind==='inputs')return JSON.stringify([{key:'mic1',active:true,name:'Микрофон Windows'},{key:'mic2',active:false,name:'USB Audio'}]);
     if(kind==='outputs')return JSON.stringify(['Динамики · Realtek Audio','Наушники · USB','Монитор · HDMI'].map((name,i)=>({name,key:'audio'+i,active:i===0,volume:{level:[43,22,70][i]}})));
     if(['draft','program','output','reconnect','presence'].includes(kind))return 'demo';

@@ -579,6 +579,18 @@ body[data-shape="1"] .standard .meterpair{margin-left:var(--meter-inset,2.1vw)}
 #actions .handBody.awayOptions button.handSwitch{flex-basis:11vh}
 #actions .handBody.awayOptions button{height:8.1vh}
 #actions .handBody.awayOptions .close{flex:0 0 4vw}
+#actions .awayOptions .row button{flex:1;padding:0 .7vw;font-size:1.26vw;min-width:0;gap:.45vw}
+#actions .awayOptions .row .handSwitch{height:8.1vh;flex:1;white-space:nowrap;gap:.35vw;padding:0 .8vw}
+.awayOptions .row .handSwitch i,.awayOptions .row .handSwitch em,.awayOptions .row .handSwitch small{display:none}
+.awayOptions .row .handSwitch b{font-size:1.32vw}
+.awayOptions .row .handSwitch u{flex:none}
+.awayOptions .pcField{display:grid;grid-template-columns:14vw 1fr;align-items:center;font-size:1.24vw;text-align:left}
+.awayOptions .pcField select{height:7vh;text-overflow:ellipsis}
+#actions .awayOptions .handScenes button{font-size:1.3vw}
+.awayOptions small.note{font-size:1.1vw}
+.handBody.awayOptions{gap:.22vw}
+.handBody.awayOptions input{height:6vh}
+#awayScreen .pcLive{left:3vw;right:auto;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .handScenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.64vw}
 .handBody .modeHint{max-width:39vw}
 .handBody .between{font-size:1.5vw}
@@ -1024,7 +1036,7 @@ const bindings=()=>d?.buttons||{direct:true,quick:['capture','players'],hand:['w
 
 let handMode=0,handTicket='',handPractice='',handUntil=0,handSide=0,handZone=1,handStats=[0,0],handContext='',handStart=0;
 let handTab=4,handChooser=false,handExtra=false,handCal=false,handSample={},handSpeed=[],handHold=0,handSkip=0,handDelay=0,handSeen=0;
-let awayVisible=false,awayTimer=0,handBlocked=false;
+let awayVisible=false,awayTimer=0,handBlocked=false,awayScene=0;
 const handNames={palm:'Ладонь',v:'Два пальца V',fist:'Кулак',index:'Указательный вверх',thumb:'Большой вверх',two:'В кадре две руки',other:'Смените позу',zone:'Переместите кисть внутрь рамки',weak:'Измените наклон кисти',moved:'Рука сместилась',wrong:'Покажите выбранную руку',show:'Сначала покажите ладонь',distance:'Измените расстояние до камеры',touch:'Пауза после касания',timeout:'Время вышло',release:'Уберите руку',none:'Покажите ладонь',blocked:'Жесты приостановлены',armed:'Теперь покажите вторую позу',live:'Режим включён',starting:'Камера запускается…',unavailable:'Фронтальная камера или модель недоступна',denied:'Камера отключена · разрешение не выдано',retry:'Повторите запуск тренировки',heat:'Пауза из-за нагрева',off:'Камера выключена',presence:'Контроль присутствия',paused:'Пауза камеры',calibrate:'Покажите две разные позы по очереди',calWrong:'Смените руку или настройку руки',calibrated:'Рамка подобрана · можно её поправить'};
 const handPoses=['V','Кулак','Указательный','Большой вверх'],handPresets=[[300,400,350,350],[450,650,500,500],[800,1200,900,900]];
 const handDefault=()=>({area:[230,85,770,840],min:79,max:680,times:[300,500,350,350],repeat:800,empty:300,motion:120,delay:30,dim:65,buzz:true,gestures:true,away:false,scene:1});
@@ -1101,10 +1113,49 @@ function cameraInfo(){
  if(temp>0)values.push(n1(temp/10)+' °C');
  return values.join('   ·   ')
 }
+let awayEdit=null,awaySide=0,awayInitial='',savingAway=false;
+function awayFields(){
+ return [+hc.away,+awayEdit.pause,hc.delay,hc.dim,hc.scene,+awayEdit.pc,awayEdit.wait,awayEdit.mode,...awayEdit.source].join('/')
+}
+function beginAway(){
+ const a=d.awaySettings;
+ awayEdit=a?{...a,pause:d.instruments.Pause,source:a.source.slice()}:null;
+ awaySide=0;awayInitial=awayEdit?awayFields():''
+}
+async function commitHand(){
+ if(!awayEdit||!d.instruments.Sync||awayInitial===awayFields())return handSave();
+ if(savingAway)return false;
+ savingAway=true;
+ const sent=awayFields(),rev=actRev;
+ try{
+  const result=await api('tool/'+rev+'/away/'+sent,'POST');
+  if(actMode!=='hands'||actRev!==rev)return false;
+  if(result!=='ok'){
+   toast(result==='editor'?'Сначала сохраните «Отошёл» на ПК':result==='invalid'?'Проверьте выбранные файлы на ПК':'Настройки изменились на ПК. Откройте их ещё раз');
+   return false
+  }
+  awayInitial=sent;
+  if(awayFields()!==sent){toast('Есть новые правки. Сохраните ещё раз');return false}
+  return handSave()
+ }catch{toast('ПК не подтвердил сохранение. Проверьте USB');return false}
+ finally{savingAway=false}
+}
+function pcField(label,id,values,selected){
+ return '<div class="pcField"><span>'+label+'</span><select data-away="'+id+'" aria-label="'+label+'">'+
+  values.map(([k,name])=>'<option value="'+k+'"'+(k===selected?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></div>'
+}
+document.addEventListener('change',e=>{
+ const key=e.target.dataset?.away;
+ if(!awayEdit||!key||actMode!=='hands'||savingAway)return;
+ const n=+e.target.value;
+ if(key==='mode'||key==='wait')awayEdit[key]=n;
+ else if(key==='screen0'||key==='screen1')awayEdit.source[+key[6]]=n;
+ drawHands()
+});
 function handSettings(){
  if(handMode===2||handMode===3){handStop();return}
  if(!online)return toast('Проверьте USB');
- readHand();handTab=4;handChooser=false;handExtra=false;handCal=false;handSample={};handPractice='';handUntil=0;handStats=[0,0];handSpeed=[];
+ readHand();beginAway();handTab=4;handChooser=false;handExtra=false;handCal=false;handSample={};handPractice='';handUntil=0;handStats=[0,0];handSpeed=[];
  actions('hands','Жесты','','');$('actions').classList.add('handSetup');drawHands()
 }
 function handRecommend(){
@@ -1154,21 +1205,34 @@ function drawHands(){
     choices().map(([id,name])=>button('scene'+id,(id===hc.scene?ic('check'):'')+'<span>'+esc(name)+'</span>',id===hc.scene)).join('')+'</div>'+
     '<small>Новый выбор действует только для режима «Отошёл».</small>'
  }else{
-  body=handSwitch('toggleAway','Отошёл','Включать заставку, когда вы уходите',hc.away,'eye')+
-   slider('delay','Заставка через',5,300,5,hc.delay,' с')+
-   '<div class="row">'+[5,15,30,60,300].map(n=>button('delay'+n,n>=60?n/60+' мин':n+' с',n===hc.delay)).join('')+'</div>'+
-   slider('dim','Яркость от текущей',5,90,5,hc.dim,' %')+
-   '<div class="row">'+button('nextArt',ic('land')+'<span>Фон · '+esc(sceneName)+'</span>'+ic('right'))+'</div>'+
-   '<small>После запуска покажитесь в кадре. Для возврата достаточно вернуться или коснуться панели.</small>'
+  const a=awayEdit,linked=!!a&&d.instruments?.Sync;
+  const tabs='<div class="row">'+button('awayPhone','Телефон',awaySide===0)+button('awayPc','Мониторы ПК',awaySide===1)+'</div>';
+  if(awaySide===1&&linked){
+   const slots=a.mode===2?[0,1]:[a.mode===4?1:0];
+   body=tabs+'<div class="row">'+handSwitch('pcOn','Мониторы ПК','',a.pc,'eye')+handSwitch('gamePause','Пауза в игре','',a.pause,'eye')+'</div>'+
+    pcField('Задержка ПК','wait',a.delays.map(t=>[t,t?t+' с':'Как на телефоне']),a.wait)+
+    pcField('Режим показа','mode',a.modes.map((n,i)=>[i,n]),a.mode)+
+    slots.map(i=>pcField(slots.length>1?'Экран '+(i+1):'Заставка','screen'+i,a.names.map((n,k)=>[k,n]).filter(([k])=>![0,6,7].includes(k)||k===a.source[i]),a.source[i])).join('')+
+    '<small class="note">'+(a.scheduled?'Сейчас действует расписание. ':'')+'Свой файл выбирается на ПК → Отошёл → Мониторы ПК</small>'
+  }else if(awaySide===1){
+   body=tabs+'<b>Синхронизация по USB выключена</b><small>На ПК откройте «Жесты и уход» → «Отошёл» и включите синхронизацию.</small>'
+  }else{
+   body=tabs+'<div class="row">'+handSwitch('toggleAway','Отошёл','',hc.away,'eye')+(linked?handSwitch('gamePause','Пауза в игре','',a.pause,'eye'):'')+'</div>'+
+    slider('delay','Заставка через',5,600,5,hc.delay,' с')+
+    '<div class="row">'+[5,15,30,60,120,300].map(n=>button('delay'+n,n+' с',n===hc.delay)).join('')+'</div>'+
+    slider('dim','Яркость',5,90,5,hc.dim,' %')+
+    '<div class="row">'+button('nextArt',ic('land')+'<span>Заставка · '+esc(sceneName)+'</span>'+ic('right'))+'</div>'+
+    '<small class="note">'+(linked?'Синхронизация по USB · яркость от текущей':'Только на телефоне · яркость от текущей')+'</small>'
+  }
  }
  const liveLabel=hc.gestures?(hc.away?'Включить оба режима':'Включить жесты'):'Включить «Отошёл»';
- const summary='<div class="handSummary"><div class="between"><b>Действия на ПК</b><span>'+handChoice()+'</span></div>'+
+ const summary=handTab===3&&awayEdit?awaySummary(awayEdit,sceneName,presenceLabel):'<div class="handSummary"><div class="between"><b>Действия на ПК</b><span>'+handChoice()+'</span></div>'+
   handPoses.map((n,i)=>'<div class="assignment"><span>'+n+'</span><b>'+assignment(i)+'</b><small>'+hc.times[i]+' мс</small></div>').join('')+
   '<div class="awaySummary">'+ic('land')+'<span>'+esc(sceneName)+'</span><b>'+(hc.away?presenceLabel:'«Отошёл» выключен')+'</b></div></div>';
  const stage=training?'Проверка · команды отключены':'Камера выключена';
  const next=training?'Покажите жест':any?'Сначала проверка без команд':'Выберите режим';
  const hint=training?'После проверки включите нужный режим.':any?'Затем включите режим. Кадры остаются на телефоне.':'Откройте «Режимы» и включите один или оба переключателя.';
- $('actions').innerHTML='<div class="handTop"><strong>'+ic('hand')+'Жесты и присутствие</strong><span class="camState '+(training?'training':'')+'">'+stage+'</span>'+
+ $('actions').innerHTML='<div class="handTop"><strong>'+ic('hand')+'Жесты и уход</strong><span class="camState '+(training?'training':'')+'">'+stage+'</span>'+
   btn('act:stopHand',training?'Выключить камеру':'Закрыть',training?'off':'')+'</div>'+
   '<div class="handPreview'+(training?'':' guide')+'">'+(training?'':summary)+'</div>'+
   '<div class="handNumbers" id="handNumbers"></div><div class="handFoot">'+(training?'<div class="bar"><i id="handProgress"></i></div>':'')+'<div id="handText">'+next+'</div><small id="handSub">'+hint+'</small></div>'+
@@ -1176,6 +1240,13 @@ function drawHands(){
   '<div class="handBody'+(handTab===3?' awayOptions':'')+'">'+body+'</div><div class="handBottom">'+btn('act:saveHand','Сохранить без запуска')+
   (!any?btn('act:tab4','Выбрать режим','primary'):training?btn('act:goLive',liveLabel,'primary'):btn('act:train',ic('camera')+'Проверить с камерой','primary'))+'</div>';
  handNumbers()
+}
+function awaySummary(a,sceneName,timing){
+ const slot=a.mode===4?1:0;
+ const row=(name,value)=>'<div class="between"><b>'+name+'</b><span>'+esc(value)+'</span></div>';
+ return '<div class="handSummary">'+row('Отошёл',hc.away?'Вкл':'Выкл')+row('Телефон',sceneName)+row('Заставка через',timing.replace('Через ',''))+
+ row('Мониторы ПК',a.pc?a.modes[a.mode]:'Выкл')+row(a.mode===2?'Экран 1':'Заставка',a.names[a.source[slot]])+
+ (a.mode===2?row('Экран 2',a.names[a.source[1]]):row('Задержка ПК',a.wait?a.wait+' с':'Как на телефоне'))+'</div>'
 }
 function handNumbers(){
  const t=handSample;
@@ -1204,14 +1275,18 @@ function adjustHand(e){
  if(e.type==='change'){if(handMode===1)handApply();if(k!=='scene')drawHands()}
 }
 document.addEventListener('input',adjustHand);document.addEventListener('change',adjustHand);
-function handControl(id){
+async function handControl(id){
+ if(savingAway&&id!=='stopHand')return;
+ if(id==='awayPhone'||id==='awayPc'){awaySide=+(id==='awayPc');return drawHands()}
+ if(id==='gamePause'&&awayEdit){awayEdit.pause=!awayEdit.pause;return drawHands()}
+ if(id==='pcOn'&&awayEdit){awayEdit.pc=!awayEdit.pc;return drawHands()}
  if(id==='stopHand')return handStop();
  if(id.startsWith('tab')){handTab=+id[3];handExtra=handChooser=false;return drawHands()}
- if(id==='saveHand'){if(handSave()){handStop();toast('Настройки сохранены · камера выключена')}return}
+ if(id==='saveHand'){if(await commitHand()){handStop();toast('Настройки сохранены · камера выключена')}return}
  if(id==='goLive'){
   if(!hc.gestures&&!hc.away)return toast('Выберите один или оба режима');
   if(handCal)return toast('Завершите подбор в разделе «Рамка»');
-  if(!handSave())return;
+  if(!await commitHand())return;
   if(!handApply()||!handNative('live'))toast('Дождитесь первого кадра');
   else toast(handChoice()+' · нажмите руку для управления');return
  }
@@ -1233,7 +1308,7 @@ function handControl(id){
  if(id==='toggleAway')hc.away=!hc.away;
  if(id==='nextArt'){handChooser=!handChooser;return drawHands()}
  if(/^scene[1-6]$/.test(id)&&available(+id[5])){hc.scene=+id[5];handChooser=false}
- if(/^delay(5|15|30|60|300)$/.test(id))hc.delay=+id.slice(5);
+ if(/^delay(5|15|30|60|120|300)$/.test(id))hc.delay=+id.slice(5);
  if(id==='toggleGestures')hc.gestures=!hc.gestures;
  if(id==='buzz')hc.buzz=!hc.buzz;
  if(id==='extra'){handExtra=!handExtra;return drawHands()}
@@ -1466,14 +1541,18 @@ function dayTick(){
 document.addEventListener('pointerdown',()=>{dayInput++},{passive:true});
 window.tdPresence=(seq,state,age)=>{
  if(!online||!d?.rev||!Number.isSafeInteger(seq))return;
- api('tool/'+d.rev+'/presence/'+seq+'/'+state+'/'+age,'POST').catch(()=>{})
+ if(state===2&&handMode===2&&!awayVisible&&hc.away)window.dxeAway(true);
+ if(state!==2&&awayVisible)window.dxeAway(false);
+ api('tool/'+d.rev+'/presence/'+seq+'/'+state+'/'+age+'/'+(awayScene||hc.scene),'POST').then(reply=>{
+  const label=$('pcLive');if(state===2&&label&&reply!=='stale')label.textContent='ПК · '+reply
+ }).catch(()=>{const label=$('pcLive');if(label)label.textContent='ПК · нет ответа'})
 };
 window.dxeAway=async state=>{
  if(state&&d?.instruments?.Pause&&g?.active>=0)return;
  if(state)window.dxeConceal();
  if(!state){
   if(!awayVisible)return;
-  dayPresence(false);awayVisible=false;clearInterval(awayTimer);const box=$('awayScreen');
+  dayPresence(false);awayVisible=false;awayScene=0;clearInterval(awayTimer);const box=$('awayScreen');
   clearTimeout(box?.retry);
   const video=box?.querySelector('video');if(video){video.onerror=null;video.pause();video.removeAttribute('src');video.load()}
   box?.remove();lastTicket=g?.ticket||'';touchedAt=Date.now();nextAI=usageNext=idleFrame=0;
@@ -1481,14 +1560,18 @@ window.dxeAway=async state=>{
   return
  }
  if(awayVisible||handMode!==2||!online||document.hidden||info?.power?.asleep)return;
- awayVisible=true;handTicket='';dayPresence(true);
- if(page==='art')return;
+ awayVisible=true;awayScene=hc.scene;handTicket='';dayPresence(true);
+ if(page==='art'){
+  const media=$('media'),video=media?.querySelector('video');
+  if(video){video.onerror=null;video.pause();video.removeAttribute('src');video.load()}
+  media?.remove();window.dxeReturnRender=true
+ }
  const box=document.createElement('div');box.id='awayScreen';
  const showTime=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
- box.innerHTML='<strong>'+showTime()+'</strong><div id="media"></div><span>Отошёл · касание для возврата</span>';
+ box.innerHTML='<strong>'+showTime()+'</strong><div id="media"></div><span class="pcLive" id="pcLive">ПК · ожидание ответа</span><span>Отошёл · касание для возврата</span>';
  document.body.append(box);awayTimer=setInterval(()=>{box.firstChild.textContent=showTime()},15000);
  const current=()=>awayVisible&&box.isConnected&&!document.hidden;
- const id=hc.scene,custom=files().find(m=>m.scene===id),layer=box.querySelector('#media');
+ const id=awayScene,custom=files().find(m=>m.scene===id),layer=box.querySelector('#media');
  const fallback=()=>{if(current())box.lastChild.textContent='Фон недоступен · касание для возврата'};
  if(!custom||!custom.video){
   try{
@@ -2191,7 +2274,7 @@ function statusBar(){
   if(!!b.querySelector('.equal')===!!a?.playing)continue;
   b.firstElementChild.outerHTML=a?.playing?'<b class="equal"><i></i><i></i><i></i></b>':ic('note')
  }
- if(!online||actMode&&actRev!==d.rev){if(handMode||handStart)handStop();closeActions()}
+ if(!online||actMode&&actRev!==d.rev&&!(savingAway&&actMode==='hands')){if(handMode||handStart)handStop();closeActions()}
  if(lastWait&&a?.capture)lastWait=0;
  if(lastWait&&Date.now()-lastWait>3000){lastWait=0;toast('Выделение не найдено · проверьте Lightshot')}
  if(handMode===2)document.querySelector('.fastbar [data-a="hands"]')?.classList.add('listening');
@@ -2682,12 +2765,13 @@ function sync217(){
  try{
  const key=handKey()+':217'
  if(localStorage.getItem(key)===x.Stamp)return confirm217()
- readHand();Object.assign(hc,{away:x.Away,delay:x.Delay,dim:x.Dim,scene:x.Scene})
+ const nativeKey=()=>JSON.stringify([hc.away,hc.delay,hc.dim,hc.times,hc.buzz]),old=nativeKey();
+ readHand();Object.assign(hc,{away:x.Away,delay:x.Delay,dim:x.Dim,scene:available(x.Scene)?x.Scene:1})
  if(x.CameraOverride){hc.buzz=x.Buzz;hc.times=x.Holds.slice()}
  if(!handSave())return
  if(handMode===2||handMode===3){
  if(!hc.away&&!hc.gestures)handStop()
- else toast('Настройки получены · перезапустите камеру для применения')
+ else if(old!==nativeKey())toast('Настройки получены · перезапустите камеру для применения')
  }
  localStorage.setItem(key,x.Stamp);confirm217()
  }catch{}

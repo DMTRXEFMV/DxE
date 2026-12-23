@@ -361,6 +361,7 @@ partial class DeckHost {
         if(e.Reason==SessionSwitchReason.SessionUnlock){power.Unlock();SyncPower();}
     }
     static void PowerEvent(object sender,PowerModeChangedEventArgs e){
+        if(e.Mode==PowerModes.StatusChange)return; // Presence continues while AC status settles. Check() enforces AC.
         AwayDesktop.Reset();
         if(!Options.Enabled||!Options.Suspend)return;
         if(e.Mode==PowerModes.Suspend){Usb("Сон Windows");power.Suspended=true;Standby(true);}

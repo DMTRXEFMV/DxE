@@ -22,6 +22,8 @@ try {
     [xml]$manifest=Get-Content android/AndroidManifest.xml -Raw
     $code=$manifest.manifest.GetAttribute('versionCode','http://schemas.android.com/apk/res/android')
     if ((Get-Content src/AndroidUpdate.cs -Raw) -notmatch "VersionCode\s*=\s*$code\s*;") { throw 'Manifest and APK update code disagree.' }
+    & node tools/functions.cjs --check
+    if ($LASTEXITCODE) { throw 'Run node tools/functions.cjs and commit the feature map before packaging.' }
     & ./test.ps1
     & ./build.ps1
     & ./build-android.ps1 -SigningDirectory $keys -JavaHome $JavaHome -BuildTools $BuildTools -Platform $Platform

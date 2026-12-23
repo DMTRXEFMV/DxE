@@ -64,7 +64,7 @@ public sealed class FlightDesk {
  public void Validate(){
   if(Holds==null||Holds.Length!=4||Holds.Any(v=>v<200||v>2000||v%50!=0)||Game<0||Game>2||Start==null||Start.Length!=3||Start[0]<0||Start[0]>4||Start[1]<5||Start[1]>7||Start[2]<8||Start[2]>10||
      Pages==null||Pages.Length!=11||Visits==null||Visits.Length!=8||Notes==null||Notes.Length!=8||Inventory==null||Inventory.Length!=8||
-     Visits.Concat(Notes).Any(x=>x!=null&&(x.Length>100||x.Any(char.IsControl)))||Dim<5||Dim>90||Delay<5||Delay>600||!new[]{1,2,4,5}.Contains(Scene))
+     Visits.Concat(Notes).Any(x=>x!=null&&(x.Length>100||x.Any(char.IsControl)))||Dim<5||Dim>90||Delay<5||Delay>600||Scene<1||Scene>6)
    throw new FormatException("Проверьте параметры панели.");
   for(int i=0;i<Pages.Length;i++){
    var p=Pages[i];if(p==null||p.Slots==null||p.Slots.Length!=4||p.Slots.Any(n=>n<0||n>=(i<5?11:i<8?8:9))||p.Warn==null||p.Warn.Length!=4||p.ConvertUnits==null||p.ConvertUnits.Length!=4||p.Layout<0||p.Layout>2)throw new FormatException("Проверьте приборы.");
@@ -173,7 +173,7 @@ public class DeckConfig {
         foreach(var set in SceneSets)if(set.Plan!=null)set.Plan.Validate();
         if(AwayPlan==null)AwayPlan=new DisplayPlan();
         AwayPlan.Validate();
-        if(!new[]{0,5,15,30,60,120,300}.Contains(PcAwayDelay))throw new FormatException("Проверьте время отсутствия.");
+        if(!AwayDelays.Contains(PcAwayDelay))throw new FormatException("Проверьте время отсутствия.");
         if(PcAwaySkip!=null&&(PcAwaySkip.Length>240||PcAwaySkip.Any(char.IsControl)||PcAwaySkip.IndexOfAny(new[]{'/', '\\', ':', '*','?'})>=0))
             throw new FormatException("Укажите имена программ через запятую, без папок.");
         if(!new[]{0,24,30,60}.Contains(VideoRate)||Displays==null||Displays.Count>128||Displays.Any(pair=>pair.Value==null||!pair.Value.Valid()))throw new FormatException("Проверьте частоту видео и избранное.");
@@ -234,8 +234,39 @@ public class DeckConfig {
         var data=String.Equals(Config,Path.Combine(Release.Root,"profiles.json"),StringComparison.OrdinalIgnoreCase)&&File.Exists(legacy)?Read(File.ReadAllText(legacy)):Initial(initial);
         data.Save();return data;
     }
+    // The only fields the panel may edit for Away. Never deserialize a DisplayPlan from USB.
+    internal static readonly int[] AwayDelays={0,5,15,30,60,120,300};
+    internal string PhoneKey(){
+        var x=Instruments;
+        return new JavaScriptSerializer().Serialize(new{x.Sync,x.Away,x.Delay,x.Dim,x.Scene,x.CameraOverride,x.Buzz,x.Holds});
+    }
+    internal string AwayKey(){
+        return new JavaScriptSerializer().Serialize(new{phone=PhoneKey(),Instruments.Pause,PcAway,PcAwayDelay,AwayPlan});
+    }
+    internal object AwayPublic(){
+        return new{pc=PcAway,wait=PcAwayDelay,mode=AwayPlan.Mode,source=AwayPlan.Items.Select(i=>i.Kind).ToArray(),
+            names=DisplayScene.Names,modes=DisplayPlan.Modes,delays=AwayDelays,scheduled=SceneSets.Any(s=>s.Matches(DateTime.Now.Hour))};
+    }
+    internal bool AcceptAway(string[] p,GameData games){
+        if(!Instruments.Sync||p.Length!=11||p[0]!="away")return false;
+        int[] v=new int[10];
+        for(int i=0;i<10;i++)if(p[i+1].Length>3||!int.TryParse(p[i+1],out v[i])||v[i]<0)return false;
+        if(v[0]>1||v[1]>1||v[2]<5||v[2]>600||v[2]%5!=0||v[3]<5||v[3]>90||v[3]%5!=0||
+           v[4]<1||v[4]>6||v[5]>1||!AwayDelays.Contains(v[6])||v[7]>=DisplayPlan.Modes.Length)return false;
+        if((v[4]==3||v[4]==6)&&String.IsNullOrEmpty(games.FileFor(v[4])))return false;
+        for(int i=0;i<2;i++){
+            int kind=v[8+i];
+            // Existing local file/folder selections may be preserved but not activated remotely.
+            if(kind>=DisplayScene.Names.Length||((kind==6||kind==7||kind==0)&&kind!=AwayPlan.Items[i].Kind))return false;
+        }
+        var a=Instruments;
+        a.Away=v[0]>0;a.Pause=v[1]>0;a.Delay=v[2];a.Dim=v[3];a.Scene=v[4];
+        PcAway=v[5]>0;PcAwayDelay=v[6];AwayPlan.Mode=v[7];
+        AwayPlan.Items[0].Kind=v[8];AwayPlan.Items[1].Kind=v[9];
+        return true;
+    }
     public string PublicState(string revision){
-        return new JavaScriptSerializer().Serialize(new{rev=revision,instruments=Instruments,desk=Desk.Public(Profiles[Active]),tools=Tools[Active].Public(),routine=Days[Active],collect=Collect,workdays=Schedule.Days,buttons=Bindings[Active].Public(Profiles[Active]),active=Active,profile=Environment.MachineName,
+        return new JavaScriptSerializer().Serialize(new{rev=revision,instruments=Instruments,awaySettings=AwayPublic(),desk=Desk.Public(Profiles[Active]),tools=Tools[Active].Public(),routine=Days[Active],collect=Collect,workdays=Schedule.Days,buttons=Bindings[Active].Public(Profiles[Active]),active=Active,profile=Environment.MachineName,
             accent=Accent,font=Face,clock=Clock,scene=Scene,art=new{start=ArtStart,night=ArtNight,idle=ArtDelay,slide=ArtSlide,fill=ArtFill,eco=ArtEco,rate=VideoRate,glance=Glance},night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,gpu=Gpu,quiet=Quiet,labels=Labels,arrows=Arrows,
             tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind,site=t.Kind=="url"?new Uri(t.Target).Host:""}).ToArray()});
     }

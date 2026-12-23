@@ -15,7 +15,7 @@ internal sealed partial class StudioWindow {
         try{AwayDesktop.Preview(d);Say("Просмотр на 5 секунд. Движение мыши вернёт рабочий стол.");}
         catch(Exception e){Say(e.Message);}
     }
-    void ChangeFilm(DisplayScene scene,int kind){
+    void ChangeFilm(DisplayScene scene,int kind,bool preserve=false){
         var x=d.AwayPlan;
         if(kind==6){
             var file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.bmp;*.jfif;*.tif;*.tiff;*.gif;*.mp4;*.mov;*.m4v;*.wmv;*.webm");
@@ -30,7 +30,7 @@ internal sealed partial class StudioWindow {
         }
         scene.Kind=kind;
         int previous;
-        if(scene==x.Items[0]&&x.Mode!=2&&x.Preferences.TryGetValue(PlanKey(),out previous)&&previous!=4)x.Mode=previous;
+        if(!preserve&&scene==x.Items[0]&&x.Mode!=2&&x.Preferences.TryGetValue(PlanKey(),out previous)&&previous!=4)x.Mode=previous;
         ReadyFilm();Draw();
     }
     void ReadyFilm(){

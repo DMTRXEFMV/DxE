@@ -59,7 +59,8 @@ partial class DeckHost {
             var before=current;
             Transfers.Configure(data);
             FocusSession.Configure(data.Desk,before==null||before.Active!=data.Active);
-            AwayDesktop.Reset();
+            if(before==null||before.Active!=data.Active)AwayDesktop.Reset();
+            else AwayDesktop.Reconfigure(data);
             current=data;layoutJson=data.PublicState(rev);revision=rev;icons=Looks.Icons(data);
             lastWrite=File.GetLastWriteTimeUtc(DeckConfig.Config);
             DailyStats.Enable(data.Collect);
@@ -88,7 +89,7 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.17.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.17.1":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
@@ -146,19 +147,39 @@ partial class DeckHost {
     }
     static volatile string synced217="";
     internal static string SyncInfo217(string id){return id==synced217?"Параметры получены телефоном · запуск камеры вручную":"Ожидание подтверждения от телефона";}
+    static string SaveAway(string rev,string[] fields){
+        string answer="stale";
+        settingsContext.Send(_=>{
+            var original=current;
+            if(rev!=revision||paused||Transfers.Locked||mode!=1||!original.Instruments.Sync)return;
+            var open=editor!=null&&!editor.IsDisposed?editor:null;
+            if(open!=null&&!open.CanMergeAway(original)){answer="editor";return;}
+            var next=DeckConfig.Read(original.Json());
+            if(!next.AcceptAway(fields,Games.Copy())){answer="invalid";return;}
+            if(next.AwayKey()!=original.AwayKey()){
+                if(next.PhoneKey()!=original.PhoneKey()||String.IsNullOrEmpty(next.Instruments.Stamp))
+                    next.Instruments.Stamp=Guid.NewGuid().ToString("N");
+                next.Save();Publish(next);
+                if(open!=null)open.MergeAway(next);
+            }
+            answer="ok";
+        },null);
+        return answer;
+    }
     static string Tool(string rev,string op){
         if(op=="received217"&&rev==revision&&!paused&&current.Instruments.Sync){
             synced217=current.Instruments.Stamp;return "ok";
         }
         if(op.StartsWith("presence/",StringComparison.Ordinal)&&rev==revision&&!paused){
-            string[] p=op.Split('/');long serialNo;int condition,seconds;
-            if(p.Length!=4||!long.TryParse(p[1],out serialNo)||serialNo<1||!int.TryParse(p[2],out condition)||condition<0||condition>2||
+            string[] p=op.Split('/');long serialNo;int condition,seconds,scene=0;
+            if((p.Length!=4&&p.Length!=5)||(p.Length==5&&(!int.TryParse(p[4],out scene)||scene<1||scene>6))||!long.TryParse(p[1],out serialNo)||serialNo<1||!int.TryParse(p[2],out condition)||condition<0||condition>2||
                 !int.TryParse(p[3],out seconds)||seconds<0||seconds>86400)return "invalid";
-            AwayDesktop.Receive(current,serialNo,condition,seconds);
-            return AwayDesktop.Paused?"paused":"ok";
+            AwayDesktop.Receive(current,serialNo,condition,seconds,scene);
+            return AwayDesktop.Paused?"Пауза на ПК":AwayDesktop.Status;
         }
         if(rev!=revision||paused||Transfers.Locked)return "stale";
         string[] fields=op.Split('/');
+        if(fields[0]=="away")return SaveAway(rev,fields);
         if(fields[0]=="draft")return Draft(rev,fields);
         if(fields.Contains("draft"))return "invalid";
         if(op=="display/pause"||op=="display/resume"){
@@ -170,7 +191,7 @@ partial class DeckHost {
             return answerPause;
         }
         if(op=="diagnosis")return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(
-            new{version=Version(),native=mode==1,channel=UsbSummary(),away=AwayDesktop.Status,paused=AwayDesktop.Paused,
+            new{version=Version(),native=mode==1,channel=UsbSummary(),away=AwayDesktop.Summary,paused=AwayDesktop.Paused,
                 shots=current.Tools[current.Active].Shots,history=current.Tools[current.Active].History,connected=mode==1&&!paused});
         if(!Workday.Silent){
             if(op=="inputs")return ChooseInput(rev,null);
@@ -710,7 +731,7 @@ partial class DeckHost {
             menu.Items.Add("Разбудить панель",null,(s,e)=>WakePanel());
             menu.Items.Add("Погасить экран",null,(s,e)=>SleepPanel());
             awayPause=new ToolStripMenuItem("Пауза заставки на ПК"){CheckOnClick=true};
-            awayPause.CheckedChanged+=(s,e)=>{AwayDesktop.Paused=awayPause.Checked;AwayDesktop.Reset();};
+            awayPause.CheckedChanged+=(s,e)=>{AwayDesktop.Paused=awayPause.Checked;AwayDesktop.Reconfigure(current);};
             menu.Items.Add(awayPause);
             menu.Items.Add("Выход",null,(s,e)=>Application.Exit());
             tray.ContextMenuStrip=menu;

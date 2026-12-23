@@ -35,7 +35,7 @@ internal sealed partial class StudioWindow : Form {
         using(var f=new OpenFileDialog{Filter=filter,DereferenceLinks=false,CheckFileExists=true,RestoreDirectory=true})return f.ShowDialog()==DialogResult.OK?f.FileName:null;
     }
     public StudioWindow(DeckConfig cfg,GameData g,Action<DeckConfig,GameData> commit){
-        d=cfg;games=g;apply=commit;Looks.Style();
+        d=cfg;games=g;apply=commit;phoneKey=d.PhoneKey();Looks.Style();
         Text="TaktDex   /   Настройки     "+DeckHost.Version();
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
@@ -46,7 +46,7 @@ internal sealed partial class StudioWindow : Form {
         if(disposing){tips.Dispose();timer.Dispose();ResetControls(this);foreach(var f in fonts.Values)f.Dispose();fonts.Clear();}
         base.Dispose(disposing);
     }
-    internal void Navigate(int n){if(tab==14||tab==22)syncDirty217=true;presets217=false;exchange=false;withPaths=false;imported=null;pcAwayPage=false;displayTab=0;screenChoice=0;ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;showHandLog=false;ruleProfile=-1;dayOptions=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
+    internal void Navigate(int n){presets217=false;exchange=false;withPaths=false;imported=null;pcAwayPage=false;displayTab=0;screenChoice=0;ClosePrograms();editingFlow=false;editingSchedule=false;editingRule=null;actionSettings=false;showHandLog=false;ruleProfile=-1;dayOptions=false;tab=n;Draw();if(n==7)DeckHost.RefreshEnergy(0);}
     void RefreshState(){
         connection.Text=DeckHost.LiveStatus();
         connection.Dot=true;connection.ForeColor=connection.Text=="Панель подключена"?(d.Light?C("#167553"):C("#85e5c4")):muted;
@@ -55,7 +55,11 @@ internal sealed partial class StudioWindow : Form {
         if(tab==2)videoStatus.Text=pcAwayPage?DisplayInfo():DeckHost.VideoStatus();
         if(tab==7)RefreshEnergyPage();
         if(tab==14&&presets217)feedback.Text=AwayDesktop.Last217;
-        if(tab==14&&!presets217&&d.Instruments.Sync&&d.Instruments.Stamp!=null)feedback.Text=DeckHost.SyncInfo217(d.Instruments.Stamp);
+        if(tab==14&&!presets217&&awayStatus!=null){
+            awayStatus.Text=AwayDesktop.Summary;
+            tips.SetToolTip(awayStatus,awayStatus.Text);
+            awaySync.Text=!d.Instruments.Sync?"Только на этом устройстве":phoneKey!=d.PhoneKey()||String.IsNullOrEmpty(d.Instruments.Stamp)?"Нажмите «Применить» для передачи по USB":DeckHost.SyncInfo217(d.Instruments.Stamp);
+        }
         if(tab==4&&about217==0){
             updates.Text=GitHubUpdates.Status;android.Text=AndroidUpdate.Status;
             checkRelease.Text=GitHubUpdates.Restart?"Сохранить и закрыть":"Проверить обновления";
@@ -75,7 +79,7 @@ internal sealed partial class StudioWindow : Form {
         string[] groups={"Главная","Поиск   Ctrl+F","Панель телефона","Мониторы ПК","Жесты и уход","Codex","Игры и правила","Система","Диагностика","О TaktDex"};
         int[] glyphs={0,3,10,9,12,3,1,5,11,4};
         for(int i=0;i<menu217.Length;i++){
-            int j=menu217[i];bool active=j==tab||j==17&&new[]{0,5,9,12}.Contains(tab)||j==18&&tab==2||j==19&&new[]{8,14,22}.Contains(tab)||j==20&&new[]{3,10,13}.Contains(tab)||j==21&&new[]{7,11}.Contains(tab);
+            int j=menu217[i];bool active=j==tab||j==17&&(new[]{0,5,9,12}.Contains(tab)||tab==2&&!pcAwayPage)||j==18&&tab==2&&pcAwayPage||j==19&&new[]{8,14,22}.Contains(tab)||j==20&&new[]{3,10,13}.Contains(tab)||j==21&&new[]{7,11}.Contains(tab);
             var b=B(bar,groups[i],9,62+i*41+(i==9?9:0),183,38,()=>{if(j==1)flightEditor=true;Navigate(j);},active);
             b.Glyph=glyphs[i];b.BackColor=active?Mix(nav,ink,d.Light?.075f:.055f):nav;
             b.ForeColor=active?(d.Light?ink:accent):muted;
@@ -101,7 +105,7 @@ internal sealed partial class StudioWindow : Form {
     }
     void Save(){SaveChanges();}
     bool SaveChanges(){
-        try{if(d.Instruments.Sync&&(tab==14||tab==22||syncDirty217))d.Instruments.Stamp=Guid.NewGuid().ToString("N");apply(DeckConfig.Read(d.Json()),new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<GameData>(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(games)));Say("Настройки сохранены. Панель обновится по USB.");return true;}
+        try{if(d.Instruments.Sync&&(d.PhoneKey()!=phoneKey||String.IsNullOrEmpty(d.Instruments.Stamp)&&tab==14))d.Instruments.Stamp=Guid.NewGuid().ToString("N");apply(DeckConfig.Read(d.Json()),new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<GameData>(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(games)));phoneKey=d.PhoneKey();Say("Настройки сохранены. Панель обновится по USB.");return true;}
         catch(Exception ex){MessageBox.Show(this,ex.Message,"TaktDex",MessageBoxButtons.OK,MessageBoxIcon.Information);return false;}
     }
     void StyleChangedNow(){
@@ -299,7 +303,21 @@ internal sealed partial class StudioWindow : Form {
       foreach(Array ar in new Array[]{p.Slots,p.ConvertUnits,p.Warn}){object old=ar.GetValue(a);ar.SetValue(ar.GetValue(b),a);ar.SetValue(old,b);}
       card217=b;Draw();
     }
-        bool syncDirty217;
+    string phoneKey;
+    Caption awayStatus,awaySync;
+    internal bool CanMergeAway(DeckConfig current){
+        return current.Active==d.Active&&current.AwayKey()==d.AwayKey()&&
+               games.FileFor(3)==Games.Copy().FileFor(3)&&games.FileFor(6)==Games.Copy().FileFor(6);
+    }
+    internal void MergeAway(DeckConfig current){
+        var a=current.Instruments;var b=d.Instruments;
+        b.Away=a.Away;b.Delay=a.Delay;b.Dim=a.Dim;b.Scene=a.Scene;b.Pause=a.Pause;b.Stamp=a.Stamp;
+        d.PcAway=current.PcAway;d.PcAwayDelay=current.PcAwayDelay;
+        d.AwayPlan=DeckConfig.Read(current.Json()).AwayPlan;
+        phoneKey=d.PhoneKey();
+        if(tab==14||tab==2&&pcAwayPage)Draw();
+        Say("«Отошёл» обновлён с телефона");
+    }
     bool presets217;
     int slot217;
     void Plan217(){
@@ -318,34 +336,58 @@ internal sealed partial class StudioWindow : Form {
       L(page,"До",212,292,40,36);Select(hours,s.To,260,292,142,i=>s.To=i);
       L(page,"Если интервалы пересекаются, используется первый подходящий набор. Одинаковые часы означают весь день. Показ прерывается мышью или клавиатурой.",5,351,674,84,10,true);
     }
-void UnifiedAway(){
+    void UnifiedAway(){
       if(presets217){Plan217();return;}
-      var x=d.Instruments;
-      Toggle("Передавать настройки «Отошёл» на телефон",4,x.Sync,v=>{x.Sync=v;});
-      SmallSwitch("Отошёл",5,58,x.Away,v=>x.Away=v);
-      SmallSwitch("Пауза в игре",360,58,x.Pause,v=>x.Pause=v);
-      var times=new[]{5,15,30,60,120,300};
-      L(page,"Задержка",5,100,170,34,10,true);L(page,"Яркость телефона",190,100,190,34,10,true);L(page,"Фон телефона",405,100,250,34,10,true);
-      Select(times.Select(t=>t+" с").ToArray(),Array.IndexOf(times,x.Delay),5,138,169,i=>x.Delay=times[i]);
-      Select(Enumerable.Range(1,18).Select(n=>n*5+" %").ToArray(),x.Dim/5-1,190,138,193,i=>x.Dim=(i+1)*5);
-      int[] scenes={1,4,2,5};Select(DisplayScene.Names.Skip(1).Take(4).ToArray(),Array.IndexOf(scenes,x.Scene),405,138,290,i=>x.Scene=scenes[i]);
-      SmallSwitch("Заставка на ПК",5,198,d.PcAway,v=>d.PcAway=v);
-      Select(DisplayPlan.Modes,d.AwayPlan.Mode,360,198,335,i=>d.AwayPlan.Mode=i);
-      B(page,"Мониторы и таймер",5,260,226,40,()=>{NavigateDisplays();});
-      B(page,"Горизонт на два",242,260,220,40,()=>{d.AwayPlan.Mode=1;d.AwayPlan.Items[0].Kind=5;d.PcAwayDelay=0;d.PcAway=true;Draw();});
-      B(page,"Показать 5 секунд",472,260,226,40,TestDisplays);
-      L(page,"ПК · "+DisplayScene.Names[d.AwayPlan.Items[0].Kind]+"   /   "+(d.PcAwayDelay==0?"По таймеру телефона":d.PcAwayDelay+" с"),5,321,689,40,11);
-      B(page,"Наборы и расписание",5,379,244,41,()=>{presets217=true;Draw();});
-      L(page,"Запустите камеру на телефоне. Настройки придут при подключении USB.",266,363,430,77,10,true);
+      var x=d.Instruments;var plan=d.AwayPlan;
+      SmallSwitch("Отошёл",5,0,x.Away,v=>x.Away=v);
+      SmallSwitch("Пауза в игре",365,0,x.Pause,v=>x.Pause=v);
+      var times=Enumerable.Range(1,120).Select(i=>5*i).ToArray();
+      SmallSwitch("Синхронизация по USB",5,43,x.Sync,v=>x.Sync=v);
+      L(page,"Заставка через",365,43,145,35,10,true);
+      Select(times.Select(t=>t+" с").ToArray(),Array.IndexOf(times,x.Delay),514,43,185,i=>x.Delay=times[i]);
+      L(page,"Телефон",5,91,154,32,12);
+      L(page,"Яркость",169,91,142,32,10,true);
+      Select(Enumerable.Range(1,18).Select(n=>n*5+" %").ToArray(),x.Dim/5-1,169,126,133,i=>x.Dim=(i+1)*5);
+      L(page,"Заставка",317,91,219,32,10,true);
+      int[] ids={1,4,2,5,3,6};
+      var choices=Scenes.Names.Concat(new[]{3,6}.Select(id=>String.IsNullOrEmpty(games.FileFor(id))?"Свой "+(id/3)+" · выбрать…":games.Label(id))).ToArray();
+      Select(choices,Array.IndexOf(ids,x.Scene),317,126,222,i=>{
+          int id=ids[i];
+          if((id==3||id==6)&&String.IsNullOrEmpty(games.FileFor(id)))PickMedia(id,true);
+          else{x.Scene=id;Draw();}
+      });
+      B(page,"Свой файл…",550,125,149,36,()=>PickMedia(x.Scene==6?6:x.Scene==3||String.IsNullOrEmpty(games.Image)?3:6,true));
+      L(page,"При уходе",5,126,158,35,9,true);
+      SmallSwitch("Мониторы ПК",5,178,d.PcAway,v=>d.PcAway=v);
+      L(page,"Задержка ПК",365,178,143,35,10,true);
+      var delay=DeckConfig.AwayDelays;
+      Select(delay.Select(n=>n==0?"Как на телефоне":n+" с").ToArray(),Array.IndexOf(delay,d.PcAwayDelay),514,178,185,i=>d.PcAwayDelay=delay[i]);
+      if(plan.Mode!=2)screenChoice=plan.Mode==4?1:0;
+      var opt=plan.Items[plan.Index(screenChoice)];
+      L(page,"Режим показа",5,218,280,29,10,true);
+      L(page,"Заставка",317,218,178,29,10,true);
+      if(plan.Mode==2)B(page,"Экран "+(screenChoice+1)+"  ⇄",550,215,149,32,()=>{screenChoice=1-screenChoice;Draw();});
+      Select(DisplayPlan.Modes,plan.Mode,5,252,297,i=>{plan.Mode=i;screenChoice=i==4?1:0;ReadyFilm();Draw();});
+      Select(DisplayScene.Names,opt.Kind,317,252,222,i=>ChangeFilm(opt,i,true));
+      B(page,"Свой файл…",550,251,149,36,()=>ChangeFilm(opt,6,true),true);
+      string source=opt.Kind==6?Path.GetFileName(opt.File):opt.Kind==7?Path.GetFileName(opt.Folder):DisplayScene.Names[opt.Kind];
+      bool scheduled=d.SceneSets.Any(s=>s.Matches(DateTime.Now.Hour));
+      L(page,(scheduled?"Сейчас действует расписание. Базовый фон":"Фон ПК")+" · "+source,5,291,694,31,9.5f,true);
+      B(page,"Экраны и условия",5,328,222,39,NavigateDisplays);
+      B(page,"Наборы и расписание",238,328,233,39,()=>{presets217=true;Draw();});
+      B(page,"Показать 5 с",482,328,217,39,TestDisplays);
+      awayStatus=L(page,"",5,371,694,50,9.5f);
+      awaySync=L(page,"",5,423,694,32,9,true);
+      feedback.Text="Запустите камеру на телефоне. Для показа на ПК нужно питание от сети.";
     }
-    void NavigateDisplays(){syncDirty217=true;tab=2;pcAwayPage=true;displayTab=0;Draw();}
+    void NavigateDisplays(){tab=2;pcAwayPage=true;displayTab=0;Draw();}
     void About217(){
       string[] labels={"Обновления","Что нового","История настроек","Разработчик"};
       for(int i=0;i<4;i++){int j=i;B(page,labels[i],5+i*175,0,169,38,()=>{about217=j;Draw();},about217==i);}
       if(about217==0){UpdateView();return;}
       if(about217==1){
-        L(page,"2.17.0   /   Игровые приборы и единый режим «Отошёл»",5,64,692,52,13);
-        L(page,"KSP 1 с навиболом, журнал No Man’s Sky и гонки. Поиск по настройкам, параметры телефона на ПК, возврат к предыдущему профилю.",5,122,670,85,11,true);
+        L(page,"2.17.1   /   «Отошёл» на телефоне и ПК",5,64,692,52,13);
+        L(page,"Свой файл для мониторов, общие настройки по USB и журнал показа. Сохранены игровые приборы и навибол KSP 1.",5,122,670,85,11,true);
         L(page,"2.16.0   /   Живые заставки на мониторах и раскладки",5,242,680,50,12);
       }else if(about217==2){
         var file=DeckConfig.Config+".bak";
@@ -357,12 +399,13 @@ void UnifiedAway(){
         L(page,"TaktDex   /   DMTRXEFMV     ·     MIT",5,63,680,50,15);
         string[] links={"https://github.com/DMTRXEFMV","https://dmtrxefmv.github.io/","https://github.com/DMTRXEFMV/TaktDex","https://github.com/DMTRXEFMV/TaktDex/issues"};
         for(int i=0;i<4;i++){int j=i;B(page,new[]{"Профиль","Сайт","Репозиторий","Обратная связь"}[i],5,134+i*55,320,41,()=>Process.Start(links[j]));}
+        B(page,"Функции и синхронизация",343,134,347,41,()=>Process.Start("https://github.com/DMTRXEFMV/TaktDex/blob/main/docs/FUNCTIONS.md"));
       }
     }
         void Hub217(){
-       int[][] groups={new[]{14,1,2,0,3,6},new[]{0,5,9,12,2,11},new[]{2,14,23,24},new[]{14,8,22,25},new[]{3,10,13},new[]{6,7,11,8}};
-       string[] pageNames=pages.Concat(new[]{"Главная","Панель телефона","Мониторы ПК","Жесты и уход","Codex","Система","Камера","Вид мониторов","Расписание","Жесты и кнопки"}).ToArray();
-       string[] desc={"Программы и сайты","Профили и приборы","Фоны и видео","Задачи и лимиты","Версии и разработчик","Цвета и шрифты","USB и режим монитора","Батарея и температура","Правила и режимы","Раскладки и видимость","Уведомления и фокус","Микшер и шторка","Виджеты и секции","Наборы окон","Телефон и мониторы","Параметры","","","","","","","Скорость и вибрация","Размещение и эффекты","Наборы и часы","Назначения действий"};
+       int[][] groups={new[]{14,1,2,0,3,6},new[]{0,5,9,12,2,11},new[]{14,23,24},new[]{14,8,22,25},new[]{3,10,13},new[]{6,7,11,8}};
+       string[] pageNames=pages.Concat(new[]{"Вид мониторов","Расписание","Жесты и кнопки"}).ToArray();
+       string[] desc={"Программы и сайты","Профили и приборы","Телефон · фоны и видео","Задачи и лимиты","Версии и разработчик","Цвета и шрифты","USB и режим монитора","Батарея и температура","Правила и режимы","Раскладки и видимость","Уведомления и фокус","Микшер и шторка","Виджеты и секции","Наборы окон","Свой файл, телефон и мониторы","Параметры","","","","","","","Скорость и вибрация","Размещение и эффекты","Наборы и часы","Назначения действий"};
        L(page,tab==16?"Быстрый доступ   /   "+Environment.MachineName:"Выберите группу параметров",5,0,683,44,12,true);
        var items=groups[tab-16];
        for(int i=0;i<items.Length;i++){
@@ -391,7 +434,7 @@ void UnifiedAway(){
     void Find217(){
       var field=Input("",5,2,690,55,v=>{});var list=new Panel{Bounds=R(5,55,697,400),AutoScroll=true,BackColor=back};page.Controls.Add(list);
       Action refresh=()=>{ResetControls(list);int y=0;
-        string[] words={"кнопки приложения","приборы навибол ksp nms гонки","обои видео монитор заставка","лимиты контекст","версия автор разработчик история обновления","цвет шрифт","диагностика связь usb","температура заряд","камера жесты","экран","таймер","звук микрофон","рабочий экран","проекты","яркость задержка уход отошёл","поиск","домой","панель","мониторы расписание наборы","жесты и уход","codex","система","скорость распознавания вибрация камера"};
+        string[] words={"кнопки приложения","приборы навибол ksp nms гонки","обои видео для телефона","лимиты контекст","версия автор разработчик история обновления","цвет шрифт","диагностика связь usb","температура заряд","камера жесты","экран","таймер","звук микрофон","рабочий экран","проекты","свой файл фото видео заставка ПК яркость задержка уход","поиск","домой","панель","мониторы расписание наборы","жесты и уход","codex","система","скорость распознавания вибрация камера"};
         for(int i=0;i<words.Length;i++){int j=i;if((pages[i]+" "+words[i]).ToLowerInvariant().Replace('ё','е').Contains(field.Text.ToLowerInvariant().Trim().Replace('ё','е'))){B(list,pages[i]+"   /   "+words[i],0,y,660,38,()=>{flightEditor=j==1;Navigate(j);});y+=44;}}
       };field.TextChanged+=(s,e)=>refresh();refresh();if(IsHandleCreated)BeginInvoke((Action)(()=>{if(!field.IsDisposed)field.Focus();}));
     }
@@ -437,7 +480,7 @@ void Game(){
     bool pcAwayPage;
     void AwayPage(){
         if(displayTab>0){DisplaysPage();return;}
-        B(page,"‹  Заставки",5,0,158,37,()=>{pcAwayPage=false;Draw();});
+        B(page,"‹  Отошёл",5,0,158,37,()=>Navigate(14));
         L(page,"Отошёл   /   Мониторы",185,0,515,37,13);
         SmallSwitch("Заставка на ПК",5,62,d.PcAway,x=>d.PcAway=x);
         int[] delay={0,5,15,30,60,120,300};
@@ -469,6 +512,7 @@ void Game(){
             B(page,"Убрать",606,y,98,35,()=>{
                 if(id==3)games.Image="";else games.Image2="";
                 if(d.Scene==id)d.Scene=1;
+                if(d.Instruments.Scene==id)d.Instruments.Scene=1;
                 if(d.ArtNight==id)d.ArtNight=-1;
                 Draw();
             }).Enabled=!String.IsNullOrEmpty(file);
@@ -496,13 +540,16 @@ void Game(){
         Select(new[]{"Максимум","До 60 кадров/с","До 30 кадров/с","До 24 кадров/с"},Array.IndexOf(rates,d.VideoRate),158,375,182,i=>d.VideoRate=rates[i]);
         SmallSwitch("Счётчики задач на фоне",369,375,d.Glance,x=>d.Glance=x);
         videoStatus=L(page,"",5,414,450,44,8.6f,true);
-        B(page,"Отошёл  ·  Мониторы",463,418,241,36,()=>{pcAwayPage=true;Draw();});
+        B(page,"Отошёл  ·  Мониторы",463,418,241,36,()=>Navigate(14));
     }
-    void PickMedia(int id){
+    void PickMedia(int id,bool away=false){
         string file=ChooseFile("Фото и видео|*.png;*.jpg;*.jpeg;*.mp4;*.webm");
-        if(file==null)return;
+        if(file==null){Draw();return;}
+        if(away&&!String.IsNullOrEmpty(games.FileFor(id))&&games.FileFor(id)!=file&&
+            MessageBox.Show(this,"Заменить «"+games.Label(id)+"» и в обычных заставках телефона?","TaktDex",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes){Draw();return;}
         if(id==3)games.Image=file;else games.Image2=file;
-        d.Scene=id;Draw();
+        if(away)d.Instruments.Scene=id;else d.Scene=id;
+        Draw();
     }
     string search="",section="";
     bool editingSchedule;
@@ -641,8 +688,8 @@ void Game(){
             }catch{Say("Откройте %LOCALAPPDATA%\\DxE\\updates.log");}
         });
         android=L(page,"",5,196,692,47,11);B(page,"Проверить APK по USB",5,247,313,40,DeckHost.CheckPhone);
-        L(page,"Состав 2.17.0",5,297,690,37,12);
-        L(page,"Игровые приборы, навибол, журнал экспедиции, параметры ухода и поиск настроек.",5,338,690,64,10,true);
+        L(page,"Состав 2.17.1",5,297,690,37,12);
+        L(page,"Windows и интерфейс панели 2.17.1. Android 2.17.0 остаётся совместимым.",5,338,690,64,10,true);
         Toggle("Отложить перезапуск во время игры",412,d.WaitGame,x=>d.WaitGame=x);
     }
     void StylePage(){

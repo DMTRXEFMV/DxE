@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Check feature map before local regeneration
+        run: node tools/functions.cjs --check
       - name: Compile desktop host, launcher and packaging tool
         shell: pwsh
         run: ./build.ps1
@@ -31,6 +33,8 @@ jobs:
           $code.Groups[1].Value | Set-Content tests/artifacts/panel.js
           node --check tests/artifacts/panel.js
           if ($LASTEXITCODE) { throw 'Panel syntax check failed' }
+          node tests/away.cjs
+          if ($LASTEXITCODE) { throw 'Away checks failed' }
           node tests/video-layout.cjs
           if ($LASTEXITCODE) { throw 'Video checks failed' }
           node tests/codex-panel.cjs
