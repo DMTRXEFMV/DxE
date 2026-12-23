@@ -24,7 +24,7 @@ final class HandSettings {
         }
         s.repeat=v[10];s.empty=v[11];s.motion=v[12];s.away=v[13];s.dim=v[14];s.buzz=v[15]==1;s.gestures=v[16]==1;
         if(s.repeat<500||s.repeat>3000||s.empty<150||s.empty>1500||s.motion<50||s.motion>250||
-           (s.away!=0&&(s.away<5||s.away>600))||s.dim<15||s.dim>90||v[15]>1||v[16]>1)
+           (s.away!=0&&(s.away<5||s.away>600))||s.dim<5||s.dim>90||v[15]>1||v[16]>1)
             throw new IllegalArgumentException();
         return s;
     }

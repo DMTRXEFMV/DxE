@@ -133,6 +133,7 @@ internal sealed partial class StudioWindow {
         BackToDeck();Say("Кнопка "+(slot+1).ToString("00")+"  ·  "+t.Name+"   /   Нажмите «Сохранить»");
     }
     protected override bool ProcessCmdKey(ref Message msg,Keys key){
+        if(!picking&&key==(Keys.Control|Keys.F)){Navigate(15);return true;}
         if(picking&&key==Keys.Escape){BackToDeck();return true;}
         if(picking&&key==Keys.Enter&&programSearch!=null&&programSearch.Focused){
             var first=results.Controls.OfType<Button>().FirstOrDefault();

@@ -116,6 +116,9 @@ internal static partial class AwayDesktop {
         }
         internal void Missing(){
             Clear();
+            if(Scene.Kind==6&&(Sample==null||Sample is VideoDrawing)){
+                Present(RenderImage(Looks.Resource("scene1.png")),"Резервный кадр",false);
+            }
             Status="Источник недоступен · "+(Sample==null?"тёмный фон":"обложка");
             Snapshot();
         }
@@ -243,7 +246,19 @@ internal static partial class AwayDesktop {
         root.Children.Add(view.Overlay);
         return root;
     }
+    static long first217,previous217,gap217,count217,over217,start217;
+    internal static volatile string Last217="Тест ещё не запускался";
+    static void Render217(object sender,EventArgs e){
+        long now=Now;
+        if(first217==0)first217=now;
+        if(previous217>0){long dt=now-previous217;gap217=Math.Max(gap217,dt);if(dt>38)over217++;count217++;}
+        previous217=now;
+    }
     static void StartFilms(){
+        if(preview){
+            first217=previous217=gap217=count217=over217=0;start217=Now;
+            CompositionTarget.Rendering+=Render217;
+        }
         foreach(var f in feeds)try{f.Start();}catch{f.Missing();}
         UpdateScenes();BeginMotion();
     }
@@ -261,6 +276,8 @@ internal static partial class AwayDesktop {
     static DispatcherTimer effects;
     static long started,lastFrame,slowSince,cooled;
     static bool reduced;
+    static readonly double[] particles217=Seed217();
+    static double[] Seed217(){var r=new Random(9872);return Enumerable.Range(0,12288).Select(i=>r.NextDouble()).ToArray();}
     static readonly SolidColorBrush[] colors={Brushes.Transparent,Brushes.LightSteelBlue,Brushes.AliceBlue,Brushes.White,Brushes.Orange};
     static void BeginMotion(){
         if(!views.Any(x=>x.Source!=null&&x.Opt.Effect>0))return;
@@ -287,9 +304,9 @@ internal static partial class AwayDesktop {
             using(var g=v.FX.RenderOpen()){
                 int type=v.Opt.Effect;
                 int count=(int)(v.Area.Width/12);
-                var rng=new Random(9872);
+                count=Math.Min(count,particles217.Length/3);
                 for(int i=0;i<count;i++){
-                    double depth=rng.NextDouble(),x=rng.NextDouble(),y=rng.NextDouble();
+                    double depth=particles217[3*i],x=particles217[3*i+1],y=particles217[3*i+2];
                     double a=time*(.3+depth*.7);
                     double rise=type==1?.72:type==2?.115:type==3?.0016:-.164;
                     double dx=type==1?-.115*a:type==3?.0021*a:.025*Math.Sin(1.7*a+i)+a*.016;
@@ -308,6 +325,11 @@ internal static partial class AwayDesktop {
         }
     }
     static void EndScenes(){
+        CompositionTarget.Rendering-=Render217;
+        if(start217>0){
+            Last217="WPF · "+((Now-start217)/1000.0).ToString("F1")+" с · "+count217+" интервалов · свыше 38 мс: "+over217+" · макс. "+gap217+" мс";
+            start217=0;
+        }
         if(effects!=null){effects.Stop();effects.Tick-=MoveParticles;effects=null;}
         generation++;
         foreach(var f in feeds)f.Clear();

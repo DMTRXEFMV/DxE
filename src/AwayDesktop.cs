@@ -103,7 +103,7 @@ internal static partial class AwayDesktop {
         return names.Split(',', ';').Any(s=>String.Equals(Games.Normal(s.Trim()),Games.Normal(active),StringComparison.OrdinalIgnoreCase));
     }
     static bool Eligible(DeckConfig cfg){
-        return cfg!=null&&cfg.PcAway&&!Paused&&!Transfers.Locked&&!Games.InFocus&&
+        return cfg!=null&&cfg.PcAway&&!Paused&&!Transfers.Locked&&(!cfg.Instruments.Pause||!Games.InFocus)&&
             !Excluded(cfg.PcAwaySkip,Games.LastProgram)&&
             SystemInformation.PowerStatus.PowerLineStatus!=PowerLineStatus.Offline;
     }
@@ -146,10 +146,11 @@ internal static partial class AwayDesktop {
             if(edge||signals==1||signals%8==0)Snapshot();
         });
     }
-    internal static void Preview(DeckConfig cfg){
+    internal static void Preview(DeckConfig cfg){Preview(cfg,5);}
+    internal static void Preview(DeckConfig cfg,int seconds){
         cfg=DeckConfig.Read(cfg.Json());
         Post(()=>{uint tick;if(Transfers.Locked||!InputTime(out tick))return;
-            lease.Cancel();Hide("Проверка");Show(cfg,tick,true);});
+            lease.Cancel();Hide("Проверка");Show(cfg,tick,true);deadline=Now+1000*Math.Min(60,Math.Max(5,seconds));});
     }
     static string Screens(){return string.Join("|",Screen.AllScreens.Select(s=>s.DeviceName+s.Primary+s.Bounds.ToString()));}
     static void Check(){
@@ -176,6 +177,7 @@ internal static partial class AwayDesktop {
         }
     }
     static void Show(DeckConfig cfg,uint tick,bool test){
+        if(!test){var preset=cfg.SceneSets.FirstOrDefault(x=>x.Matches(DateTime.Now.Hour));if(preset!=null){cfg=DeckConfig.Read(cfg.Json());cfg.AwayPlan=preset.Plan;}}
         preview=test;baseline=tick;deadline=Now+5000;
         topology=Screens();var screens=Ordered(cfg.AwayPlan);
         var plan=cfg.AwayPlan;

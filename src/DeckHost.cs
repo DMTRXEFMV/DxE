@@ -88,14 +88,14 @@ partial class DeckHost {
         live.Save();Publish(live);
     }
     internal static string LiveStatus(){return Status();}
-    internal static string Version(){return version==0?"2.16.0":GitHubUpdates.Version(version);}
+    internal static string Version(){return version==0?"2.17.0":GitHubUpdates.Version(version);}
     internal static void CheckUpdate(){if(github)GitHubUpdates.Check(cache,version,true);else Signal("Check");}
     internal static void CheckPhone(){AndroidUpdate.Requested=true;ThreadPool.QueueUserWorkItem(x=>Connect());}
     static void ShowEditor(int section=-1){
         if(editor==null||editor.IsDisposed)editor=new StudioWindow(DeckConfig.Read(current.Json()),Games.Copy(),(d,g)=>{
             d.Validate();g.Validate();Games.Set(g,true);d.Save();Publish(d);Sample();
         });
-        if(section>=0)editor.Navigate(section);
+        if(section>=0)editor.Navigate(section);else if(!editor.Visible)editor.Navigate(16);
         if(!editor.Visible)editor.Show();editor.WindowState=FormWindowState.Normal;editor.Activate();
     }
     static volatile bool activate=true;
@@ -144,7 +144,12 @@ partial class DeckHost {
     internal static string SharingPanel {
         get{return mode==1&&!paused&&!Transfers.Locked&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000?ToolOptions.PanelTag(serial):"";}
     }
+    static volatile string synced217="";
+    internal static string SyncInfo217(string id){return id==synced217?"Параметры получены телефоном · запуск камеры вручную":"Ожидание подтверждения от телефона";}
     static string Tool(string rev,string op){
+        if(op=="received217"&&rev==revision&&!paused&&current.Instruments.Sync){
+            synced217=current.Instruments.Stamp;return "ok";
+        }
         if(op.StartsWith("presence/",StringComparison.Ordinal)&&rev==revision&&!paused){
             string[] p=op.Split('/');long serialNo;int condition,seconds;
             if(p.Length!=4||!long.TryParse(p[1],out serialNo)||serialNo<1||!int.TryParse(p[2],out condition)||condition<0||condition>2||
@@ -412,6 +417,8 @@ partial class DeckHost {
                 if(path.Length==3&&path[0]=="GET"&&path[1]=="/state"){
                     body=state.TrimEnd('}')+",\"sound\":"+(paused?"null":master)+",\"mic\":"+(paused?"null":microphone)+",\"shots\":"+(paused?0:Transfers.Count)+",\"clips\":"+(paused?0:Transfers.VisibleTexts)+",\"changes\":"+Transfers.Changes+",\"privateLocked\":"+((Transfers.Locked||Workday.Silent)?"true":"false")+",\"actions\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(PanelActions.State(current,revision)))+",\"back\":"+(paused?"null":new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(ExistingWindow.ReturnButton()))+",\"focus\":"+FocusSession.State()+",\"power\":"+PowerJson()+",\"build\":\""+build+"\",\"deck\":"+layoutJson+",\"game\":"+Games.Snapshot+",\"page\":\""+page+"\"}";status=200;if(Interlocked.Exchange(ref last,DateTime.UtcNow.Ticks)==0)PanelReady();
                 }else if(paused){status=403;
+                }else if(path.Length==3&&path[0]=="GET"&&path[1]=="/instruments"){
+                    body=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(Games.ReadFlight());status=200;
                 }else if(path.Length==3&&path[0]=="POST"&&DateTime.UtcNow.Ticks-Interlocked.Read(ref last)<50000000&&
                       Regex.IsMatch(path[1],@"\A/tool/[a-f0-9]{32}/[a-z0-9./]{1,620}\z")){
                     body=Tool(path[1].Substring(6,32),path[1].Substring(39));status=200;

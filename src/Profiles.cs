@@ -32,7 +32,56 @@ public class TaskOption : CodexPin {
     public bool Hidden {get;set;}
     public bool Muted {get;set;}
 }
+public sealed class InstrumentPage {
+ public int[] Slots {get;set;}
+ public int Layout {get;set;}
+ public bool[] ConvertUnits {get;set;}
+ public int[] Warn {get;set;}
+ public InstrumentPage(){ConvertUnits=new bool[4];Warn=new int[4];}
+ public static InstrumentPage Make(string ids){return new InstrumentPage{Layout=2,Slots=ids.Select(c=>c-'0').ToArray()};}
+}
+public sealed class FlightDesk {
+ public int Game {get;set;}
+ public int[] Start {get;set;}
+ public InstrumentPage[] Pages {get;set;}
+ public string[] Visits {get;set;}
+ public string[] Notes {get;set;}
+ public int[] Inventory {get;set;}
+ public bool CameraOverride {get;set;}
+ public int[] Holds {get;set;}
+ public bool Buzz {get;set;}
+ public bool Sync {get;set;}
+ public bool Away {get;set;}
+ public bool Pause {get;set;}
+ public int Delay {get;set;}
+ public int Dim {get;set;}
+ public int Scene {get;set;}
+ public string Stamp {get;set;}
+ public FlightDesk(){
+  Holds=new[]{300,500,350,350};Buzz=true;Start=new[]{0,5,8};Pages="0123 0145 0641 7:01 5891 0127 4560 0231 0123 0456 7823".Split(' ').Select(InstrumentPage.Make).ToArray();
+  Visits=new string[8];Notes=new string[8];Inventory=new int[8];Sync=Pause=Away=true;Delay=30;Dim=35;Scene=1;
+ }
+ public void Validate(){
+  if(Holds==null||Holds.Length!=4||Holds.Any(v=>v<200||v>2000||v%50!=0)||Game<0||Game>2||Start==null||Start.Length!=3||Start[0]<0||Start[0]>4||Start[1]<5||Start[1]>7||Start[2]<8||Start[2]>10||
+     Pages==null||Pages.Length!=11||Visits==null||Visits.Length!=8||Notes==null||Notes.Length!=8||Inventory==null||Inventory.Length!=8||
+     Visits.Concat(Notes).Any(x=>x!=null&&(x.Length>100||x.Any(char.IsControl)))||Dim<5||Dim>90||Delay<5||Delay>600||!new[]{1,2,4,5}.Contains(Scene))
+   throw new FormatException("Проверьте параметры панели.");
+  for(int i=0;i<Pages.Length;i++){
+   var p=Pages[i];if(p==null||p.Slots==null||p.Slots.Length!=4||p.Slots.Any(n=>n<0||n>=(i<5?11:i<8?8:9))||p.Warn==null||p.Warn.Length!=4||p.ConvertUnits==null||p.ConvertUnits.Length!=4||p.Layout<0||p.Layout>2)throw new FormatException("Проверьте приборы.");
+  }
+ }
+}
+public sealed class SceneSet217 {
+ public string Name {get;set;}
+ public DisplayPlan Plan {get;set;}
+ public int From {get;set;}
+ public int To {get;set;}
+ public bool Enabled {get;set;}
+ public bool Matches(int hour){return Enabled&&Plan!=null&&(From<To?hour>=From&&hour<To:hour>=From||hour<To);}
+}
 public class DeckConfig {
+    public SceneSet217[] SceneSets {get;set;}
+    public FlightDesk Instruments {get;set;}
     public ToolOptions[] Tools {get;set;}
     public const int Slots=6;
     public List<TaskOption> Tracker {get;set;}
@@ -81,7 +130,7 @@ public class DeckConfig {
     public int ShotKey {get;set;}
     public DeskLayout[] Panels {get;set;}
     internal DeskLayout Desk {get{return Panels[Active];}}
-    public DeckConfig(){PcAway=true;AwayPlan=new DisplayPlan();PcAwayDelay=0;PcAwayPower=true;Panels=new[]{new DeskLayout(),new DeskLayout()};Tools=new[]{new ToolOptions(),new ToolOptions()};Collect=true;Days=new[]{new DayRules(),new DayRules(true)};ShotKey=PanelActions.Hotkey();Bindings=new[]{new PanelBindings(),new PanelBindings()};Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
+    public DeckConfig(){SceneSets=Enumerable.Range(0,4).Select(n=>new SceneSet217()).ToArray();Instruments=new FlightDesk();PcAway=true;AwayPlan=new DisplayPlan();PcAwayDelay=0;PcAwayPower=true;Panels=new[]{new DeskLayout(),new DeskLayout()};Tools=new[]{new ToolOptions(),new ToolOptions()};Collect=true;Days=new[]{new DayRules(),new DayRules(true)};ShotKey=PanelActions.Hotkey();Bindings=new[]{new PanelBindings(),new PanelBindings()};Displays=new Dictionary<string,PanelDisplay>();Scene=1;Gpu=true;ArtNight=-1;Schedule=new WorkSchedule();Monitor=new MonitorOptions();Pins=new CodexPin[Slots];Tracker=new List<TaskOption>();FillRecent=true;Accent=3;Night=Animate=Alerts=ShowTime=WaitGame=Fps=Labels=Arrows=true;}
     public Tile[][] Profiles {get;set;}
     public static readonly string[] Titles={"Работа","Дом"};
     public static readonly string[] Kinds={"exe","folder","url","files","tasks","calc","note","docs","music","pictures","prev","play","next","down","mute","up","off","calendar","downloads","codex","telegram","max","app","workflow"};
@@ -119,6 +168,9 @@ public class DeckConfig {
         return null;
     }
     public void Validate(){
+        if(Instruments==null)Instruments=new FlightDesk();Instruments.Validate();
+        if(SceneSets==null||SceneSets.Length!=4||SceneSets.Any(v=>v==null||v.From<0||v.To<0||v.From>23||v.To>23))throw new FormatException("Проверьте расписание мониторов.");
+        foreach(var set in SceneSets)if(set.Plan!=null)set.Plan.Validate();
         if(AwayPlan==null)AwayPlan=new DisplayPlan();
         AwayPlan.Validate();
         if(!new[]{0,5,15,30,60,120,300}.Contains(PcAwayDelay))throw new FormatException("Проверьте время отсутствия.");
@@ -183,7 +235,7 @@ public class DeckConfig {
         data.Save();return data;
     }
     public string PublicState(string revision){
-        return new JavaScriptSerializer().Serialize(new{rev=revision,desk=Desk.Public(Profiles[Active]),tools=Tools[Active].Public(),routine=Days[Active],collect=Collect,workdays=Schedule.Days,buttons=Bindings[Active].Public(Profiles[Active]),active=Active,profile=Environment.MachineName,
+        return new JavaScriptSerializer().Serialize(new{rev=revision,instruments=Instruments,desk=Desk.Public(Profiles[Active]),tools=Tools[Active].Public(),routine=Days[Active],collect=Collect,workdays=Schedule.Days,buttons=Bindings[Active].Public(Profiles[Active]),active=Active,profile=Environment.MachineName,
             accent=Accent,font=Face,clock=Clock,scene=Scene,art=new{start=ArtStart,night=ArtNight,idle=ArtDelay,slide=ArtSlide,fill=ArtFill,eco=ArtEco,rate=VideoRate,glance=Glance},night=Night,motion=Animate,alerts=Alerts,check=ShowTime,pinned=Pins.Any(p=>p!=null),fps=Fps,gpu=Gpu,quiet=Quiet,labels=Labels,arrows=Arrows,
             tiles=Profiles[Active].Select(t=>new{name=t.Name,kind=t.Kind,site=t.Kind=="url"?new Uri(t.Target).Host:""}).ToArray()});
     }

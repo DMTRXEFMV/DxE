@@ -185,9 +185,19 @@ static class Games {
             LastProgram=process;
             SampleRow(process,id);
             GameMap g=index<0?null:data.Maps[index];
-            Snapshot=new JavaScriptSerializer().Serialize(new{row=commands==null?null:new{id=commandKey,buttons=commands.Select(x=>x.Public()).ToArray()},follow=data.Follow,target=focus.Target,ticket=focus.Ticket,rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
+            Snapshot=new JavaScriptSerializer().Serialize(new{instruments=ReadFlight(),row=commands==null?null:new{id=commandKey,buttons=commands.Select(x=>x.Public()).ToArray()},follow=data.Follow,target=focus.Target,ticket=focus.Ticket,rev=rev,active=index,count=data.Maps.Count,media=media.Where(x=>x.Available).Select(x=>new{scene=x.number,label=x.label,video=x.video!=null,id=x.id}).ToArray(),fps=g!=null&&ShowFps?FrameRate.Read(pid):null,
                 name=g==null?null:g.Title,labels=g==null?null:g.Captions,keys=g==null?null:g.Codes,mb=mem,seconds=g==null?0:(int)(DateTime.UtcNow-start).TotalSeconds});
         }
+    }
+    internal static object ReadFlight(){
+        try{
+            var f=new FileInfo(Path.Combine(Release.Root,"telemetry.json"));
+            if(!f.Exists||f.Length>8192||DateTime.UtcNow-f.LastWriteTimeUtc>TimeSpan.FromSeconds(3))return null;
+            var a=new JavaScriptSerializer().Deserialize<double[]>(File.ReadAllText(f.FullName));
+            if(a==null||a.Length<10||a.Length>40||a.Any(x=>Double.IsNaN(x)||Double.IsInfinity(x)||Math.Abs(x)>1e15))return null;
+            if((a[0]==1&&a.Length>=12)||(a[0]==3&&a.Length>=10))return a;
+        }catch{}
+        return null;
     }
     internal static bool IsGame(string app){lock(gate)return Match(data,app)>=0;}
     internal static bool InFocus { get { lock(gate)return index>=0; } }

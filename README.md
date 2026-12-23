@@ -5,32 +5,48 @@
 **Сенсорный USB-пульт для Windows из Android-телефона или планшета**
 
 [![Сборка и тесты](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/DMTRXEFMV/TaktDex/actions/workflows/checks.yml)
-[![Версия 2.16.0](https://img.shields.io/badge/TaktDex-2.16.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.16.0)
+[![Версия 2.17.0](https://img.shields.io/badge/TaktDex-2.17.0-d1fb62?labelColor=1b2029)](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.0)
 ![Windows x64](https://img.shields.io/badge/Windows-x64-d1fb62?labelColor=1b2029)
 ![Android 8+](https://img.shields.io/badge/Android-8%2B-d1fb62?labelColor=1b2029)
 [![Лицензия MIT](https://img.shields.io/badge/license-MIT-d1fb62?labelColor=1b2029)](LICENSE)
 
 [English](README.en.md) · [Установка](docs/UPDATES.md) · [Планы](ROADMAP.md) · [Разработка](CONTRIBUTING.md)
 
-[![TaktDex · Сенсорный пульт для Windows](docs/images/hero.png)](docs/PANEL-216.md)
+[![TaktDex · Сенсорный пульт для Windows](docs/images/hero.png)](docs/PANEL-217.md)
 
 **[Скачать для Windows](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE-Setup.exe)** · **[Скачать APK](https://github.com/DMTRXEFMV/TaktDex/releases/latest/download/DxE.apk)** · [Все выпуски](https://github.com/DMTRXEFMV/TaktDex/releases)
 
 </div>
 
-> **Windows 2.16.0 · Android 2.16.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
+> **Windows 2.17.0 · Android 2.17.0** · На снимках демонстрационные данные. Интерфейс можно [посмотреть без телефона](#предпросмотр-без-телефона) или [собрать из исходников](docs/SETUP.md).
 
 Подключите телефон к ноутбуку, чтобы одним касанием открыть проект, проверить загрузку ПК или выключить звук. Переставьте кабель в домашний компьютер, и телефон получит его раскладку. На экране видно имя подключённого ПК.
 
 Панель работает на весь экран через USB. Для неё достаточно штатной прошивки, root и Wi-Fi не нужны. У TaktDex собственные экраны управления. Перетаскивать на телефон окна Windows нельзя.
 
-## Что нового в TaktDex 2.16.0
+## Что нового в TaktDex 2.17.0
+
+В **Играх** теперь 11 страниц. Попробуйте навибол KSP 1, соберите маршрут No Man’s Sky или посмотрите заезд в режиме «Демо». На ПК настройте четыре прибора, единицы и пороги для каждой страницы.
+
+[![Навибол KSP 1 · демонстрационный полёт](docs/images/flight217-4.png)](docs/PANEL-217.md)
+
+| Журнал экспедиции | Учебный заезд |
+| --- | --- |
+| ![Маршрут](docs/images/flight217-5.png) | ![Позиция в гонке](docs/images/flight217-8.png) |
+
+**Жесты и уход → Отошёл** на ПК задаёт задержку, фон и яркость телефона, а также работу мониторов. Сохраните до четырёх наборов с расписанием. Поиск настроек открывается по Ctrl+F. Обновления переехали в **О TaktDex**.
+
+[Настроить приборы и подключить источники](docs/PANEL-217.md) · [Конструктор Windows](docs/images/editor-217.png) · [Настройки ухода](docs/images/unified-217.png)
+
+Мосты для kRPC и Forza Motorsport экспериментальные и устанавливаются отдельно. Журнал No Man’s Sky заполняется вручную.
+
+## Заставки на мониторах
 
 Когда вы отходите, телефон включает **живую заставку на одном или двух мониторах**. Выберите общую панораму, повтор одного видео или разные сцены. Приложения продолжают работать, звук видео отключён. Вернитесь в кадр или сдвиньте мышь, чтобы увидеть рабочий стол. Режим реагирует на любое лицо. Для блокировки используйте **Win+L**.
 
 [![Горизонт · один видеопоток на двух мониторах](docs/images/horizon.jpg)](docs/PANEL-216.md)
 
-[Как настроить «Отошёл» и новые команды](docs/PANEL-216.md) · [Что вошло в выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.16.0) · [Вид на планшете](docs/images/1024-layouts.png)
+[Как настроить «Отошёл» и новые команды](docs/PANEL-216.md) · [Что вошло в выпуск](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.0) · [Вид на планшете](docs/images/1024-layouts.png)
 
 | Заставки на мониторах | Шесть раскладок |
 | --- | --- |
@@ -70,7 +86,7 @@
 
 > Профили и настройки сохраняются при обновлении. Для совместимости с загрузчиком файлы называются `DxE-Setup.exe`, `DxE.apk` и `DxE.deck`.
 
-[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.16.0) · [Что дальше](ROADMAP.md)
+[Как настроить рабочий экран](docs/FOCUS.md) · [Что изменилось в выпуске](https://github.com/DMTRXEFMV/TaktDex/releases/tag/v2.17.0) · [Что дальше](ROADMAP.md)
 
 ## Быстрые действия
 

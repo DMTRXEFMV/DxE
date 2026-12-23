@@ -4,6 +4,7 @@ const sample = {
   actions:{nonce:'preview',program:'codex',scope:'codex',ready:true,playing:true,capture:false},sound:{level:43,mute:false},
   build, host: 'STUDIO-PC', cpu: 18, ram: 46, page: 'DEMO_PAGE-preview',
   deck: {
+    instruments:{Game:0,Start:[0,5,8],Pages:'0123 0145 0641 7:01 5891 0127 4560 0231 0123 0456 7823'.split(' ').map(s=>({Slots:[...s].map(x=>x.charCodeAt(0)-48),Layout:2,ConvertUnits:[],Warn:[]})),Visits:['Лира','Астра','Вега','Мира','Эос'],Notes:[],Inventory:[0,0,2,4,300,180,69,840]},
     tools:{flags:[true,true,true,true,true,true,true],history:true,shots:true,covers:true,volume:true,
       phrases:['Продолжить','Согласовать','Только план','Обновить документацию'].map((label,i)=>({label,group:i===3?'Выпуск':'Работа'}))},
     collect:true,profile:'STUDIO-PC',workdays:31,routine:{Do:['off','off','off','off','off','summary','off'],Delay:[0,0,0,0,0,0,0],If:[0,0,0,0,0,0,0],Low:10,Night:22},

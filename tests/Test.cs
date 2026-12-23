@@ -8,10 +8,13 @@ internal sealed partial class StudioWindow {
     internal void VerifyLayout(){
         foreach(int dpi in new[]{96,120,144,168}){
             SizeEditor(dpi,new Rectangle(0,0,3200,1800));
-            for(int i=0;i<27;i++){
-                Navigate(i==22||i>=24?2:i==23?12:i>=20?i-8:i>=15?11:i<10?i:i==10?8:i==11?3:i==12?0:10);
+            for(int i=0;i<41;i++){
+                flightEditor=i!=30;
+                if(i==31||i==32)d.Instruments.Game=i-30;
+                presets217=i==29;
+                Navigate(i>=34?i-18:i==27||i==29?14:i==28?15:i==33?4:i>=30?1:i==22||i>=24?2:i==23?12:i>=20?i-8:i>=15?11:i<10?i:i==10?8:i==11?3:i==12?0:10);
                 if(i==22||i>=24)pcAwayPage=true;
-                if(i>=24)displayTab=i-23;
+                if(i>=24&&i<27)displayTab=i-23;
                 if(i==23)exchange=true;
                 if(i>=15&&i<20)toolTab=i-15;
                 if(i==10)actionSettings=true;
@@ -833,6 +836,14 @@ class Checks {
                     }
                 }
             }
+            var plan217=new SceneSet217{Enabled=true,From=21,To=5,Plan=new DisplayPlan()};
+            Check(plan217.Matches(23)&&plan217.Matches(0)&&!plan217.Matches(5)&&!plan217.Matches(18),"overnight display schedule excludes end hour");
+            var deck217=DeckConfig.Read(live.Json());
+            Check(deck217.Instruments.Pages.Length==11&&deck217.Instruments.Pages[3].Slots[1]==10&&deck217.Instruments.Pages.All(p=>p.Layout==2),"instrument presets, longitude and page sizes round trip");
+            deck217.Instruments.Pages[5].Slots[1]=100;
+            bool rejected217=false;
+            try{deck217.Validate();}catch(FormatException){rejected217=true;}
+            Check(rejected217,"reject invalid instrument index");
             ui.VerifyLayout();Check(true,"Windows control bounds at 100%, 125%, 150% and 175%");
         }
         Environment.SetEnvironmentVariable("CODEX_HOME",oldHome);

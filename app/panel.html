@@ -1157,7 +1157,7 @@ function drawHands(){
   body=handSwitch('toggleAway','Отошёл','Включать заставку, когда вы уходите',hc.away,'eye')+
    slider('delay','Заставка через',5,300,5,hc.delay,' с')+
    '<div class="row">'+[5,15,30,60,300].map(n=>button('delay'+n,n>=60?n/60+' мин':n+' с',n===hc.delay)).join('')+'</div>'+
-   slider('dim','Яркость от текущей',15,90,5,hc.dim,' %')+
+   slider('dim','Яркость от текущей',5,90,5,hc.dim,' %')+
    '<div class="row">'+button('nextArt',ic('land')+'<span>Фон · '+esc(sceneName)+'</span>'+ic('right'))+'</div>'+
    '<small>После запуска покажитесь в кадре. Для возврата достаточно вернуться или коснуться панели.</small>'
  }
@@ -1469,6 +1469,7 @@ window.tdPresence=(seq,state,age)=>{
  api('tool/'+d.rev+'/presence/'+seq+'/'+state+'/'+age,'POST').catch(()=>{})
 };
 window.dxeAway=async state=>{
+ if(state&&d?.instruments?.Pause&&g?.active>=0)return;
  if(state)window.dxeConceal();
  if(!state){
   if(!awayVisible)return;
@@ -2647,7 +2648,154 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('pointerdown',()=>{panelHeld=true},{passive:true});
 for(const k of ['pointerup','pointercancel'])document.addEventListener(k,()=>{panelHeld=false},{passive:true});
+let route217=[],poll217=false,lastLap217=0
+setInterval(async()=>{
+ if(poll217||!online||page!=='game'||!g||!g.instruments||demo217||document.hidden||awayVisible||![0,2].includes(desk217)||g.instruments[0]!==desk217+1)return
+ poll217=true
+ try{
+ const a=JSON.parse(await api('instruments'))
+ if(a&&g&&a[0]===desk217+1&&!demo217&&$('flight217')){
+ g.instruments=a
+ if(a[0]===3&&a.length>=12){
+ if(a[3]<lastLap217)route217=[]
+ lastLap217=a[3]
+ let pt=[a[10],a[11]],prev=route217[route217.length-1]
+ if(!prev||Math.hypot(prev[0]-pt[0],prev[1]-pt[1])>3)route217.push(pt)
+ if(route217.length>2400)route217.shift()
+ }
+ draw217(performance.now())
+ }
+ }catch{}finally{poll217=false}
+},120)
+let ack217='',ackWait217=0
+function confirm217(){
+ if(ack217===d.rev||Date.now()<ackWait217)return
+ ackWait217=Date.now()+4500
+ let rev=d.rev
+ api('tool/'+rev+'/received217','POST').then(v=>{if(v==='ok')ack217=rev}).catch(()=>{})
+}
+let desk217=-1,tab217=-1,demo217=false,stamp217='',source217=-1,nav217=0,frame217=0
+function sync217(){
+ const x=d?.instruments;if(!x)return
+ if(stamp217!==d.rev){stamp217=d.rev;desk217=x.Game;tab217=x.Start[desk217];demo217=false}
+ if(!x.Sync||!x.Stamp||actMode==='hands'||handMode===1||handStart&&!handMode)return
+ try{
+ const key=handKey()+':217'
+ if(localStorage.getItem(key)===x.Stamp)return confirm217()
+ readHand();Object.assign(hc,{away:x.Away,delay:x.Delay,dim:x.Dim,scene:x.Scene})
+ if(x.CameraOverride){hc.buzz=x.Buzz;hc.times=x.Holds.slice()}
+ if(!handSave())return
+ if(handMode===2||handMode===3){
+ if(!hc.away&&!hc.gestures)handStop()
+ else toast('Настройки получены · перезапустите камеру для применения')
+ }
+ localStorage.setItem(key,x.Stamp);confirm217()
+ }catch{}
+}
+const labels217=['Высота Скорость Апоцентр Перицентр Топливо Тангаж Снижение Широта Курс Крен Долгота','Система Прыжки Базы Станции Углерод Феррит Кислород Пройдено','Скорость Позиция Круг Дельта Передача Обороты Сектор Время Лучший'].map(x=>x.split(' '))
+const pages217='Орбита Старт Посадка Карта Навибол Маршрут Ресурсы Базы Трасса Телеметрия Время'.split(' ')
+const navButton217=(op,label,on=false)=>'<button type="button" data-td217="'+op+'" style="background:'+(on?'#cefa68;color:#111':'#232934;color:#eee')+';padding:.65vw 1.15vw;border-radius:.9vw;font-size:1.55vw;white-space:nowrap">'+label+'</button>'
+function switch217(op){
+ let x=d.instruments
+ if(op==='demo')demo217=!demo217
+ else if(op==='mode')nav217=(nav217+1)%4
+ else if(op[0]==='p')tab217=+op.slice(1)
+ else{desk217=+op;tab217=x.Start[desk217];demo217=false}
+ $('content').innerHTML=game()
+}
+function samples217(t){
+ if(desk217===1){
+ let a=d.instruments,systems=a.Visits.filter(Boolean)
+ return [systems[systems.length-1]||'—',Math.max(0,systems.length-1),...a.Inventory.slice(2)]
+ }
+ if(!demo217)return online&&g?.instruments?.[0]===desk217+1?g.instruments.slice(1):[]
+ let q=t/8,z=Math.sin(q),v=170+80*z
+ if(desk217===2)return [v,4+Math.round(z),1+Math.floor(t/88)%12,.38*z,Math.round(v/40)+1,6300+940*z,1+Math.floor(t%88/29.34),t%88,87.6]
+ let u=t%60/60
+ return [tab217===1?98*u*u:tab217===2?3*(1-u)**2:150-90*Math.cos(q),tab217===1?2190*u:tab217===2?100*(1-u):2180+200*Math.cos(q),240,60,95-65*u,tab217===1?90-85*u:25*z,100*(1-u),12*z,(t*7)%360,42*Math.sin(q*.67),((q*180/Math.PI+180)%360)-180,14,9,38,28,8,-5,0,-12,6]
+}
 function game(){
+ const x=d?.instruments
+ if(!x||!online)return game216()
+ if(desk217<0)sync217()
+ if(!g?.instruments)route217=[]
+ let k=desk217,i=tab217,p=x.Pages[i],real=g?.instruments?.[0]===k+1
+ const top=['KSP 1','NMS','Гонки','Клавиши'].map((n,j)=>navButton217(j,n,k===j)).join('')
+ let head='<div style="display:flex;align-items:center;gap:.45vw">'+top+'<span style="flex:1"></span>'
+ if(k===3)return '<div class="sbody">'+head+'</div>'+game216()+'</div>'
+ const range=k===0?[0,5]:k===1?[5,8]:[8,11]
+ head+=pages217.slice(...range).map((v,j)=>navButton217('p'+(j+range[0]),v,j+range[0]===i)).join('')+'</div>'
+ let cols=p.Layout===2?'2.8fr 1fr 1fr':p.Layout?'1fr 1fr 2.2fr':'2.2fr 1fr 1fr'
+ let source=k===1?'Журнал · вручную':demo217?'ДЕМО · учебные данные':real?'USB · '+new Date().toLocaleTimeString():'Нет данных · '+(k===0?'kRPC':'телеметрия')
+ let out='<div class="sbody">'+head+'<div style="flex:1;min-height:0;display:grid;grid-template-columns:'+cols+';grid-template-rows:1fr 1fr;gap:.8vw"><div style="position:relative;grid-row:1/3;grid-column:'+(p.Layout===1?3:1)+';overflow:hidden;border-radius:1.5vw;background:#09111c"><canvas id="flight217" width="800" height="420" style="position:absolute;width:100%;height:100%;inset:0"></canvas></div>'
+ out+=p.Slots.map((id,j)=>'<div id="metric217'+j+'" style="display:flex;flex-direction:column;justify-content:space-between;min-width:0;background:#1a2028;border-radius:1.4vw;padding:1.3vw;overflow:hidden"><span style="font-size:1.65vw">'+labels217[k][id]+'</span><b style="font-size:2.55vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</b></div>').join('')
+ out+='</div><div style="display:flex;align-items:center;gap:1vw;font-size:1.5vw;color:#cefa68">'+source+(k===1?'':navButton217('demo',demo217?'К источнику':'Демо',demo217))+(i===4?navButton217('mode',['Поверхность','Орбита','Цель','Манёвр'][nav217]):'')+'</div></div>'
+ cancelAnimationFrame(frame217);frame217=requestAnimationFrame(draw217);return out
+}
+function draw217(ms){
+ const cv=$('flight217');if(!cv||page!=='game'||desk217===3||!online)return
+ const c=cv.getContext('2d'),t=ms*.001,k=desk217,i=tab217,p=d.instruments.Pages[i],a=samples217(t),green='#ccfa69',blue='#89bcff',pi=Math.PI,rad=pi/180
+ if(demo217&&k!==1&&!document.hidden)frame217=requestAnimationFrame(draw217)
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,800,420)
+ const scale=420/800*cv.clientWidth/Math.max(1,cv.clientHeight)
+ if(i===4||i===0||k===2)c.setTransform(Math.min(1,1/scale),0,0,Math.min(1,scale),400*(1-Math.min(1,1/scale)),210*(1-Math.min(1,scale)))
+ const text=(s,x,y,color='white',size=22)=>{c.fillStyle=color;c.font='600 '+size+'px sans-serif';c.textAlign='center';c.fillText(s,x,y,735)}
+ const line=(points,col,w=2)=>{c.beginPath();for(let pt of points)c.lineTo(...pt);c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+ const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*pi);c.fill()}
+ if(!a.length){text('Ожидание источника',400,202);text('Для просмотра нажмите «Демо»',400,244,blue,19);return}
+ p.Slots.forEach((id,j)=>{
+ let v=a[id],u=[['км','м/с','км','км','%','°','м/с','°','°','°','°'],['','','','','','','','св. л.'],['км/ч','','','с','','об/мин','','с','с']][k][id]
+ if(typeof v==='number'&&v!==-999999){
+ if(p.ConvertUnits[j]){if(u==='км'){v*=1000;u='м'}else if(u==='м/с'){v*=3.6;u='км/ч'}else if(u==='км/ч'){v/=3.6;u='м/с'}}
+ let el=$('metric217'+j);el.style.color=p.Warn[j]&&v>=p.Warn[j]?'#ff9b60':'white'
+ v=Number(v.toFixed(k===2&&id===3?2:Math.abs(v)<100?1:0))
+ }else if(v===-999999||v==null){v='—';u=''}
+ let b=$('metric217'+j).lastChild;b.textContent=v+' '+u;b.style.fontSize=Math.min(2.65,24/b.textContent.length)+'vw'
+ })
+ if(k===1){
+ const x=d.instruments,ids=x.Visits.map((s,j)=>s?j:-1).filter(j=>j>=0)
+ if(!ids.length){text('Добавьте систему в журнал на ПК',400,220);return}
+ let path=ids.map((n,j)=>[ids.length===1?400:75+j*650/(ids.length-1),175+75*Math.cos(j*2.7)])
+ line(path,'#a48fd9',3);path.forEach(([x0,y],j)=>{dot(x0,y,10,j===ids.length-1?green:blue);text(x.Visits[ids[j]].slice(0,9),x0,y-23,'white',18)})
+ text(x.Notes[ids[ids.length-1]]||'Маршрут · схема переходов',400,373,green);return
+ }
+ if(k===2){
+ if(demo217){
+ let path=Array.from({length:301},(_,j)=>{let b=j*pi/150;return [395+282*Math.cos(b)+55*Math.sin(b*3),202+138*Math.sin(b)+39*Math.cos(b*4)]})
+ line(path,'#465368',23);line(path,blue,3)
+ for(let j=1;j<=16;j++){let pt=path[(Math.floor(t%88*300/88)+(a[1]-j)*9+300)%300];dot(...pt,a[1]===j?12:6,a[1]===j?green:'white')}
+ }else if(route217.length>1){
+ const xs=route217.map(pt=>pt[0]),ys=route217.map(pt=>pt[1]),left=Math.min(...xs),top=Math.min(...ys),width=Math.max(...xs)-left,height=Math.max(...ys)-top,scale=Math.min(710/Math.max(1,width),290/Math.max(1,height))
+ const path=route217.map(([x,y])=>[400+(x-left-width/2)*scale,168+(y-top-height/2)*scale])
+ line(path,blue,6);dot(...path[path.length-1],12,green);text('След машины · место '+a[1],400,381,green);return
+ }else text('Сбор координат трассы',400,73,blue)
+ text(Math.round(a[0])+' км/ч',400,190,'white',42);text('Место '+a[1]+'   ·   Передача '+a[4],400,238,green);return
+ }
+ if(i===4){
+ const pitch=a[5],roll=a[9],heading=a[8]
+ c.save();c.translate(400,209);c.beginPath();c.arc(0,0,187,0,2*pi);c.clip();c.rotate(-roll*rad)
+ const py=angle=>187*Math.sin((pitch-angle)*rad)
+ let horizon=py(0);c.fillStyle='#2676b9';c.fillRect(-200,-200,400,400);c.fillStyle='#864732';c.fillRect(-200,horizon,400,400);line([[-190,horizon],[190,horizon]],'#fff',4)
+ for(let n=-80;n<=80;n+=10)if(Math.abs(n-pitch)<86&&n){let y=py(n),w=n%20?34:66;line([[-w,y],[w,y]],'#d9eeff');if(w>40)text(n,90,y+6,'white',16)}
+ let shade=c.createRadialGradient(-52,-65,38,0,0,189);shade.addColorStop(0,'#ffffff15');shade.addColorStop(.8,'#02062125');shade.addColorStop(1,'#010619bf');dot(0,0,188,shade);c.restore()
+ line([[318,209],[378,209],[400,227],[422,209],[482,209]],'#ffda5c',6)
+ let markerIndex=nav217===3?18:11+nav217*2
+ let dx=a[markerIndex],dy=a[markerIndex+1]
+ if(nav217<2&&Math.abs(dx)>90&&Math.abs(dy)<=90){dx=dx>0?dx-180:dx+180;dy=-dy;text('Ретроград',680,360,blue)}
+ else if(nav217<2&&Number.isFinite(dx)&&Math.abs(dx)<88)text('Проград',680,360,green)
+ if(Number.isFinite(dx)&&Number.isFinite(dy)&&Math.abs(dx)<88&&Math.abs(dy)<88){let x=400+160*Math.sin(dx*rad)*Math.cos(dy*rad),y=209-160*Math.sin(dy*rad);dot(x,y,13,green);dot(x,y,8,'#152e46');dot(x,y,3,green)}
+ else text('Нет метки',680,360,blue)
+ text('КУРС',110,153,blue);text(Math.round(heading)+'°',110,205,'white',42);text('КРЕН',685,153,blue);text(Math.round(roll)+'°',685,205,'white',42);return
+ }
+ if(i===3){for(let j=0;j<=12;j++)line([[40+j*60,30],[40+j*60,390]],'#314259');for(let j=0;j<7;j++)line([[40,30+60*j],[760,30+60*j]],'#314259');dot(400+a[10]*2,210-a[7]*2,10,green);return}
+ if(i===0){c.beginPath();c.ellipse(400,210,312,166,-.25,0,2*pi);c.strokeStyle=green;c.lineWidth=3;c.stroke()
+ let grad=c.createRadialGradient(370,155,4,419,210,113);grad.addColorStop(0,'#90d7ff');grad.addColorStop(.6,'#216ba2');grad.addColorStop(1,'#041020');dot(419,210,111,grad)
+ let q=demo217?t/8:a[17];if(Number.isFinite(q))dot(400+302*Math.cos(q)+41*Math.sin(q),210-77*Math.cos(q)+161*Math.sin(q),12,green)
+ text('Ap',87,332,blue);text('Pe',708,102,blue);return}
+ line([[120,335],[680,335]],blue);line([[400,335],[400,65]],'#344961',4);dot(400,335-270*Math.min(1,Math.max(0,a[0]/(i===1?100:3))),13,green);text(a[0].toFixed(2)+' км',568,180,'white',32)
+}
+
+function game216(){
  if(!g||g.active<0||!online)return `<div class="sbody"><div class="glass standby">${ic('game')}<b>${online?'Ожидание игры':'Нет связи с ПК'}</b><span>${g&&g.count?'Профилей · '+g.count+'   /   Выберите окно игры на ПК':'Добавьте профиль в настройках Windows'}</span></div></div>`;
  let sec=g.seconds;
  return `<div class="sbody"><div class="gameinfo"><b class="row">${ic('game')}${esc(g.name)}</b><div class="row">${d.fps?`<span class="fps"><b>${g.fps==null?'—':g.fps}</b> FPS</span>`:''}<span class="dim">ОЗУ <b>${(g.mb/1024).toFixed(1).replace('.',',')} ГБ</b></span><span class="dim">В игре <b>${pad(Math.floor(sec/60))}:${pad(sec%60)}</b></span></div></div>
@@ -3825,7 +3973,7 @@ async function tdAction(op,id){
   if(!online){$('root').innerHTML='<div class="screen idle mid">Ожидание USB…</div>';return}
   $('root').innerHTML=artView();layoutAmbient();showArt();updateLock();showQuiet();glanceAt=0;glance=null;refreshExtras();media();return
  }
- const wide=tdHome()||page==='ai'||page==='tracker'||page==='analytics';
+ const wide=tdHome()||page==='game'||page==='ai'||page==='tracker'||page==='analytics';
  const contents=tdHome()?tdMarkup():page==='tracker'?tracker():page==='deck'?tiles():page==='game'?game():page==='analytics'?dashboard():stats();
  $('root').innerHTML=`<div class="screen standard t3 soft ${wide?'wide':''} ${d.labels?'':'no-label'}" style="--x:${pal[d.accent]};--aux:${pal[d.accent]}1c">
  <div class="chrome"><div class="row brand">${logo}TaktDex<span class="connected" id="link">USB</span></div><nav class="pn">${[0,1,5,6,4,2,3].map(i=>btn('mode:'+i,ic(mi[i])+labels[i],modes[i]===page||i===6&&tdHome()?'active':'')).join('')}</nav>
@@ -3892,6 +4040,8 @@ function change(name,auto=false){
  paceDetails=false;page=name;remember(name);nextAI=usageNext=0;render()
 }
 document.addEventListener('click',async e=>{
+ const control217=e.target.closest('[data-td217]');
+ if(control217&&!actMode&&!mixerOpen&&!toolView&&!dayLayer){switch217(control217.dataset.td217);return}
  const b=e.target.closest('[data-a]');
  if(Date.now()<toolGrab)return;
  if(b?.dataset.a.startsWith('tool:')&&!actMode&&!mixerOpen&&!dayLayer){
@@ -4004,7 +4154,7 @@ async function tick(){
   if(fresh.power&&fresh.power.asleep){window.dxeStandby();return}
   const first=!d,was=online,changed=!d||fresh.deck.rev!==d.rev;
   if(!was)event216(first?'Панель подключена':'USB восстановлен');
-  info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();
+  info=fresh;d=fresh.deck;g=fresh.game;online=true;good=Date.now();sync217();
    if((handMode||handStart)&&!handPulse())handStop();
    if(first){loadLock();page=lockedMode||restored()}
   if(changed){
